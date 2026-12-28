@@ -1,0 +1,655 @@
+{
+  "version": 1,
+  "plays": 3,
+  "motions": [
+    "floatUp",
+    "pop",
+    "orbit",
+    "drip",
+    "bob",
+    "drift",
+    "flicker",
+    "shake",
+    "erupt",
+    "burst"
+  ],
+  "puppetMotions": [
+    "shake",
+    "sway",
+    "bob",
+    "jump",
+    "quiver",
+    "droop",
+    "brighten",
+    "tilt",
+    "breathe",
+    "hop",
+    "tremble",
+    "lean",
+    "jolt",
+    "wiggle",
+    "slump",
+    "fidget",
+    "fume",
+    "rage",
+    "sigh"
+  ],
+  "emotions": [
+    {
+      "id": "mad",
+      "name": "PAT.Emotion.mad",
+      "badge": "modules/puppet-art-theater/art/emotions/mad-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/mad-effect.svg",
+        "motion": "pop",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/mad-held.svg",
+      "tint": {
+        "color": "#ff3b30",
+        "strength": 0.18
+      },
+      "puppetMotion": "shake",
+      "faceDrawsArt": true
+    },
+    {
+      "id": "anger",
+      "name": "PAT.Emotion.anger",
+      "badge": "modules/puppet-art-theater/art/emotions/anger-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/anger-effect.svg",
+        "motion": "pop",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/anger-held.svg",
+      "tint": {
+        "color": "#ff3b30",
+        "strength": 0.35
+      },
+      "puppetMotion": "fume",
+      "faceDrawsArt": true
+    },
+    {
+      "id": "rage",
+      "name": "PAT.Emotion.rage",
+      "badge": "modules/puppet-art-theater/art/emotions/rage-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/rage-effect.svg",
+        "motion": "erupt",
+        "count": 1,
+        "duration": 1.1
+      },
+      "held": "modules/puppet-art-theater/art/emotions/rage-held.svg",
+      "heldAt": "head",
+      "heldSize": 1.5,
+      "tint": {
+        "color": "#d50000",
+        "strength": 0.55
+      },
+      "puppetMotion": "rage"
+    },
+    {
+      "id": "dizzy",
+      "name": "PAT.Emotion.dizzy",
+      "badge": "modules/puppet-art-theater/art/emotions/dizzy-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/dizzy-effect.svg",
+        "motion": "orbit",
+        "count": 3,
+        "duration": 1.4,
+        "orbit": {
+          "rx": 0.42,
+          "ry": 0.09,
+          "frontScale": 1.0,
+          "backScale": 0.45,
+          "note": "rx/ry are fractions of the puppet's drawn width; stars are bigger at the front and smaller at the back, always in front of the puppet"
+        }
+      },
+      "held": "modules/puppet-art-theater/art/emotions/dizzy-held.svg",
+      "tint": null,
+      "puppetMotion": "sway"
+    },
+    {
+      "id": "blush",
+      "name": "PAT.Emotion.blush",
+      "badge": "modules/puppet-art-theater/art/emotions/blush-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/blush-effect.svg",
+        "motion": "floatUp",
+        "count": 2,
+        "duration": 1.0
+      },
+      "held": "modules/puppet-art-theater/art/emotions/blush-held.svg",
+      "tint": {
+        "color": "#ff80ab",
+        "strength": 0.12
+      },
+      "puppetMotion": "sway"
+    },
+    {
+      "id": "admire",
+      "name": "PAT.Emotion.admire",
+      "badge": "modules/puppet-art-theater/art/emotions/admire-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/admire-effect.svg",
+        "motion": "floatUp",
+        "count": 2,
+        "duration": 1.1
+      },
+      "held": "modules/puppet-art-theater/art/emotions/admire-held.svg",
+      "tint": null,
+      "puppetMotion": "bob"
+    },
+    {
+      "id": "love",
+      "name": "PAT.Emotion.love",
+      "badge": "modules/puppet-art-theater/art/emotions/love-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/love-effect.svg",
+        "motion": "floatUp",
+        "count": 3,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/love-held.svg",
+      "tint": {
+        "color": "#ff80ab",
+        "strength": 0.25
+      },
+      "puppetMotion": "bob"
+    },
+    {
+      "id": "starstruck",
+      "name": "PAT.Emotion.starstruck",
+      "badge": "modules/puppet-art-theater/art/emotions/starstruck-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/starstruck-effect.svg",
+        "motion": "burst",
+        "count": 6,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/starstruck-held.svg",
+      "tint": {
+        "color": "#ffd54f",
+        "strength": 0.15
+      },
+      "puppetMotion": "hop"
+    },
+    {
+      "id": "surprise",
+      "name": "PAT.Emotion.surprise",
+      "badge": "modules/puppet-art-theater/art/emotions/surprise-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/surprise-effect.svg",
+        "motion": "pop",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/surprise-held.svg",
+      "tint": null,
+      "puppetMotion": "jump"
+    },
+    {
+      "id": "shock",
+      "name": "PAT.Emotion.shock",
+      "badge": "modules/puppet-art-theater/art/emotions/shock-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/shock-effect.svg",
+        "motion": "pop",
+        "count": 1,
+        "duration": 0.7
+      },
+      "held": "modules/puppet-art-theater/art/emotions/shock-held.svg",
+      "tint": {
+        "color": "#ffffff",
+        "strength": 0.35
+      },
+      "puppetMotion": "jolt"
+    },
+    {
+      "id": "sweat",
+      "name": "PAT.Emotion.sweat",
+      "badge": "modules/puppet-art-theater/art/emotions/sweat-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/sweat-effect.svg",
+        "motion": "drip",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/sweat-held.svg",
+      "tint": null,
+      "puppetMotion": "quiver"
+    },
+    {
+      "id": "emotional",
+      "name": "PAT.Emotion.emotional",
+      "badge": "modules/puppet-art-theater/art/emotions/emotional-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/emotional-effect.svg",
+        "motion": "flicker",
+        "count": 1,
+        "duration": 1.0
+      },
+      "held": "modules/puppet-art-theater/art/emotions/emotional-held.svg",
+      "tint": null,
+      "puppetMotion": "quiver"
+    },
+    {
+      "id": "sad",
+      "name": "PAT.Emotion.sad",
+      "badge": "modules/puppet-art-theater/art/emotions/sad-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/sad-effect.svg",
+        "motion": "drip",
+        "count": 1,
+        "duration": 1.0
+      },
+      "held": "modules/puppet-art-theater/art/emotions/sad-held.svg",
+      "tint": {
+        "color": "#78909c",
+        "strength": 0.15
+      },
+      "puppetMotion": "droop"
+    },
+    {
+      "id": "cry",
+      "name": "PAT.Emotion.cry",
+      "badge": "modules/puppet-art-theater/art/emotions/cry-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/cry-effect.svg",
+        "motion": "bob",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/cry-held.svg",
+      "tint": {
+        "color": "#78909c",
+        "strength": 0.3
+      },
+      "puppetMotion": "droop"
+    },
+    {
+      "id": "bawling",
+      "name": "PAT.Emotion.bawling",
+      "badge": "modules/puppet-art-theater/art/emotions/bawling-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/bawling-effect.svg",
+        "motion": "shake",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/bawling-held.svg",
+      "tint": {
+        "color": "#78909c",
+        "strength": 0.4
+      },
+      "puppetMotion": "quiver"
+    },
+    {
+      "id": "worried",
+      "name": "PAT.Emotion.worried",
+      "badge": "modules/puppet-art-theater/art/emotions/worried-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/worried-effect.svg",
+        "motion": "bob",
+        "count": 1,
+        "duration": 1.0
+      },
+      "held": "modules/puppet-art-theater/art/emotions/worried-held.svg",
+      "tint": null,
+      "puppetMotion": "fidget"
+    },
+    {
+      "id": "thinking",
+      "name": "PAT.Emotion.thinking",
+      "badge": "modules/puppet-art-theater/art/emotions/thinking-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/thinking-effect.svg",
+        "motion": "bob",
+        "count": 1,
+        "duration": 1.0
+      },
+      "held": "modules/puppet-art-theater/art/emotions/thinking-held.svg",
+      "tint": null,
+      "puppetMotion": "tilt",
+      "loadingDots": {
+        "x": [
+          55,
+          72,
+          89
+        ],
+        "y": 53,
+        "r": 6
+      }
+    },
+    {
+      "id": "monocle",
+      "name": "PAT.Emotion.monocle",
+      "badge": "modules/puppet-art-theater/art/emotions/monocle-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/monocle-effect.svg",
+        "motion": "pop",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/monocle-held.svg",
+      "tint": null,
+      "puppetMotion": "lean"
+    },
+    {
+      "id": "idea",
+      "name": "PAT.Emotion.idea",
+      "badge": "modules/puppet-art-theater/art/emotions/idea-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/idea-effect.svg",
+        "motion": "pop",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/idea-held.svg",
+      "tint": {
+        "color": "#ffffff",
+        "strength": 0.2
+      },
+      "puppetMotion": "brighten",
+      "heldOffset": {
+        "x": 0.25,
+        "y": -0.5
+      }
+    },
+    {
+      "id": "confused",
+      "name": "PAT.Emotion.confused",
+      "badge": "modules/puppet-art-theater/art/emotions/confused-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/confused-effect.svg",
+        "motion": "bob",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/confused-held.svg",
+      "tint": null,
+      "puppetMotion": "tilt"
+    },
+    {
+      "id": "unwell",
+      "name": "PAT.Emotion.unwell",
+      "badge": "modules/puppet-art-theater/art/emotions/unwell-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/unwell-effect.svg",
+        "motion": "pop",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/unwell-held.svg",
+      "tint": null,
+      "puppetMotion": "droop"
+    },
+    {
+      "id": "woozy",
+      "name": "PAT.Emotion.woozy",
+      "badge": "modules/puppet-art-theater/art/emotions/woozy-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/woozy-effect.svg",
+        "motion": "orbit",
+        "count": 1,
+        "duration": 1.2,
+        "orbit": {
+          "rx": 0.25,
+          "ry": 0.06
+        }
+      },
+      "held": "modules/puppet-art-theater/art/emotions/woozy-held.svg",
+      "tint": {
+        "color": "#ff8a80",
+        "strength": 0.12
+      },
+      "puppetMotion": "sway"
+    },
+    {
+      "id": "sick",
+      "name": "PAT.Emotion.sick",
+      "badge": "modules/puppet-art-theater/art/emotions/sick-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/sick-effect.svg",
+        "motion": "flicker",
+        "count": 1,
+        "duration": 1.0
+      },
+      "held": "modules/puppet-art-theater/art/emotions/sick-held.svg",
+      "tint": {
+        "color": "#8bc34a",
+        "strength": 0.35
+      },
+      "puppetMotion": "sway"
+    },
+    {
+      "id": "puke",
+      "name": "PAT.Emotion.puke",
+      "badge": "modules/puppet-art-theater/art/emotions/puke-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/puke-effect.svg",
+        "motion": "drip",
+        "count": 1,
+        "duration": 0.8
+      },
+      "held": "modules/puppet-art-theater/art/emotions/puke-held.svg",
+      "tint": {
+        "color": "#8bc34a",
+        "strength": 0.35
+      },
+      "puppetMotion": "jolt"
+    },
+    {
+      "id": "sleep",
+      "name": "PAT.Emotion.sleep",
+      "badge": "modules/puppet-art-theater/art/emotions/sleep-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/sleep-effect.svg",
+        "motion": "drift",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/sleep-held.svg",
+      "tint": null,
+      "puppetMotion": "breathe"
+    },
+    {
+      "id": "tired",
+      "name": "PAT.Emotion.tired",
+      "badge": "modules/puppet-art-theater/art/emotions/tired-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/tired-effect.svg",
+        "motion": "drift",
+        "count": 1,
+        "duration": 1.2
+      },
+      "held": "modules/puppet-art-theater/art/emotions/tired-held.svg",
+      "tint": {
+        "color": "#90a4ae",
+        "strength": 0.2
+      },
+      "puppetMotion": "slump"
+    },
+    {
+      "id": "happy",
+      "name": "PAT.Emotion.happy",
+      "badge": "modules/puppet-art-theater/art/emotions/happy-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/happy-effect.svg",
+        "motion": "floatUp",
+        "count": 1,
+        "duration": 1.4
+      },
+      "held": "modules/puppet-art-theater/art/emotions/happy-held.svg",
+      "tint": null,
+      "puppetMotion": "bob"
+    },
+    {
+      "id": "beaming",
+      "name": "PAT.Emotion.beaming",
+      "badge": "modules/puppet-art-theater/art/emotions/beaming-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/beaming-effect.svg",
+        "motion": "pop",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/beaming-held.svg",
+      "tint": null,
+      "puppetMotion": "bob"
+    },
+    {
+      "id": "laugh",
+      "name": "PAT.Emotion.laugh",
+      "badge": "modules/puppet-art-theater/art/emotions/laugh-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/laugh-effect.svg",
+        "motion": "pop",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/laugh-held.svg",
+      "tint": null,
+      "puppetMotion": "hop"
+    },
+    {
+      "id": "sidesplitting",
+      "name": "PAT.Emotion.sidesplitting",
+      "badge": "modules/puppet-art-theater/art/emotions/sidesplitting-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/sidesplitting-effect.svg",
+        "motion": "shake",
+        "count": 1,
+        "duration": 0.8
+      },
+      "held": "modules/puppet-art-theater/art/emotions/sidesplitting-held.svg",
+      "tint": null,
+      "puppetMotion": "wiggle"
+    },
+    {
+      "id": "tease",
+      "name": "PAT.Emotion.tease",
+      "badge": "modules/puppet-art-theater/art/emotions/tease-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/tease-effect.svg",
+        "motion": "bob",
+        "count": 1,
+        "duration": 0.8
+      },
+      "held": "modules/puppet-art-theater/art/emotions/tease-held.svg",
+      "tint": null,
+      "puppetMotion": "wiggle"
+    },
+    {
+      "id": "fear",
+      "name": "PAT.Emotion.fear",
+      "badge": "modules/puppet-art-theater/art/emotions/fear-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/fear-effect.svg",
+        "motion": "flicker",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/fear-held.svg",
+      "tint": {
+        "color": "#b0bec5",
+        "strength": 0.35
+      },
+      "puppetMotion": "tremble"
+    },
+    {
+      "id": "smug",
+      "name": "PAT.Emotion.smug",
+      "badge": "modules/puppet-art-theater/art/emotions/smug-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/smug-effect.svg",
+        "motion": "flicker",
+        "count": 1,
+        "duration": 0.9
+      },
+      "held": "modules/puppet-art-theater/art/emotions/smug-held.svg",
+      "tint": null,
+      "puppetMotion": "lean"
+    },
+    {
+      "id": "unamused",
+      "name": "PAT.Emotion.unamused",
+      "badge": "modules/puppet-art-theater/art/emotions/unamused-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/unamused-effect.svg",
+        "motion": "drift",
+        "count": 1,
+        "duration": 1.2
+      },
+      "held": "modules/puppet-art-theater/art/emotions/unamused-held.svg",
+      "tint": null,
+      "puppetMotion": "slump"
+    },
+    {
+      "id": "annoyed",
+      "name": "PAT.Emotion.annoyed",
+      "badge": "modules/puppet-art-theater/art/emotions/annoyed-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/annoyed-effect.svg",
+        "motion": "pop",
+        "count": 1,
+        "duration": 0.8
+      },
+      "held": "modules/puppet-art-theater/art/emotions/annoyed-held.svg",
+      "tint": {
+        "color": "#ff7043",
+        "strength": 0.12
+      },
+      "puppetMotion": "fidget"
+    },
+    {
+      "id": "disgust",
+      "name": "PAT.Emotion.disgust",
+      "badge": "modules/puppet-art-theater/art/emotions/disgust-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/disgust-effect.svg",
+        "motion": "flicker",
+        "count": 1,
+        "duration": 1.0
+      },
+      "held": "modules/puppet-art-theater/art/emotions/disgust-held.svg",
+      "tint": {
+        "color": "#8bc34a",
+        "strength": 0.3
+      },
+      "puppetMotion": "lean"
+    },
+    {
+      "id": "sigh",
+      "name": "PAT.Emotion.sigh",
+      "badge": "modules/puppet-art-theater/art/emotions/sigh-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/sigh-effect.svg",
+        "motion": "drift",
+        "count": 1,
+        "duration": 3.6
+      },
+      "held": "modules/puppet-art-theater/art/emotions/sigh-held.svg",
+      "tint": null,
+      "puppetMotion": "sigh",
+      "faceDrawsArt": true,
+      "plays": 1
+    },
+    {
+      "id": "cringe",
+      "name": "PAT.Emotion.cringe",
+      "badge": "modules/puppet-art-theater/art/emotions/cringe-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/cringe-effect.svg",
+        "motion": "drip",
+        "count": 1,
+        "duration": 1.0
+      },
+      "held": "modules/puppet-art-theater/art/emotions/cringe-held.svg",
+      "tint": null,
+      "puppetMotion": "quiver"
+    }
+  ]
+}

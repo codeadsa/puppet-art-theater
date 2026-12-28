@@ -1,0 +1,1076 @@
+// Backstage: the GM's control window (PAT-70, 71): spots, thumbnails with the corner icons
+// (eye, remove, spotlight, talk), selection, drag to arrange, hover-to-talk, the right panel,
+// the backdrop row along the top (PAT-71b to 71k) and the bottom panel.
+import { MOD, PUPPET_DURATIONS, SPOT_QUEUE } from "./constants.js";
+import { STAGE_HOOK, displayName, getState } from "./state.js";
+import { setEmotionTimed, warnEmotionsOff, pauseStage, discardChanges, clearAll, clearEmotions, clearPuppets, clearSpotlights, togglePuppetsHidden, hideStage, movePuppet, removePuppet, setPuppet, showStage, quickShowTalk, toggleEmotion, toggleEye, toggleSpotlight,
+  BACKDROP_FLASH_HOOK, BACKDROP_FX, backdropFx, fxDegrees, fxDefaultDegree, fxDegreeAlwaysShown, backdropFxOff, clearBackdropFx, toggleBackdropFx, toggleBackdropFxOff, backdropRow, clearBackdrops, hideBackdrop, moveBackdrop, removeBackdrop, setActiveBackdrop } from "./stage.js";
+import { MUTES_HOOK, SPEAKER_HOOK, currentSpeaker, heldSpeaker, hoverSpeaker, isSpeaking, playerMutes, setHover, setPlayerMute, toggleHeld } from "./speaking.js";
+import { isPreviewOn, setPreview, triggerBackdropAction } from "./stage-renderer.js";
+import { emotionName, emotionsData, getEmotion } from "./emotions.js";
+import { emotionMenuHTML } from "./emotion-menu.js";
+import { FACE_HOOK, facesOn, getFace, getHead, isChecked } from "./face-data.js";
+import { openFaceMarker } from "./face-marker.js";
+import { BACKDROP_ACTIONS, FX_BUILT } from "./backdrop-fx.js";
+import { LINEUP_DRAG_TYPE } from "./actor-lineup.js";
+import { sourceFromToken } from "./entry-points.js";
+import { addPuppet } from "./stage.js";
+import { onEscape } from "./escape-first.js";
+import { playEmotionOnce } from "./emotion-once.js";
+import { backToLive, currentStage, goNext, hasRehearsal, liveStage, nextStage, revertCurrent, saveCurrent } from "./stages.js";
+import { openStageManager, promptCopy, promptRename } from "./stage-manager.js";
+
+const { ApplicationV2 } = foundry.applications.api;
+const loc = (key, data) => data ? game.i18n.format(`PAT.${key}`, data) : game.i18n.localize(`PAT.${key}`);
+const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
+
+const TRANSITIONS = [...Object.keys(PUPPET_DURATIONS), "cut", "random"];
+const SPEEDS = ["verySlow", "slow", "normal", "fast"];
+const BD_TRANSITIONS = ["crossfade", "fadeBlack", "slideLeft", "slideRight", "slideUp", "slideDown", "cut", "random"];
+
+/** A picture's file name, for tooltips. */
+const fileName = path => { try { return decodeURIComponent(String(path).split("/").pop().split("?")[0]); } catch(err) { return String(path); } };
+
+export class Backstage extends ApplicationV2 {
+  static DEFAULT_OPTIONS = {
+    id: `${MOD}-backstage`,
+    classes: ["pat-backstage"],
+    tag: "div",
+    window: { title: "PAT.Backstage.Title", icon: "fa-solid fa-masks-theater", resizable: true },
+    position: { width: 1000, height: 710 },   // six spot columns of four (PAT-23, 32)
+    actions: {
+      // Preview turns itself off on Show stage, after the stage is live, so the previewed puppets enter with animations (PAT-75a).
+      showStage: async () => { await showStage(); setPreview(false); },
+      togglePreview: function() { setPreview(!isPreviewOn()); this.render(); },
+      hideStage: () => hideStage(),
+      pauseStage: () => pauseStage(),                       // PAT-35e
+      discardChanges: async function() { await backToLive(); setPreview(false); },   // PAT-35f, STG-16a: Back to live
+      nextStage: () => goNext(),                            // STG-07b
+      stageSave: () => saveCurrent(),                       // STG-07: the title bar's icons
+      stageRevert: () => revertCurrent(),
+      stageCopy: () => promptCopy(),
+      stageList: () => openStageManager(),
+      stageRename: () => { const st = currentStage(); if ( st ) promptRename(st.id); },
+      togglePuppetsHidden: () => togglePuppetsHidden(),
+      clearBackdrops: () => clearBackdrops(),
+      clearPuppets: () => clearPuppets(),
+      clearSpotlights: () => clearSpotlights(),
+      clearEmotions: () => clearEmotions(),
+      clearAll: () => clearAll(),
+      markFace: function() { return openFaceMarker(getState().puppets[this.selected]?.img); }   // PAT-46c: place the eyes and mouth by hand
+    }
+  };
+
+  /** The selected puppet's id (Backstage only; not saved). */
+  selected = null;
+
+  constructor(options = {}) {
+    // PAT-70: Foundry remembers Backstage's size and position (kept per GM, on this browser).
+    const saved = { ...(game.settings.get(MOD, "backstagePosition") ?? {}) };
+    if ( saved.width && (saved.width < 900) ) saved.width = 1000;   // saved before there were six spots: widen once
+    super(foundry.utils.mergeObject(options, { position: saved }, { inplace: false }));
+  }
+
+  async _prepareContext() {
+    return { state: getState(), choices: game.settings.get(MOD, "backstageChoices") };
+  }
+
+  async _renderHTML(context) {
+    const { state, choices } = context;
+    if ( this.selected && !state.puppets[this.selected] ) this.selected = null;
+    const showing = state.stage === "showing";
+
+    const spots = state.spots.map((ids, s) => `
+      <section class="pat-spot" data-spot="${s}">
+        <h3><span>${loc("Backstage.Spot", { n: s + 1 })}</span><span>${ids.length}/${SPOT_QUEUE}</span></h3>
+        <div class="pat-queue">${ids.map(id => this.#thumb(state.puppets[id])).join("")}</div>
+      </section>`).join("");
+
+    const side = this.#sideHTML(state);
+
+    const option = (value, label, current) => `<option value="${value}" ${value === current ? "selected" : ""}>${esc(label)}</option>`;
+
+    const row = backdropRow(state);
+    const bdThumbs = row.map(b => {
+      const tip = esc(b.pinned ? loc("Backdrop.DefaultTip", { name: fileName(b.img) }) : fileName(b.img));
+      return `<div class="pat-bdthumb ${state.activeBackdrop === b.id ? "active" : ""} ${b.pinned ? "pinned" : ""}" data-bd="${b.id}"
+          draggable="${b.pinned ? "false" : "true"}" data-tooltip="${tip}">
+          <img src="${esc(b.img)}" alt="" draggable="false">
+          ${Object.keys(backdropFx(state, b.id)).length ? (() => {
+            const off = backdropFxOff(state, b.id);
+            const tip = esc(loc(off ? "Fx.ShowTip" : "Fx.HideTip"));
+            return `<button type="button" class="pat-ico pat-bd-sparkle ${off ? "off" : ""}" data-tooltip="${tip}" aria-label="${tip}" aria-pressed="${!off}"><i class="fa-solid fa-wand-magic-sparkles" inert></i></button>`;
+          })() : ""}
+          ${b.pinned ? `<i class="fa-solid fa-thumbtack pat-bd-pin" inert></i>`
+            : `<button type="button" class="pat-ico pat-remove pat-bd-remove" data-tooltip="${esc(loc("Backdrop.RemoveTip"))}" aria-label="${esc(loc("Backdrop.RemoveTip"))}"><i class="fa-solid fa-xmark" inert></i></button>`}
+        </div>`;
+    }).join("");
+
+    const html = `
+      <section class="pat-bd">
+        <div class="pat-bd-row">${bdThumbs || `<p class="pat-hint pat-bd-empty">${loc("Backdrop.EmptyHint")}</p>`}</div>
+        <div class="pat-bd-side">
+        <div class="pat-bd-controls">
+          <select name="bdTransition" data-tooltip="${esc(loc("Backstage.BdTransition"))}" aria-label="${esc(loc("Backstage.BdTransition"))}">${BD_TRANSITIONS.map(t => option(t, loc(`BdTransition.${t}`), choices.bdTransition ?? "crossfade")).join("")}</select>
+          <select name="bdSpeed" data-tooltip="${esc(loc("Backstage.BdSpeed"))}" aria-label="${esc(loc("Backstage.BdSpeed"))}">${SPEEDS.map(v => option(v, loc(`Speed.${v}`), choices.bdSpeed ?? "normal")).join("")}</select>
+        </div>
+        ${this.#fxMenu(state)}
+        </div>
+      </section>
+      <div class="pat-body">
+        <div class="pat-spots ${state.puppetsHidden ? "puppets-hidden" : ""}" ${state.puppetsHidden ? `data-hidden-text="${esc(loc("Backstage.PuppetsHidden"))}"` : ""}>${spots}</div>
+        <aside class="pat-side">${side}</aside>
+      </div>
+      <footer class="pat-bottom">
+        ${(!showing || state.paused) ? `<button type="button" class="pat-primary" data-action="showStage" ${state.paused ? `data-tooltip="${esc(loc("Backstage.ResumeTip"))}"` : ""}><span class="pat-btn-label"><i class="fa-solid fa-play" inert></i> ${loc("Backstage.ShowStage")}</span>${this.#stageName(currentStage(), hasRehearsal(state))}</button>` : ""}
+        ${(showing && !state.paused) ? `<button type="button" data-action="pauseStage" data-tooltip="${esc(loc("Backstage.PauseTip"))}"><i class="fa-solid fa-snowflake" inert></i> ${loc("Backstage.Pause")}</button>` : ""}
+        ${state.paused ? `<button type="button" data-action="discardChanges" data-tooltip="${esc(loc("Backstage.DiscardTip"))}"><span class="pat-btn-label"><i class="fa-solid fa-rotate-left" inert></i> ${loc("Backstage.Discard")}</span>${this.#stageName(liveStage(), false)}</button>` : ""}
+        ${this.#nextButton(state)}
+        ${showing ? `<div class="pat-menu" data-menu="hide">
+          <button type="button" class="pat-menu-toggle" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-eye-slash" inert></i> ${loc("Backstage.Hide")} <i class="fa-solid fa-caret-up" inert></i></button>
+          <div class="pat-menu-items" role="menu">
+            <button type="button" role="menuitem" data-action="togglePuppetsHidden"><i class="fa-solid ${state.puppetsHidden ? "fa-masks-theater" : "fa-user-slash"}" inert></i> ${loc(state.puppetsHidden ? "Backstage.ShowPuppets" : "Backstage.HidePuppets")}</button>
+            <button type="button" role="menuitem" data-action="hideStage"><i class="fa-solid fa-eye-slash" inert></i> ${loc("Backstage.HideAll")}</button>
+          </div>
+        </div>` : ""}
+        <span class="pat-sep"></span>
+        <div class="pat-menu" data-menu="clear">
+          <button type="button" class="pat-menu-toggle" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-eraser" inert></i> ${loc("Backstage.Clear")} <i class="fa-solid fa-caret-up" inert></i></button>
+          <div class="pat-menu-items" role="menu">
+            <button type="button" role="menuitem" data-action="clearEmotions"><i class="fa-solid fa-face-smile" inert></i> ${loc("Backstage.MenuEmotions")}</button>
+            <button type="button" role="menuitem" data-action="clearSpotlights"><i class="fa-solid fa-lightbulb" inert></i> ${loc("Backstage.MenuSpotlights")}</button>
+            <button type="button" role="menuitem" data-action="clearPuppets"><i class="fa-solid fa-masks-theater" inert></i> ${loc("Backstage.MenuPuppets")}</button>
+            <button type="button" role="menuitem" data-action="clearBackdrops"><i class="fa-solid fa-panorama" inert></i> ${loc("Backstage.MenuBackdrops")}</button>
+            <button type="button" role="menuitem" data-action="clearAll"><i class="fa-solid fa-broom" inert></i> ${loc("Backstage.ClearAll")}</button>
+          </div>
+        </div>
+        ${(showing && !state.paused) ? "" : `<span class="pat-sep"></span>
+        <button type="button" class="pat-preview ${isPreviewOn() ? "active" : ""}" data-action="togglePreview"
+          data-tooltip="${esc(loc("Backstage.PreviewTip"))}"><i class="fa-solid fa-mask" inert></i> ${loc("Backstage.Preview")}</button>`}
+        <span class="pat-sep"></span>
+        <label>${loc("Backstage.Transition")}
+          <select name="transition">${TRANSITIONS.map(t => option(t, loc(`Transition.${t}`), choices.transition)).join("")}</select>
+        </label>
+        <label>${loc("Backstage.Speed")}
+          <select name="speed">${SPEEDS.map(v => option(v, loc(`Speed.${v}`), choices.speed)).join("")}</select>
+        </label>
+        <span class="pat-sep"></span>
+        <label data-tooltip="${esc(loc("Backstage.EdgeTip"))}">${loc("Backstage.Edge")}
+          <select name="puppetEdge">${["none", "glow", "rim", "bokeh"].map(v => option(v, loc(`Settings.puppetEdge.Choices.${v}`), game.settings.get(MOD, "puppetEdge"))).join("")}</select>
+        </label>
+        ${this.#mutesHTML()}
+      </footer>`;
+    const wrap = document.createElement("div");
+    wrap.className = "pat-backstage-content";
+    wrap.innerHTML = html;
+    return wrap;
+  }
+
+  /** STG-07a: ": <stage name>" on a bottom-panel button (cut to fit; the full name in the button's tooltip via title). */
+  #stageName(st, star) {
+    if ( !st ) return "";
+    const name = `${st.name}${star ? "*" : ""}`;
+    return `<span class="pat-btn-name" title="${esc(name)}">${esc(name)}</span>`;   // on its own line under the label
+  }
+
+  /** STG-07b: Next stage ▶: <name>, skipping sub-stages; Loads while frozen; greyed at the end of the running order. */
+  #nextButton(state) {
+    if ( !currentStage() ) return "";
+    const next = nextStage(state);
+    const tip = next ? loc(state.paused ? "Stages.NextLoadTip" : "Stages.NextTip") : loc("Stages.NextEnd");
+    return `<button type="button" class="pat-next" data-action="nextStage" ${next ? "" : "disabled"} data-tooltip="${esc(tip)}"><span class="pat-btn-label">${loc("Stages.NextStage")} <i class="fa-solid fa-forward-step" inert></i></span>${next ? this.#stageName(next, false) : ""}</button>`;
+  }
+
+  /**
+   * PAT-65i: the session mutes for players' talk animation, emotions and stage requests, after Cut-out edge. Each box
+   * shows only while its world setting lets players do that; with none allowed, the group isn't shown. A 2×2 grid,
+   * lightest on top (Talk · Requests), heaviest below (Emotions · Cameos); a hidden box leaves its cell empty, so
+   * every box keeps its place.
+   */
+  #mutesHTML() {
+    const m = playerMutes();
+    const box = (kind, setting, key) => game.settings.get(MOD, setting)
+      ? `<label class="pat-mute" data-tooltip="${esc(loc(`Backstage.Mute${key}Tip`))}"><input type="checkbox" data-mute="${kind}" ${m[kind] ? "checked" : ""}> ${loc(`Backstage.Mute${key}`)}</label>` : null;
+    const cells = [box("talk", "playersHoverTalk", "Talk"), box("requests", "playersRequestStage", "Requests"),
+      box("emotions", "playersSetEmotion", "Emotions"), box("cameos", "playersCameo", "Cameos")];
+    if ( cells.every(c => !c) ) return "";
+    const boxes = cells.map(c => c ?? `<span class="pat-mute-empty"></span>`).join("");
+    return `<span class="pat-sep"></span>
+      <div class="pat-mutes"><span class="pat-mutes-title" data-tooltip="${esc(loc("Backstage.MutePlayersTip"))}">${loc("Backstage.MutePlayers")}</span>
+        <div class="pat-mutes-boxes">${boxes}</div></div>`;
+  }
+
+  _replaceHTML(result, content) {
+    content.replaceChildren(result);
+  }
+
+  /** The right panel: the selected puppet's controls (more arrive in later steps). */
+  #sideHTML(state) {
+    const sel = this.selected ? state.puppets[this.selected] : null;
+    return sel
+      ? `<h4>${esc(displayName(sel))}</h4>
+         <p class="pat-who">${this.#sourceHTML(sel)}</p>
+         <div class="pat-field">${loc("Backstage.Emotion")}${this.#emotionMenu(sel)}</div>
+         <label class="pat-row"><input type="checkbox" name="mirror" ${sel.mirror ? "checked" : ""}> ${loc("Backstage.Mirror")}</label>
+         <label class="pat-field">${loc("Backstage.Label")}
+           <input type="text" name="label" value="${esc(sel.label ?? "")}" placeholder="${esc(sel.autoLabel || loc("Backstage.NoLabel"))}" data-tooltip="${esc(loc("Backstage.LabelTip"))}">
+         </label>
+         <label class="pat-row"><input type="checkbox" name="hideLabel" ${sel.hideLabel ? "checked" : ""}> ${loc("Backstage.HideLabel")}</label>
+         ${this.#faceHTML(sel)}`
+      : `<h4>${loc("Backstage.NoneSelected")}</h4><p class="pat-hint">${loc("Backstage.SelectHint")}</p>`;
+  }
+
+  /**
+   * Where the puppet came from. For an actor: its true name (the actor's, not the token's), as a link
+   * that opens its sheet (the token's own sheet when it came from a token that still exists).
+   */
+  #sourceHTML(p) {
+    if ( !p.actorUuid ) return loc("Backstage.FromImage");
+    const actor = fromUuidSync(p.actorUuid, { strict: false });
+    const name = actor?.name;
+    if ( !name ) return loc("Backstage.FromActor");
+    return `${loc("Backstage.FromActorNamed")} <a class="pat-actor-link" data-actor="${esc(p.actorUuid)}" data-token="${esc(p.tokenUuid ?? "")}"
+      data-tooltip="${esc(loc("Backstage.OpenSheet"))}"><i class="fa-solid fa-user" inert></i> ${esc(name)}</a>`;
+  }
+
+  /**
+   * The face controls (PAT-46b, 46c, 48): with a face found (by detection or placed by hand) the Face features and Half body
+   * checkboxes and an Adjust button; with only a head found, Half body and a Mark face button; with nothing found, just the
+   * Mark face button (there is nothing for the checkboxes to do).
+   */
+  #faceHTML(p) {
+    if ( !facesOn() ) return "";
+    const hint = k => `<p class="pat-hint">${loc(`Backstage.${k}`)}</p>`;
+    if ( !isChecked(p.img) ) return hint("FaceChecking");
+    const head = getHead(p.img);
+    const button = (label, tip) => `<button type="button" class="pat-facebtn" data-action="markFace" data-tooltip="${esc(loc(`Backstage.${tip}`))}"><i class="fa-solid fa-crosshairs" inert></i> ${loc(`Backstage.${label}`)}</button>`;
+    const halfBody = `<label class="pat-row"><input type="checkbox" name="halfBody" ${p.halfBody !== false ? "checked" : ""}> ${loc("Backstage.HalfBody")}</label>`;
+    const settingOff = game.settings.get(MOD, "halfBody") ? "" : hint("HalfBodySettingOff");
+    const bust = (head && !head.crop) ? hint("FaceBust") : "";
+    if ( head?.kind === "face" ) {
+      return `<label class="pat-row"><input type="checkbox" name="faceFeatures" ${p.faceFeatures !== false ? "checked" : ""}> ${loc("Backstage.FaceFeatures")}</label>
+        ${halfBody}${bust}${settingOff}
+        <p class="pat-row pat-facerow">${head.manual ? `<span class="pat-hint">${loc("Backstage.FaceByHand")}</span>` : ""}${button("AdjustFace", "AdjustFaceTip")}</p>`;
+    }
+    if ( head ) {
+      return `${halfBody}${hint(head.source === "pose" ? "HeadFromPose" : "HeadFromOutline")}${bust}${settingOff}
+        <p class="pat-row pat-facerow">${button("MarkFace", "MarkFaceTip")}</p>`;
+    }
+    return `${hint("FaceNone")}<p class="pat-row pat-facerow">${button("MarkFace", "MarkFaceTip")}</p>`;
+  }
+
+  /** PAT-34f: select without redrawing the window (so a double-click can land). */
+  #select(id) {
+    this.selected = id;
+    for ( const t of this.element.querySelectorAll(".pat-thumb") ) t.classList.toggle("selected", t.dataset.id === id);
+    const side = this.element.querySelector(".pat-side");
+    if ( side ) side.innerHTML = this.#sideHTML(getState());
+  }
+
+  #thumb(p) {
+    if ( !p ) return "";
+    const name = displayName(p);
+    const eyeTip = loc(p.eye ? "Backstage.EnabledTip" : "Backstage.DisabledTip");
+    const spotTip = loc(p.spotlight ? "Backstage.SpotlightOnTip" : "Backstage.SpotlightTip");
+    const talkTip = loc(!p.eye ? "Backstage.TalkEnableTip" : (heldSpeaker() === p.id ? "Backstage.TalkOnTip" : "Backstage.TalkTip"));
+    return `
+      <div class="pat-thumbwrap">
+        <div class="pat-thumb ${p.eye ? "" : "disabled"} ${this.selected === p.id ? "selected" : ""} ${this.#talkClasses(p.id)}" data-id="${p.id}" data-tooltip="${esc(name)}" draggable="true">
+          <img src="${esc(p.img)}" alt="" class="${p.mirror ? "mirrored" : ""}">
+          ${getEmotion(p.once || p.emotion) ? (() => {
+            const shown = p.once || p.emotion;            // a 1× waiting for Resume (or for the icon) is what will show (PAT-35e)
+            const tip = loc(p.emotionOff ? "Backstage.EmotionOffTip" : "Backstage.EmotionOnTip").replace("{name}", emotionName(shown));
+            const timed = !!p.hold && !p.once;            // PAT-41b: a stopwatch emotion shows a stopwatch and the time left
+            const tip2 = timed ? `${tip} (${timeLeft(p)})` : tip;
+            return `<button type="button" class="pat-badge ${p.emotionOff ? "off" : ""}" data-tooltip="${esc(tip2)}" data-base-tip="${esc(tip)}" ${timed ? `data-hold="${p.hold}" data-until="${p.until ?? ""}"` : ""} aria-label="${esc(tip2)}" aria-pressed="${!p.emotionOff}">
+              <img src="${esc(getEmotion(shown).badge)}" alt="" inert>${timed ? `<i class="fa-solid fa-stopwatch pat-badge-timer" inert></i>` : ""}</button>`;
+          })() : ""}
+          <button type="button" class="pat-ico pat-eye" data-tooltip="${esc(eyeTip)}" aria-label="${esc(eyeTip)}">
+            <i class="fa-solid ${p.eye ? "fa-eye" : "fa-eye-slash"}" inert></i></button>
+          <button type="button" class="pat-ico pat-remove" data-tooltip="${esc(loc("Backstage.RemoveTip"))}" aria-label="${esc(loc("Backstage.RemoveTip"))}">
+            <i class="fa-solid fa-xmark" inert></i></button>
+          <button type="button" class="pat-ico pat-spotlight ${p.spotlight ? "on" : ""}" data-tooltip="${esc(spotTip)}" aria-label="${esc(spotTip)}">
+            <i class="fa-solid fa-lightbulb" inert></i></button>
+          <button type="button" class="pat-ico pat-talk ${heldSpeaker() === p.id ? "on" : ""}" data-tooltip="${esc(talkTip)}" aria-label="${esc(talkTip)}">
+            <i class="fa-solid fa-comment-dots" inert></i></button>
+        </div>
+        <div class="pat-cap">${esc(name)}</div>
+      </div>`;
+  }
+
+  _onFirstRender(context, options) {
+    super._onFirstRender?.(context, options);
+    const content = this.element.querySelector(".window-content") ?? this.element;
+    content.addEventListener("click", event => {
+      const thumb = event.target.closest(".pat-thumb");
+      if ( !thumb ) return;
+      const id = thumb.dataset.id;
+      if ( event.target.closest(".pat-eye") ) return toggleEye(id);
+      if ( event.target.closest(".pat-remove") ) return (event.detail > 1) ? undefined : removePuppet(id);   // the 2nd click of a double-click is ignored: the queue closes up and the next ⓧ would be under the pointer
+      if ( event.target.closest(".pat-spotlight") ) return toggleSpotlight(id);   // PAT-53b: never selects
+      if ( event.target.closest(".pat-badge") ) return toggleEmotion(id);         // hide / show its emotion; never selects
+      if ( event.target.closest(".pat-talk") ) {                                  // PAT-51: never selects
+        // PAT-51b: on a disabled puppet it enables it and holds the talk (Shift: disable all others).
+        return getState().puppets[id]?.eye ? toggleHeld(id) : quickShowTalk(id, event.shiftKey);
+      }
+      this.#select(id);                                       // PAT-34f: click only selects
+    });
+    // PAT-34a: double-clicking the picture enables / disables the puppet (not on the icons).
+    content.addEventListener("dblclick", async event => {
+      const thumb = event.target.closest(".pat-thumb");
+      if ( !thumb || event.target.closest(".pat-ico") ) return;
+      const id = thumb.dataset.id;
+      await toggleEye(id);
+      // Enabling by double-click isn't a press that blocks hover talk: if the mouse stays put it talks after the delay (PAT-51a).
+      if ( getState().puppets[id]?.eye ) this._rearmHover?.(id);
+    });
+    this.#wireDrag(content);
+    this.#wireHover(content);
+    this.#wireMenus(content);
+    this.#wireBackdrops(content);
+    content.addEventListener("click", async event => {
+      const link = event.target.closest(".pat-actor-link");
+      if ( !link ) return;
+      event.preventDefault();
+      const token = link.dataset.token ? await fromUuid(link.dataset.token).catch(() => null) : null;
+      const actor = token?.actor ?? await fromUuid(link.dataset.actor).catch(() => null);
+      actor?.sheet?.render(true);
+    });
+    content.addEventListener("change", event => {
+      // Right panel: the selected puppet's own settings. The label is saved when you leave the
+      // field or press Enter, so the window doesn't redraw while you type.
+      const side = event.target.closest(".pat-side");
+      if ( side && this.selected ) {
+        const el = event.target;
+        if ( el.name === "mirror" ) return setPuppet(this.selected, { mirror: el.checked });
+        if ( el.name === "hideLabel" ) return setPuppet(this.selected, { hideLabel: el.checked });
+        if ( el.name === "halfBody" ) return setPuppet(this.selected, { halfBody: el.checked });
+        if ( el.name === "faceFeatures" ) return setPuppet(this.selected, { faceFeatures: el.checked });
+        if ( el.name === "label" ) return setPuppet(this.selected, { label: el.value.trim() === "" ? null : el.value });
+        return;
+      }
+      const mute = event.target.closest(".pat-mutes input[data-mute]");
+      if ( mute ) return setPlayerMute(mute.dataset.mute, mute.checked);         // PAT-65i
+      const sel = event.target.closest(".pat-bottom select[name], .pat-bd-controls select[name]");
+      if ( !sel ) return;
+      if ( sel.name === "puppetEdge" ) return game.settings.set(MOD, "puppetEdge", sel.value);   // PAT-24a: a world setting, shown here
+      const choices = foundry.utils.deepClone(game.settings.get(MOD, "backstageChoices"));
+      choices[sel.name] = sel.value;
+      game.settings.set(MOD, "backstageChoices", choices);
+    });
+  }
+
+  /* -------------------------------------------- */
+  /*  Talk: hover hand-off (PAT-51, 51a)          */
+  /* -------------------------------------------- */
+
+  /** Classes for the talk state: speaking now, and whether that's a temporary (hover) talk. */
+  #talkClasses(id) {
+    const sp = currentSpeaker();
+    if ( sp !== id ) return isSpeaking(id) ? "speaking temp" : "";   // a player talking on their own puppet (PAT-51c)
+    return `speaking${hoverSpeaker() === id ? " temp" : ""}`;
+  }
+
+  /** Refresh the talk look of every thumbnail without redrawing the window (keeps hover and drag going). */
+  refreshTalk() {
+    if ( !this.element ) return;
+    const held = heldSpeaker();
+    const sp = currentSpeaker();
+    const hov = hoverSpeaker();
+    for ( const t of this.element.querySelectorAll(".pat-thumb") ) {
+      const id = t.dataset.id;
+      t.classList.toggle("speaking", isSpeaking(id));
+      t.classList.toggle("temp", ((sp === id) && (hov === id)) || ((sp !== id) && isSpeaking(id)));
+      const btn = t.querySelector(".pat-talk");
+      if ( !btn ) continue;
+      btn.classList.toggle("on", held === id);
+      const p = getState().puppets[id];
+      const tip = loc(!p?.eye ? "Backstage.TalkEnableTip" : (held === id ? "Backstage.TalkOnTip" : "Backstage.TalkTip"));
+      btn.dataset.tooltip = tip;
+      btn.setAttribute("aria-label", tip);
+    }
+  }
+
+  #wireHover(content) {
+    let overId = null;          // thumbnail whose picture / badge / talk icon the pointer is on
+    let underId = null;         // thumbnail physically under the pointer (its eye / ⓧ / spotlight icons included)
+    let timer = null;
+    let down = false;           // mouse button held
+    let dragging = false;
+    const pressed = new Set();  // pressed or clicked since the pointer arrived on it (PAT-51a)
+    const cancel = () => { clearTimeout(timer); timer = null; };
+    const arm = id => {
+      cancel();
+      if ( !id || down || dragging || pressed.has(id) || (hoverSpeaker() === id) ) return;
+      if ( !getState().puppets[id]?.eye ) return;            // closed eyes never speak
+      const delay = Math.max(0, Number(game.settings.get(MOD, "hoverDelay")) || 0);
+      timer = setTimeout(() => {
+        timer = null;
+        if ( (overId === id) && !down && !dragging && !pressed.has(id) ) setHover(id);
+      }, delay);
+    };
+    this._rearmHover = id => { pressed.delete(id); if ( overId === id ) arm(id); };   // after a double-click turned the puppet on
+    const track = target => {
+      const thumb = target?.closest?.(".pat-thumb") ?? null;
+      const under = thumb?.dataset.id ?? null;
+      // The eye, ⓧ, spotlight and emotion-badge icons don't count as the picture; the talk icon does.
+      const over = (thumb && !target.closest(".pat-eye, .pat-remove, .pat-spotlight, .pat-badge")) ? under : null;
+      if ( under !== underId ) {
+        if ( underId ) pressed.delete(underId);              // leaving a thumbnail forgets its press
+        underId = under;
+      }
+      if ( over === overId ) return;
+      overId = over;
+      if ( hoverSpeaker() && (hoverSpeaker() !== over) ) setHover(null);   // back to the held speaker, or nobody
+      if ( over ) arm(over);
+      else cancel();
+    };
+    content.addEventListener("pointermove", event => {
+      // No button held means no press or drag is going on. This also heals the flags when a drop
+      // redraws the window: the "drag ended" event then goes to a thumbnail that's gone, never reaching here.
+      if ( event.buttons === 0 ) { down = false; dragging = false; }
+      if ( !dragging ) track(event.target);
+    });
+    content.addEventListener("pointerleave", () => track(null));
+    content.addEventListener("pointerdown", event => {
+      down = true;
+      cancel();
+      const thumb = event.target.closest?.(".pat-thumb");
+      // Any press blocks hover talk on that thumbnail until the mouse leaves it; on the talk icon
+      // the click itself decides (held on, or off and silent), PAT-51a.
+      if ( thumb ) pressed.add(thumb.dataset.id);
+    });
+    window.addEventListener("pointerup", () => {
+      if ( !down ) return;
+      down = false;
+      if ( overId && !dragging ) arm(overId);                // no-op while the press memory lasts
+    }, { signal: this.#abort.signal });
+    content.addEventListener("dragstart", () => {
+      dragging = true;
+      cancel();
+      if ( hoverSpeaker() ) setHover(null);
+    });
+    content.addEventListener("dragend", () => { dragging = false; down = false; });
+    content.addEventListener("drop", () => { dragging = false; down = false; });
+  }
+
+  /* -------------------------------------------- */
+  /*  The Clear menu (PAT-35d, 71)                */
+  /* -------------------------------------------- */
+
+  /**
+   * The bottom panel's menu buttons (Hide, Clear; PAT-35d, 35g): a menu opens after resting 100 ms on its
+   * button (or at once on a click) and closes on leaving (short grace), a choice, Esc or a click elsewhere.
+   * Its last choice (Hide all / Remove all) opens right over the button, so rest + click = everything.
+   * After a choice it doesn't reopen under the mouse until the pointer has left, so a second click
+   * can't land on "everything" by accident.
+   */
+  #wireMenus(content) {
+    const OPEN_MS = 100;
+    const CLOSE_MS = 250;                                 // grace to move the mouse from the button into the menu
+    const timers = {};
+    const cooling = new Set();                            // menus just used: no hover-open until the pointer leaves
+    const T = name => (timers[name] ??= {});
+    const setOpen = (name, on) => {
+      const t = T(name);
+      clearTimeout(t.open); clearTimeout(t.close);
+      for ( const m of content.querySelectorAll(".pat-menu") ) {
+        const open = on && (m.dataset.menu === name);      // only one menu open at a time
+        if ( (m.dataset.menu !== name) && !m.classList.contains("open") ) continue;
+        m.classList.toggle("open", open);
+        m.querySelector(".pat-menu-toggle")?.setAttribute("aria-expanded", String(open));
+      }
+    };
+    const closeAll = () => { for ( const m of content.querySelectorAll(".pat-menu.open") ) setOpen(m.dataset.menu, false); };
+    content.addEventListener("pointerover", event => {
+      const m = event.target.closest?.(".pat-menu");
+      if ( !m ) return;
+      const t = T(m.dataset.menu);
+      clearTimeout(t.close);
+      if ( cooling.has(m.dataset.menu) ) return;
+      if ( !m.classList.contains("open") ) { clearTimeout(t.open); t.open = setTimeout(() => setOpen(m.dataset.menu, true), OPEN_MS); }
+    });
+    content.addEventListener("pointerout", event => {
+      const m = event.target.closest?.(".pat-menu");
+      if ( !m || m.contains(event.relatedTarget) ) return;
+      const t = T(m.dataset.menu);
+      clearTimeout(t.open);
+      cooling.delete(m.dataset.menu);
+      t.close = setTimeout(() => setOpen(m.dataset.menu, false), CLOSE_MS);
+    });
+    content.addEventListener("click", event => {
+      const m = event.target.closest(".pat-menu");
+      if ( event.target.closest(".pat-menu-toggle") ) {
+        cooling.delete(m.dataset.menu);                   // a deliberate click always opens it
+        return setOpen(m.dataset.menu, !m.classList.contains("open"));
+      }
+      if ( event.target.closest(".pat-menu-items [data-action]") ) {
+        cooling.add(m.dataset.menu);
+        return setOpen(m.dataset.menu, false);            // the action runs as usual
+      }
+      if ( !m ) closeAll();
+    });
+    content.addEventListener("keydown", event => { if ( event.key === "Escape" ) closeAll(); });
+    (this._escClosers ??= {}).menus = () => { if ( !content.querySelector(".pat-menu.open") ) return false; closeAll(); return true; };   // page-level Esc (escape-first.js)
+  }
+
+  /* -------------------------------------------- */
+  /*  The backdrop row (PAT-71b to 71k)           */
+  /* -------------------------------------------- */
+
+  #wireBackdrops(content) {
+    // PAT-71c: click = make active; double-click = toggle (the active one hides). A click redraws the
+    // window, so double-clicks are timed here instead of using the browser's dblclick event.
+    let last = null;
+    content.addEventListener("click", event => {
+      const t = event.target.closest(".pat-bdthumb");
+      if ( !t ) return;
+      const id = t.dataset.bd;
+      if ( event.target.closest(".pat-bd-remove") ) { last = null; return (event.detail > 1) ? undefined : removeBackdrop(id); }   // ⓧ clicks never count; the 2nd click of a double-click is ignored (the row closes up under the pointer)
+      if ( event.target.closest(".pat-bd-sparkle") ) { last = null; return toggleBackdropFxOff(id); }   // PAT-67: show / hide its effects
+      const now = performance.now();
+      if ( last && (last.id === id) && ((now - last.t) < 400) ) {
+        const wasActive = last.wasActive;
+        last = null;
+        if ( wasActive ) hideBackdrop();
+        return;
+      }
+      const wasActive = getState().activeBackdrop === id;
+      last = { id, t: now, wasActive };
+      if ( !wasActive ) setActiveBackdrop(id);
+    });
+
+    // The Emotion dropdown (right panel): like Effects (rest 100 ms or click to open, hover a group for its
+    // stronger ones), but picking one closes it, since a puppet shows one emotion at a time. The panel scrolls,
+    // so the list floats (fixed) and is placed under the button when it opens.
+    const placeEmo = () => {
+      const m = content.querySelector(".pat-emo-menu"), list = m?.querySelector(".pat-emo-list");
+      if ( !list ) return;
+      list.style.left = "0px"; list.style.top = "0px";
+      const origin = list.getBoundingClientRect();            // where 0,0 lands (Foundry windows can shift fixed boxes)
+      const r = m.querySelector(".pat-emo-toggle").getBoundingClientRect();
+      list.style.minWidth = `${r.width}px`;
+      list.style.left = `${r.right - origin.left - Math.max(r.width, list.offsetWidth)}px`;
+      // It must stay inside the Backstage window (the window cuts off anything past its edges, even this floating list):
+      // below the button if it fits (or there's more room there), else above it; scrolls if still too long.
+      list.style.maxHeight = "none";
+      const box = this.#bounds(content);
+      const want = list.scrollHeight, margin = 6;
+      const below = box.bottom - r.bottom - margin - 3, above = r.top - box.top - margin - 3;
+      const up = (want > below) && (above > below);
+      const room = Math.max(80, up ? above : below);
+      list.style.maxHeight = `${room}px`;
+      const h = Math.min(want, room);
+      list.style.top = `${(up ? r.top - 3 - h : r.bottom + 3) - origin.top}px`;
+    };
+    this._placeEmo = placeEmo;                                 // a redraw while it's open places it again
+    const setEmoOpen = open => {
+      this._emoOpen = open;
+      const m = content.querySelector(".pat-emo-menu");
+      m?.classList.toggle("open", open);
+      m?.querySelector(".pat-emo-toggle")?.setAttribute("aria-expanded", String(open));
+      if ( open ) placeEmo();
+    };
+    let emoHoverAt = -1e9;                                      // when it last opened by resting the mouse on it
+    (this._escClosers ??= {}).emo = () => { if ( !this._emoOpen ) return false; setEmoOpen(false); return true; };
+    content.addEventListener("click", event => {
+      // PAT-41b: the duration buttons on an emotion: 1× (play once), stopwatch (hold, then clear), pin (keep); the list closes after.
+      const modeBtn = event.target.closest(".pat-emo-mode");
+      if ( modeBtn && this.selected ) {
+        setEmoOpen(false);
+        const emotion = modeBtn.dataset.emotion;
+        if ( modeBtn.dataset.mode === "once" ) this.#once(emotion);
+        else {
+          warnEmotionsOff(this.selected);                         // a disabled emotion icon: only a warning; the choice is still saved (staging)
+          if ( modeBtn.dataset.mode === "timed" ) setEmotionTimed(this.selected, emotion);
+          else setPuppet(this.selected, { emotion });
+        }
+        return;
+      }
+      // A click just after it opened by hover is the same gesture (mouse over, then click): keep it open, don't close it.
+      if ( event.target.closest(".pat-emo-toggle") ) return ((performance.now() - emoHoverAt) < HOVER_CLICK_GRACE_MS) ? undefined : setEmoOpen(!this._emoOpen);
+      const pick = event.target.closest(".pat-emo-item");
+      if ( pick && this.selected ) {                            // clicking the name (or a group's row): play it once (PAT-41b); <clear> removes; a puppet not on screen can't play it, so it's kept instead
+        setEmoOpen(false);
+        const emotion = pick.dataset.emotion;
+        if ( !emotion ) setPuppet(this.selected, { emotion });
+        else this.#once(emotion, { keepIfNotShown: true });
+        return;
+      }
+      if ( this._emoOpen && !event.target.closest(".pat-emo-menu") ) setEmoOpen(false);
+    });
+    content.addEventListener("keydown", event => { if ( (event.key === "Escape") && this._emoOpen ) setEmoOpen(false); });
+    content.addEventListener("scroll", event => { if ( this._emoOpen && !event.target.closest?.(".pat-emo-list") ) placeEmo(); }, true);   // the panel scrolled: keep it under the button
+    let emoOpenTimer = null, emoCloseTimer = null;
+    content.addEventListener("pointerover", event => {
+      if ( !event.target.closest?.(".pat-emo-menu") ) return;
+      clearTimeout(emoCloseTimer);
+      if ( !this._emoOpen ) { clearTimeout(emoOpenTimer); emoOpenTimer = setTimeout(() => { setEmoOpen(true); emoHoverAt = performance.now(); }, 100); }
+    });
+    content.addEventListener("pointerout", event => {
+      const m = event.target.closest?.(".pat-emo-menu");
+      if ( !m || m.contains(event.relatedTarget) ) return;
+      clearTimeout(emoOpenTimer);
+      emoCloseTimer = setTimeout(() => setEmoOpen(false), 250);
+    });
+
+    // The Effects dropdown: ticking keeps it open; a click anywhere else (or Esc) closes it.
+    const setFxOpen = open => {
+      this._fxOpen = open;
+      const m = content.querySelector(".pat-fx-menu");
+      m?.classList.toggle("open", open);
+      m?.querySelector(".pat-fx-toggle")?.setAttribute("aria-expanded", String(open));
+    };
+    let fxHoverAt = -1e9;                                       // when it last opened by resting the mouse on it
+    (this._escClosers ??= {}).fx = () => { if ( !this._fxOpen ) return false; setFxOpen(false); return true; };
+    content.addEventListener("click", event => {
+      if ( event.target.closest(".pat-fx-toggle") ) return ((performance.now() - fxHoverAt) < HOVER_CLICK_GRACE_MS) ? undefined : setFxOpen(!this._fxOpen);
+      if ( event.target.closest(".pat-fx-clear") ) { clearBackdropFx(); return; }
+      const act = event.target.closest(".pat-fx-action-degree, .pat-fx-action");
+      if ( act ) { triggerBackdropAction(act.dataset.actionFx, Number(act.dataset.degree) || 2); return; }
+      const deg = event.target.closest(".pat-fx-degree");
+      if ( deg ) { toggleBackdropFx(deg.dataset.fx, Number(deg.dataset.degree)); return; }
+      const item = event.target.closest(".pat-fx-item");
+      if ( item ) { if ( !item.disabled ) toggleBackdropFx(item.dataset.fx); return; }
+      if ( this._fxOpen && !event.target.closest(".pat-fx-menu") ) setFxOpen(false);
+    });
+    content.addEventListener("keydown", event => { if ( (event.key === "Escape") && this._fxOpen ) setFxOpen(false); });
+    // The list scrolls, so each row's degree submenu is placed on screen beside the row when hovered.
+    const placeSub = row => {
+      const sub = row?.querySelector(".pat-fx-sub");
+      if ( !sub ) return;
+      sub.style.left = "0px"; sub.style.top = "0px";
+      const origin = sub.getBoundingClientRect();           // where 0,0 lands (Foundry windows can shift fixed boxes)
+      const r = row.getBoundingClientRect();
+      sub.style.left = `${r.left - origin.left - sub.offsetWidth}px`;
+      sub.dataset.side = "left";                            // Backstage's lists open to the left of their rows (PAT-41b: the duration buttons' order)
+      // Beside its row, but pushed up (or down) so it stays inside the Backstage window (which cuts off anything past its edges).
+      const box = this.#bounds(row);
+      const top = Math.max(box.top + 6, Math.min(r.top - 4, box.bottom - 6 - sub.offsetHeight));
+      sub.style.top = `${top - origin.top}px`;
+    };
+    content.addEventListener("pointerover", event => placeSub(event.target.closest?.(".pat-fx-row")));
+    content.addEventListener("scroll", event => {
+      if ( event.target.classList?.contains("pat-fx-list") ) placeSub(event.target.querySelector(".pat-fx-row:hover"));
+      this.#rememberScroll(event.target);
+    }, true);
+
+    // Like the Clear menu: resting 100 ms on Effects opens it; leaving it closes it after a short grace
+    // (moving between effects and into their degrees stays inside, so it stays open while you tick).
+    let fxOpenTimer = null, fxCloseTimer = null;
+    content.addEventListener("pointerover", event => {
+      const m = event.target.closest?.(".pat-fx-menu");
+      if ( !m ) return;
+      clearTimeout(fxCloseTimer);
+      if ( !this._fxOpen && !m.querySelector(".pat-fx-toggle")?.disabled ) {
+        clearTimeout(fxOpenTimer);
+        fxOpenTimer = setTimeout(() => { setFxOpen(true); fxHoverAt = performance.now(); }, 100);
+      }
+    });
+    content.addEventListener("pointerout", event => {
+      const m = event.target.closest?.(".pat-fx-menu");
+      if ( !m || m.contains(event.relatedTarget) ) return;
+      clearTimeout(fxOpenTimer);
+      fxCloseTimer = setTimeout(() => setFxOpen(false), 250);
+    });
+
+    // PAT-71f: drag to reorder (the pinned default can't move and nothing goes in front of it).
+    let dragId = null;
+    let marker = null;
+    const clear = () => { marker?.remove(); marker = null; };
+    const indexAt = (rowEl, x) => [...rowEl.querySelectorAll(".pat-bdthumb:not(.pinned)")]
+      .filter(el => el.dataset.bd !== dragId)
+      .filter(el => { const r = el.getBoundingClientRect(); return (r.left + (r.width / 2)) < x; }).length;
+    content.addEventListener("dragstart", event => {
+      const t = event.target.closest?.(".pat-bdthumb");
+      if ( !t || t.classList.contains("pinned") ) return;
+      dragId = t.dataset.bd;
+      event.dataTransfer.setData("text/plain", dragId);
+      event.dataTransfer.effectAllowed = "move";
+    });
+    content.addEventListener("dragover", event => {
+      const rowEl = event.target.closest?.(".pat-bd-row");
+      if ( !rowEl || !dragId ) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      const others = [...rowEl.querySelectorAll(".pat-bdthumb:not(.pinned)")].filter(el => el.dataset.bd !== dragId);
+      const i = indexAt(rowEl, event.clientX);
+      marker ??= Object.assign(document.createElement("div"), { className: "pat-bd-marker" });
+      if ( i < others.length ) rowEl.insertBefore(marker, others[i]);
+      else rowEl.append(marker);
+    });
+    content.addEventListener("drop", event => {
+      const rowEl = event.target.closest?.(".pat-bd-row");
+      if ( !rowEl || !dragId ) return;
+      event.preventDefault();
+      clear();
+      const id = dragId;
+      dragId = null;
+      // indexAt counts the others before the pointer; convert to a position in the full list.
+      const st = getState();
+      const others = st.backdrops.filter(b => b.id !== id);
+      const i = indexAt(rowEl, event.clientX);
+      const target = i < others.length ? st.backdrops.indexOf(others[i]) : st.backdrops.length;
+      moveBackdrop(id, target);
+    });
+    content.addEventListener("dragend", () => { dragId = null; clear(); });
+  }
+
+  /** The area floating menus must stay inside: the Backstage window (it clips them), within the screen. */
+  #bounds(el) {
+    const win = el?.closest?.(".application, .app, .window-app") ?? this.element;
+    const r = win?.getBoundingClientRect?.() ?? { top: 0, bottom: window.innerHeight };
+    return { top: Math.max(0, r.top), bottom: Math.min(window.innerHeight, r.bottom) };
+  }
+
+  /**
+   * PAT-44a: the Emotion dropdown for the selected puppet. Emotions are grouped by strength: a group's row
+   * picks its main emotion, and hovering it opens the group (mildest to strongest) in a submenu. Top-level rows
+   * A to Z by shown name, <clear> first.
+   */
+  /**
+   * 1× on the selected puppet (PAT-41b): plays now; while paused it waits for Resume; with the emotion icon off it waits for
+   * the icon. `keepIfNotShown`: the name click, which pins the emotion instead when there is nothing on screen to play it on.
+   */
+  async #once(emotion, { keepIfNotShown = false } = {}) {
+    const id = this.selected;
+    const result = await playEmotionOnce(id, emotion);
+    if ( result === "queued" ) ui.notifications.info(loc("EmotionMode.OnceQueued"));
+    else if ( result === "staged" ) warnEmotionsOff(id);
+    else if ( result === "notOnScreen" ) { if ( keepIfNotShown ) setPuppet(id, { emotion }); else ui.notifications.info(loc("EmotionMode.NotOnStage")); }
+  }
+
+  #emotionMenu(sel) {
+    const timer = sel.hold ? `<span class="pat-emo-timer" data-hold="${sel.hold}" data-until="${sel.until ?? ""}"><i class="fa-solid fa-stopwatch" inert></i> <span class="pat-emo-timer-text">${timeLeft(sel)}</span></span>` : "";
+    return emotionMenuHTML(sel.once || sel.emotion || "", { open: !!this._emoOpen, modes: true, timer: sel.once ? "" : timer });   // a waiting 1× shows as the emotion (PAT-35e)   // PAT-41b: pin / stopwatch / 1× on every emotion
+  }
+
+  /**
+   * PAT-67: the Effects dropdown for the active backdrop. It stays open while effects are ticked (the
+   * window redraws on each change, so its open state is kept here) and closes on a click elsewhere or Esc.
+   */
+  #fxMenu(state) {
+    const ICONS = { tintRed: "fa-droplet", tintWarm: "fa-temperature-high", tintCool: "fa-temperature-low", tintBlue: "fa-droplet", tintGreen: "fa-droplet", darken: "fa-moon",
+      flashback: "fa-film", bloom: "fa-sun", underwater: "fa-water", sunbeams: "fa-cloud-sun", fog: "fa-cloud", ghostFog: "fa-ghost", smoke: "fa-smog", rain: "fa-cloud-rain",
+      snow: "fa-snowflake", flurry: "fa-icicles", windy: "fa-wind", petals: "fa-spa", leaves: "fa-leaf", fire: "fa-fire", ash: "fa-fire-flame-simple", fireflies: "fa-bug", vignette: "fa-circle-half-stroke" };
+    const active = !!state.activeBackdrop;
+    if ( !active ) this._fxOpen = false;
+    const on = backdropFx(state);
+    const degreeName = (k, d) => loc(`Fx.Degree.${k}.${d}`);
+    // The menu groups the effects (each A to Z by its shown name); the drawing order stays BACKDROP_FX's (tints under particles).
+    const GROUPS = {
+      Environment: ["petals", "leaves", "fireflies", "fog", "rain", "snow", "flurry", "sunbeams", "underwater", "windy"],
+      Fx: ["ash", "bloom", "fire", "flashback", "ghostFog", "smoke", "vignette"],
+      Color: ["tintBlue", "tintCool", "darken", "tintGreen", "tintRed", "tintWarm"]
+    };
+    const az = keys => [...keys].sort((a, b) => loc(`Fx.${a}`).localeCompare(loc(`Fx.${b}`), game.i18n.lang));
+    const grouped = new Set(Object.values(GROUPS).flat());
+    const ungrouped = BACKDROP_FX.filter(k => !grouped.has(k));   // a new effect not yet placed still shows (in FX)
+    GROUPS.Fx.push(...ungrouped);
+    const row = k => {
+      const name = loc(`Fx.${k}`);
+      const d = on[k] ?? 0;
+      // Hover opens the degrees (one at a time; clicking one ticks the effect at that degree).
+      const sub = Array.from({ length: fxDegrees(k) }, (_, i) => i + 1).map(n => `<button type="button" class="pat-fx-degree ${d === n ? "on" : ""}" data-fx="${k}" data-degree="${n}"
+        role="menuitemradio" aria-checked="${d === n}"><i class="fa-solid ${d === n ? "fa-circle-dot" : "fa-circle"} pat-fx-check" inert></i> ${esc(degreeName(k, n))}</button>`).join("");
+      return `<div class="pat-fx-row">
+        <button type="button" class="pat-fx-item ${d ? "on" : ""}" data-fx="${k}" role="menuitemcheckbox" aria-checked="${!!d}">
+          <i class="fa-regular ${d ? "fa-square-check" : "fa-square"} pat-fx-check" inert></i>
+          <i class="fa-solid ${ICONS[k]} pat-fx-icon pat-fx-${k}" inert></i> ${esc(name)}${d && ((d !== fxDefaultDegree(k)) || fxDegreeAlwaysShown(k)) ? `<span class="pat-fx-deg">${esc(degreeName(k, d))}</span>` : ""}
+          <i class="fa-solid fa-caret-left pat-fx-more" inert></i></button>
+        <div class="pat-fx-sub" role="menu">${sub}</div>
+      </div>`;
+    };
+    const items = Object.entries(GROUPS).map(([g, keys]) =>
+      `<div class="pat-fx-sep">${loc(`Fx.Group.${g}`)}</div>${az(keys.filter(k => BACKDROP_FX.includes(k))).map(row).join("")}`).join("");
+    // PAT-67a: one-time actions, no checkbox: click plays it once for everyone (middle degree), or hover for a degree.
+    const AICONS = { earthquake: "fa-house-crack", jiggle: "fa-water", blood: "fa-droplet", flash: "fa-burst", lightning: "fa-bolt-lightning", shockwave: "fa-bullseye", spiritSwirl: "fa-hurricane" };
+    const actions = az(BACKDROP_ACTIONS).map(k => {
+      const sub = [1, 2, 3].map(n => `<button type="button" class="pat-fx-action-degree" data-action-fx="${k}" data-degree="${n}">
+        <i class="fa-solid fa-play pat-fx-check" inert></i> ${esc(degreeName(k, n))}</button>`).join("");
+      return `<div class="pat-fx-row">
+        <button type="button" class="pat-fx-action" data-action-fx="${k}" data-tooltip="${esc(loc("Fx.ActionTip"))}">
+          <i class="fa-solid fa-bolt pat-fx-check" inert></i>
+          <i class="fa-solid ${AICONS[k]} pat-fx-icon pat-fx-${k}" inert></i> ${esc(loc(`Fx.${k}`))}
+          <i class="fa-solid fa-caret-left pat-fx-more" inert></i></button>
+        <div class="pat-fx-sub" role="menu">${sub}</div>
+      </div>`;
+    }).join("");
+    const count = Object.keys(on).length ? ` (${Object.keys(on).length})` : "";
+    return `<div class="pat-fx-menu ${this._fxOpen ? "open" : ""}">
+      <button type="button" class="pat-fx-toggle" ${active ? "" : "disabled"} aria-haspopup="menu" aria-expanded="${!!this._fxOpen}"
+        ${active ? "" : `data-tooltip="${esc(loc("Fx.NeedBackdrop"))}"`}><i class="fa-solid fa-wand-magic-sparkles" inert></i> ${loc("Fx.Button")}${count} <i class="fa-solid fa-caret-down" inert></i></button>
+      <div class="pat-fx-list" role="menu">
+        <button type="button" class="pat-fx-clear" ${Object.keys(on).length ? "" : "disabled"}><i class="fa-solid fa-broom" inert></i> ${loc("Fx.ClearAll")}</button>
+        ${items}<div class="pat-fx-sep">${loc("Fx.Actions")}</div>${actions}</div>
+    </div>`;
+  }
+
+  /** Briefly highlight a backdrop thumbnail (just added, or already in the row). */
+  flashBackdrop(id) {
+    this._pendingBdFlash = id;
+    this.#applyBdFlash();
+  }
+
+  #applyBdFlash() {
+    const id = this._pendingBdFlash;
+    const n = id && this.element?.querySelector(`.pat-bdthumb[data-bd="${id}"]`);
+    if ( !n ) return;
+    n.classList.remove("flash");
+    void n.offsetWidth;
+    n.classList.add("flash");
+  }
+
+  #abort = new AbortController();
+
+  async close(options) {
+    clearInterval(this._tick); this._tick = null;
+    this.#abort.abort();
+    setHover(null);
+    // Closed by the GM: stays closed after F5. (A page reload doesn't run this, so an open Backstage reopens.)
+    game.settings.set(MOD, "backstageOpen", false);
+    return super.close(options);
+  }
+
+  /* -------------------------------------------- */
+  /*  Drag to arrange (PAT-33, 33a, 33b)          */
+  /* -------------------------------------------- */
+
+  #wireDrag(content) {
+    let dragId = null;
+    let marker = null;
+    const clear = () => {
+      marker?.remove();
+      marker = null;
+      for ( const n of content.querySelectorAll(".pat-spot.over, .pat-spot.bad") ) n.classList.remove("over", "bad");
+    };
+    // Queues build upward, so the insert position is the number of thumbnails below the pointer.
+    const indexAt = (spotEl, y) => [...spotEl.querySelectorAll(".pat-thumbwrap")]
+      .filter(w => { const r = w.getBoundingClientRect(); return (r.top + (r.height / 2)) > y; }).length;
+    const refused = (s, id) => {
+      const st = getState();
+      return (st.spots[s].length >= SPOT_QUEUE) && !st.spots[s].includes(id);
+    };
+
+    content.addEventListener("dragstart", event => {
+      const thumb = event.target.closest?.(".pat-thumb");
+      if ( !thumb ) return;
+      dragId = thumb.dataset.id;
+      event.dataTransfer.setData("text/plain", dragId);
+      event.dataTransfer.effectAllowed = "move";
+    });
+    // PAT-65h: a token dragged from the Actor Lineup lands on a spot like a moved puppet.
+    const isTokenDrag = event => !dragId && event.dataTransfer?.types?.includes(LINEUP_DRAG_TYPE);
+    content.addEventListener("dragover", event => {
+      const spotEl = event.target.closest?.(".pat-spot");
+      const tokenDrag = isTokenDrag(event);
+      if ( !spotEl || (!dragId && !tokenDrag) ) return;
+      event.preventDefault();
+      const s = Number(spotEl.dataset.spot);
+      const bad = refused(s, dragId ?? "");
+      for ( const n of content.querySelectorAll(".pat-spot.over, .pat-spot.bad") ) if ( n !== spotEl ) n.classList.remove("over", "bad");
+      spotEl.classList.toggle("over", !bad);
+      spotEl.classList.toggle("bad", bad);
+      marker ??= document.createElement("div");
+      marker.className = `pat-drop-marker${bad ? " bad" : ""}`;
+      const queue = spotEl.querySelector(".pat-queue");
+      const wraps = [...queue.querySelectorAll(".pat-thumbwrap")];
+      const i = indexAt(spotEl, event.clientY);
+      if ( i < wraps.length ) queue.insertBefore(marker, wraps[i]);
+      else queue.append(marker);
+      event.dataTransfer.dropEffect = bad ? "none" : (tokenDrag ? "copy" : "move");
+    });
+    content.addEventListener("dragleave", event => {
+      if ( !content.contains(event.relatedTarget) ) clear();
+    });
+    content.addEventListener("drop", async event => {
+      const spotEl = event.target.closest?.(".pat-spot");
+      if ( spotEl && isTokenDrag(event) ) {
+        event.preventDefault();
+        const s = Number(spotEl.dataset.spot);
+        marker?.remove();
+        const i = indexAt(spotEl, event.clientY);
+        clear();
+        if ( refused(s, "") ) return ui.notifications.warn(loc("Notice.SpotFull", { n: s + 1 }));
+        const doc = fromUuidSync(event.dataTransfer.getData(LINEUP_DRAG_TYPE), { strict: false });
+        const id = doc ? await addPuppet(sourceFromToken(doc)) : null;
+        if ( id ) await movePuppet(id, s, i);
+        return;
+      }
+      if ( !spotEl || !dragId ) return;
+      event.preventDefault();
+      const s = Number(spotEl.dataset.spot);
+      marker?.remove();
+      const i = indexAt(spotEl, event.clientY);
+      const id = dragId;
+      clear();
+      dragId = null;
+      if ( refused(s, id) ) return ui.notifications.warn(loc("Notice.SpotFull", { n: s + 1 }));
+      movePuppet(id, s, i);
+    });
+    content.addEventListener("dragend", () => { dragId = null; clear(); });
+  }
+
+  /** Remember size and position (PAT-70). */
+  _onPosition(position) {
+    super._onPosition?.(position);
+    clearTimeout(this._posTimer);
+    this._posTimer = setTimeout(() => {
+      const { left, top, width, height } = this.position;
+      game.settings.set(MOD, "backstagePosition", { left, top, width, height });
+    }, 400);
+  }
+
+  /** Briefly highlight a puppet's thumbnail (after adding, or "already on stage"). Survives the next redraw. */
+  flash(id) {
+    this._pendingFlash = id;
+    this.#applyFlash();
+  }
+
+  /** PAT-34g: the GM clicked this puppet on the stage (or used its emoji button): select it here, flash and show its thumbnail. */
+  selectFromStage(id) {
+    if ( !this.rendered || !getState().puppets[id] ) return;
+    if ( this.selected !== id ) this.#select(id);
+    this.flash(id);
+    this.element.querySelector(`.pat-thumb[data-id="${id}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  #applyFlash() {
+    const id = this._pendingFlash;
+    const n = id && this.element?.querySelector(`.pat-thumb[data-id="${id}"]`);
+    if ( !n ) return;
+    n.classList.remove("flash");
+    void n.offsetWidth;
+    n.classList.add("flash");
+  }
+
+  /** Scrollable areas keep their place when the window redraws (every change redraws it). */
+  static SCROLLERS = [".pat-fx-list", ".pat-bd-row", ".pat-spots", ".pat-side"];
+  #scroll = {};
+
+  #rememberScroll(el) {
+    for ( const sel of Backstage.SCROLLERS ) {
+      if ( el?.matches?.(sel) ) this.#scroll[sel] = { top: el.scrollTop, left: el.scrollLeft };
+    }
+  }
+
+  #restoreScroll() {
+    for ( const sel of Backstage.SCROLLERS ) {
+      const el = this.element?.querySelector(sel);
+      const at = this.#scroll[sel];
+      if ( el && at ) { el.scrollTop = at.top; el.scrollLeft = at.left; }
+    }
+  }
+
+  /** PAT-41b: once a second, the time left on stopwatch emotions (thumbnail badges and the right panel's button). */
+  #tickTimers() {
+    const el = this.element;
+    if ( !el ) return;
+    for ( const b of el.querySelectorAll(".pat-badge[data-hold]") ) {
+      const left = b.dataset.until ? Math.max(0, Math.ceil((Number(b.dataset.until) - Date.now()) / 1000)) : null;
+      const tip = `${b.dataset.baseTip} (${left === null ? game.i18n.format("PAT.EmotionMode.Pending", { n: b.dataset.hold }) : `${left} s`})`;
+      b.dataset.tooltip = tip;
+      b.setAttribute("aria-label", tip);
+    }
+    for ( const s of el.querySelectorAll(".pat-emo-timer[data-hold]") ) {
+      const left = s.dataset.until ? Math.max(0, Math.ceil((Number(s.dataset.until) - Date.now()) / 1000)) : null;
+      const text = s.querySelector(".pat-emo-timer-text");
+      if ( text ) text.textContent = left === null ? game.i18n.format("PAT.EmotionMode.Pending", { n: s.dataset.hold }) : `${left} s`;
+    }
+  }
+
+  /** STG-06, 07, 23: "– <stage name>*" after the title, with Save, Copy, Revert to saved and the Stage Manager. */
+  #stageBar(after, state) {
+    let bar = this.window.header.querySelector(".pat-stagebar");
+    if ( !bar ) { bar = document.createElement("span"); bar.className = "pat-stagebar"; after.insertAdjacentElement("afterend", bar); }
+    const st = currentStage();
+    if ( !st ) { bar.innerHTML = ""; return; }
+    const live = (state.stage === "showing") && !state.paused;
+    const dirty = hasRehearsal(state);
+    const seen = state.paused ? liveStage() : null;
+    const name = `${st.name}${dirty ? "*" : ""}`;
+    const btn = (act, fa, tip, enabled = true) => `<button type="button" class="pat-stagebar-btn" data-action="${act}" data-tooltip="${esc(loc(tip))}" aria-label="${esc(loc(tip))}" ${enabled ? "" : "disabled"}><i class="fa-solid ${fa}" inert></i></button>`;
+    bar.innerHTML = `<span class="pat-stagebar-dash">–</span><a class="pat-stagebar-name" data-action="stageRename" data-tooltip="${esc(`${name} · ${loc("Stages.RenameTip")}`)}">${esc(st.name)}${dirty ? `<span class="pat-sm-star" data-tooltip="${esc(loc("Stages.RehearsalTip"))}">*</span>` : ""}</a>`
+      + ((seen && (seen.id !== st.id)) ? `<span class="pat-stagebar-seen">${esc(loc("Stages.PlayersSee", { name: seen.name }))}</span>` : "")
+      + btn("stageSave", "fa-floppy-disk", "Stages.SaveTip", dirty && !live) + btn("stageCopy", "fa-clone", "Stages.CopyTip")
+      + btn("stageRevert", "fa-rotate-left", "Stages.RevertTip", dirty && !live) + btn("stageList", "fa-list", "Stages.ListTip");
+  }
+
+  async _onRender(context, options) {
+    await super._onRender?.(context, options);
+    this._tick ??= setInterval(() => this.#tickTimers(), 1000);
+    this.#restoreScroll();
+    if ( this._emoOpen ) this._placeEmo?.();
+    // Stage status next to the "Backstage" title (Stopped / Showing).
+    const title = this.window?.title;
+    if ( title ) {
+      // The stage's name and icons right after "Backstage"; the status pill at the top right, before the window's controls.
+      let pill = this.window.header.querySelector(".pat-pill");
+      if ( !pill ) {
+        pill = document.createElement("span");
+        const controls = this.window.header.querySelector("button.header-control, [data-action=toggleControls], [data-action=close]");
+        if ( controls ) controls.insertAdjacentElement("beforebegin", pill);
+        else this.window.header.append(pill);
+      }
+      const showing = context.state.stage === "showing", paused = showing && !!context.state.paused;
+      pill.className = `pat-pill ${paused ? "paused" : (showing ? "showing" : "stopped")}`;
+      // The whole title bar shows the state too: as it is while Stopped, green while Live, yellow while Frozen.
+      this.element.classList.toggle("pat-state-live", showing && !paused);
+      this.element.classList.toggle("pat-state-frozen", paused);
+      pill.textContent = loc(paused ? "Backstage.Paused" : (showing ? "Backstage.Showing" : "Backstage.Stopped"));
+      this.#stageBar(title, context.state);
+    }
+    this.#applyFlash();
+    this.#applyBdFlash();
+    clearTimeout(this._flashTimer);
+    this._flashTimer = setTimeout(() => { this._pendingFlash = null; this._pendingBdFlash = null; }, 1500);
+  }
+}
+
+/* -------------------------------------------- */
+/*  Opening and keeping it up to date           */
+/* -------------------------------------------- */
+
+const instance = () => foundry.applications.instances.get(`${MOD}-backstage`);
+/** PAT-41b: what to show for a stopwatch emotion's time: the seconds left, or its length while it waits to be seen. */
+const timeLeft = p => (p.until ? `${Math.max(0, Math.ceil((p.until - Date.now()) / 1000))} s` : game.i18n.format("PAT.EmotionMode.Pending", { n: p.hold }));
+/** A click on the Emotion or Effects button this soon after it opened by hover (mouse over, then click) doesn't close it again. */
+const HOVER_CLICK_GRACE_MS = 1000;
+
+/** Open Backstage (GM only), or bring it to the front. */
+export async function openBackstage() {
+  if ( !game.user.isGM ) return ui.notifications.warn(loc("Notice.GMOnly"));
+  const app = instance() ?? new Backstage();
+  await app.render({ force: true });
+  if ( !game.settings.get(MOD, "backstageOpen") ) game.settings.set(MOD, "backstageOpen", true);
+  app.bringToFront?.();
+  return app;
+}
+
+export function registerBackstageHooks() {
+  // Esc closes an open Backstage menu (Hide, Clear, Emotion, Effects) and nothing else; the next Esc is Foundry's.
+  onEscape(() => { const bs = instance(); return !!bs?.rendered && Object.values(bs._escClosers ?? {}).some(fn => fn()); });
+  Hooks.on(STAGE_HOOK, () => { if ( instance()?.rendered ) instance().render(); });
+  Hooks.on(`${MOD}.flashPuppet`, id => instance()?.flash(id));
+  Hooks.on(`${MOD}.selectPuppet`, id => instance()?.selectFromStage(id));   // PAT-34g
+  Hooks.on(SPEAKER_HOOK, () => instance()?.refreshTalk());
+  Hooks.on(MUTES_HOOK, () => { if ( instance()?.rendered ) instance().render(); });   // PAT-65i: the mute boxes
+  Hooks.on(BACKDROP_FLASH_HOOK, id => instance()?.flashBackdrop(id));
+  Hooks.on(`${MOD}.refreshStage`, () => { if ( instance()?.rendered ) instance().render(); });   // e.g. the default backdrop changed
+  Hooks.on(FACE_HOOK, () => { if ( instance()?.rendered ) instance().render(); });   // Half body hint
+
+  // PAT-70: a button on the Token controls toolbar.
+  Hooks.on("getSceneControlButtons", controls => {
+    const tokens = controls.tokens;
+    if ( !tokens?.tools ) return;
+    tokens.tools[`${MOD}-backstage`] = {
+      name: `${MOD}-backstage`,
+      title: "PAT.Backstage.Open",
+      icon: "fa-solid fa-masks-theater",
+      order: Object.keys(tokens.tools).length,
+      button: true,
+      visible: game.user.isGM,
+      onChange: () => openBackstage()
+    };
+  });
+}

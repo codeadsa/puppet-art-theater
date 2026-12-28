@@ -1,0 +1,741 @@
+{
+  "PAT": {
+    "Notice": {
+      "StagePaused": "The stage is frozen right now: your change was ignored.",
+      "TheatreActive": "Theatre Inserts is active. Puppet Art Theater replaces it; consider turning it off.",
+      "Copied": "Copied: {path}",
+      "AlreadyOnStage": "\"{name}\" is already on stage: rename the token or use the Label box.",
+      "StageFull": "All 30 places on the stage are full.",
+      "GMOnly": "Only the GM can open Backstage.",
+      "SpotFull": "Spot {n} is full (5): drop refused.",
+      "TalkNeedsEnabled": "Enable the puppet first: only enabled puppets can play the talk animation.",
+      "FaceModelFailed": "Puppet Art Theater: the face model couldn't start, so face features are off until you reload.",
+      "BackdropDuplicate": "That picture is already in the backdrop row.",
+      "BackdropRowFull": "The backdrop row is full ({n}): remove one first."
+    },
+    "Action": {
+      "AddToBackdrop": "Add to backdrop",
+      "AddToBackdropSoon": "Add to backdrop (coming in a later update)",
+      "CopyArtPath": "Copy art path",
+      "AddToStage": "Add to stage"
+    },
+    "Backstage": {
+      "Title": "Backstage",
+      "Open": "Backstage (Puppet Art Theater)",
+      "Spot": "Spot {n}",
+      "Showing": "Live",
+      "Paused": "Frozen",
+      "Pause": "Freeze",
+      "PauseTip": "Freeze what players see. You keep working on the current backstage; Go live puts it in front of players, animating only the differences.",
+      "Resume": "Go live",
+      "ResumeTip": "Put the current backstage live for everyone, animating only what changed.",
+      "Discard": "Back to live",
+      "DiscardTip": "Go back to the stage players are seeing and unfreeze. Changes to that stage are thrown away; other stages keep theirs as rehearsals.",
+      "Stopped": "Stopped",
+      "ShowStage": "Go live",
+      "HideStage": "Hide stage",
+      "ClearPuppets": "Remove puppets",
+      "ClearAll": "Remove all",
+      "Transition": "Puppet transition",
+      "Speed": "Speed",
+      "EnabledTip": "Enabled: shown in its spot. Click to disable.",
+      "DisabledTip": "Disabled. Click to enable (shown in its spot).",
+      "RemoveTip": "Remove from stage",
+      "NoneSelected": "No puppet selected",
+      "SelectHint": "Click a thumbnail to select it.",
+      "FromActor": "From an actor",
+      "FromImage": "From an image",
+      "Mirror": "Mirror",
+      "Label": "Label",
+      "NoLabel": "(no label)",
+      "HideLabel": "Hide label",
+      "Preview": "Sneak Peek",
+      "PreviewTip": "Sneak Peek: see the current backstage on your screen only, faded, while it's Stopped or Frozen. Players see nothing.",
+      "PreviewTag": "SNEAK PEEK (GM only)",
+      "Emotion": "Emotion",
+      "Edge": "Cut-out edge",
+      "EdgeTip": "Helps puppets with a transparent background stand out.",
+      "SpotlightTip": "Spotlight: keep this puppet bright while the others dim",
+      "EmotionOnTip": "{name} on: click to hide it (kept, so you can bring it back)",
+      "EmotionOffTip": "{name} hidden: click to show it (it plays again). Choosing another emotion keeps it hidden",
+      "SpotlightOnTip": "Spotlit: click to turn the spotlight off",
+      "TalkTip": "Talk animation: click to hold it on this puppet",
+      "TalkOnTip": "Talk animation held: click to stop",
+      "ClearSpotlights": "Remove spotlights",
+      "TalkEnableTip": "Enable this puppet and hold the talk animation (Shift: disable all others)",
+      "HalfBody": "Half body",
+      "HalfBodySettingOff": "Auto-zoom to half-body portrait is off in the module settings.",
+      "FaceChecking": "Looking for a face in this picture…",
+      "MarkFace": "Mark face…",
+      "MarkFaceTip": "Place the eyes and the mouth by hand, to turn on face features and the half-body zoom for this picture",
+      "AdjustFace": "Adjust face…",
+      "AdjustFaceTip": "Move the eyes and the mouth this picture's face uses",
+      "FaceByHand": "Face placed by hand.",
+      "LabelTip": "Empty = the automatic label (token name). Typing makes it your own label.",
+      "FaceNone": "No face found in this picture.",
+      "FaceBust": "Already a bust or half-body shot, so it's shown as it is.",
+      "ClearEmotions": "Remove emotions",
+      "Clear": "Remove",
+      "MenuEmotions": "Emotions",
+      "MenuSpotlights": "Spotlights",
+      "MenuPuppets": "Puppets",
+      "BdTransition": "Backdrop transition",
+      "Hide": "Hide",
+      "MenuBackdrops": "Backdrops",
+      "HideAll": "Hide all",
+      "FaceFeatures": "Face features",
+      "HeadFromPose": "No reliable face, so no face drawings; the head was found from the body pose (zoom and effects use it).",
+      "HeadFromOutline": "No reliable face, so no face drawings; the head was taken from the top of the figure (zoom and effects use it).",
+      "FromActorNamed": "From an actor:",
+      "OpenSheet": "Open this actor's sheet",
+      "BdSpeed": "Backdrop speed",
+      "MuteTalkTip": "For this session: players can't show the talk animation by hovering their puppets",
+      "MuteEmotionsTip": "For this session: players can't change their puppets' emotions",
+      "MuteRequestsTip": "For this session: players can't ask to be on stage",
+      "MutePlayers": "Mute players",
+      "MuteTalk": "Talk",
+      "MuteEmotions": "Emotions",
+      "MuteRequests": "Requests",
+      "MutePlayersTip": "For this session only: stop players doing these (each shows only while its world setting lets players do it)",
+      "HidePuppets": "Hide puppets",
+      "ShowPuppets": "Show puppets",
+      "PuppetsHidden": "Puppets hidden",
+      "MuteCameos": "Cameos",
+      "MuteCameosTip": "For this session: players can't show cameos"
+    },
+    "Confirm": {
+      "ClearPuppets": {
+        "Title": "Remove puppets",
+        "Body": "Remove every puppet from the stage?"
+      },
+      "ClearAll": {
+        "Title": "Remove all",
+        "Body": "Remove every puppet and backdrop, and hide the stage?"
+      },
+      "ClearBackdrops": {
+        "Title": "Remove backdrops",
+        "Body": "Remove every backdrop from the row (the default backdrop stays)?"
+      }
+    },
+    "Transition": {
+      "slide": "Slide",
+      "fade": "Fade",
+      "rise": "Rise",
+      "pop": "Pop",
+      "walkUp": "Walk up",
+      "flip": "Flip",
+      "cut": "Cut",
+      "random": "Random"
+    },
+    "Speed": {
+      "verySlow": "Very slow",
+      "slow": "Slow",
+      "normal": "Normal",
+      "fast": "Fast"
+    },
+    "SettingsGroup": {
+      "Stage": "Puppets & Stage",
+      "Talk": "Talk Animation & Spotlight",
+      "Face": "Face",
+      "Backdrop": "Backdrop",
+      "PuppetTransitions": "Puppet Transition Animation",
+      "BackdropTransitions": "Backdrop Transition Animation"
+    },
+    "Settings": {
+      "puppetHeight": {
+        "Name": "Puppet max height (% of screen height)",
+        "Hint": "The tallest a puppet is drawn, keeping its shape; a very wide image is drawn smaller so it fits its spot. Default: 40."
+      },
+      "floorHeight": {
+        "Name": "Stage floor bar height (px)",
+        "Hint": "A dark bar along the bottom while the stage shows; puppets stand on it and their name labels sit inside it, clear of Foundry's toolbar. 0 = no bar. Default: 64."
+      },
+      "stageRaise": {
+        "Name": "Raise the stage on this screen (px)",
+        "Hint": "Lifts the floor bar and the puppets standing on it, on your screen only, so a toolbar along the bottom of your screen doesn't cover them. 0 = right at the bottom. Default: 50."
+      },
+      "showLabels": {
+        "Name": "Show name labels under puppets",
+        "Hint": "Master switch for all puppet labels. Each puppet can still hide its own label in Backstage. Default: on."
+      },
+      "puppetEdge": {
+        "Name": "Puppet edge on cut-out art",
+        "Hint": "Helps puppets with a transparent background stand out. Dark glow: a soft dark halo all the way round. Rim light: a warm rim along the top and left edges, fading out partway down, like a spotlight from the top left. Bokeh: the backdrop right around the figure goes out of focus, like a camera focusing on the puppet (over a backdrop only; none over the bare map). Default: Rim light.",
+        "Choices": {
+          "none": "None",
+          "glow": "Dark glow",
+          "rim": "Rim light",
+          "bokeh": "Bokeh"
+        }
+      },
+      "activateOnFirst": {
+        "Name": "Activate stage when first puppet is added",
+        "Hint": "Adding a puppet to an empty stage enables the puppet and goes live straight away, without a backdrop. Default: on."
+      },
+      "hideOnSceneChange": {
+        "Name": "Hide stage when the scene changes",
+        "Hint": "Hide the stage when the GM activates a different scene (just viewing another scene doesn't count). Default: off."
+      },
+      "hoverDelay": {
+        "Name": "Hover delay before talk animation (ms)",
+        "Hint": "How long the mouse rests on a Backstage thumbnail before that puppet's talk animation starts (puppets on the stage have their own delay). Default: 450."
+      },
+      "stageHoverDelay": {
+        "Name": "Hover delay on the stage (ms)",
+        "Hint": "How long the mouse rests on a puppet on the stage before its talk animation starts: the GM's hover on any puppet, and a player's on their own. Longer than Backstage's, since the mouse often crosses the stage on its way to the map. Default: 700."
+      },
+      "gmHoverTalk": {
+        "Name": "GM hover-to-talk on the stage",
+        "Hint": "The GM resting the mouse on a puppet on the stage (not a cameo) shows its talk animation, after the same hover delay as a Backstage thumbnail. While the stage is frozen, the talk shows only in your Sneak Peek. Default: on."
+      },
+      "playersHoverTalk": {
+        "Name": "Players can talk by hovering their puppet",
+        "Hint": "A player resting the mouse on a puppet they own (made from their actor or token) shows the talk animation on it for everyone, alongside the GM's speaker. Default: on."
+      },
+      "playersSetEmotion": {
+        "Name": "Players can set their puppet's emotion",
+        "Hint": "While a player's mouse is over a puppet they own (made from their actor or token), an emoji button at its top left lets them pick its emotion, or hide and show it. Off: players get no button. Default: on."
+      },
+      "playersRequestStage": {
+        "Name": "Players can request to be on stage",
+        "Hint": "Players get \"Request spotlight\" (a lightbulb) on their own tokens, in their Actor Lineup and token HUD: it asks the GM to put that character on stage. The GM can Accept (the puppet goes on and is spotlit), Reject or Mute their requests for 5 minutes. Default: on."
+      },
+      "spotlightSpeaking": {
+        "Name": "Spotlight the puppet during its talk animation",
+        "Hint": "During a puppet's talk animation, the others dim and shrink. Spotlights set by the GM always work. Default: on."
+      },
+      "spotlightDim": {
+        "Name": "Spotlight: others dim to (% brightness)",
+        "Hint": "Brightness of the other puppets while someone is spotlit. Default: 50."
+      },
+      "faceFeatures": {
+        "Name": "Face features",
+        "Hint": "Finds each puppet's face (on the GM's computer, with Google's MediaPipe, shipped with the module) for face expressions, half-body zoom, mouth flap and blinking. Off: none of these, and nothing is loaded or checked. Default: on."
+      },
+      "faceExpression": {
+        "Name": "Face expressions on the puppet's face",
+        "Hint": "Draw the emotion on the puppet's own face (heart eyes, angry brows, tears…) where its face is found. Default: on."
+      },
+      "mouthFlap": {
+        "Name": "Mouth flap during the talk animation",
+        "Hint": "A talking mouth on the puppet's face while it speaks. Default: Mouth only.",
+        "Choices": {
+          "none": "None",
+          "mouth": "Mouth only",
+          "mouthBlink": "Mouth + blinking"
+        }
+      },
+      "idleBlink": {
+        "Name": "Idle blink",
+        "Hint": "Puppets blink now and then while not talking. Default: on."
+      },
+      "halfBody": {
+        "Name": "Auto-zoom to half-body portrait",
+        "Hint": "Zoom full-body art to head-to-waist where a face is found. Each puppet can switch this off in Backstage. Default: on."
+      },
+      "emotionHoldSeconds": {
+        "Name": "Timed emotion length (sec)",
+        "Hint": "How long an emotion's stopwatch button holds it before the puppet goes back to no emotion. The time starts when the emotion first appears on the live stage. Default: 30."
+      },
+      "backdropFx": {
+        "Name": "Backdrop effects on this screen",
+        "Hint": "Show the backdrop effects (ash, smoke, rain, tints…) on this computer. Switch off on a slow machine; it only affects you. Default: on."
+      },
+      "defaultBackdrop": {
+        "Name": "Default backdrop",
+        "Hint": "Pinned leftmost in Backstage's backdrop row. Leave empty to turn it off. Default: the shipped curtain."
+      },
+      "verySlowSpeed": {
+        "Name": "Very slow speed (%)",
+        "Hint": "Playback speed for Very slow, for puppet and backdrop transitions (100% = normal). Default: 50%."
+      },
+      "slowSpeed": {
+        "Name": "Slow speed (%)",
+        "Hint": "Playback speed for Slow, for puppet and backdrop transitions (100% = normal). Default: 75%."
+      },
+      "fastSpeed": {
+        "Name": "Fast speed (%)",
+        "Hint": "Playback speed for Fast, for puppet and backdrop transitions (100% = normal). Default: 125%."
+      },
+      "dur_slide": {
+        "Name": "Duration: Slide (sec)",
+        "Hint": "Puppet transition, at Normal speed. Default: 0.8 sec."
+      },
+      "dur_fade": {
+        "Name": "Duration: Fade (sec)",
+        "Hint": "Puppet transition, at Normal speed. Default: 0.5 sec."
+      },
+      "dur_rise": {
+        "Name": "Duration: Rise (sec)",
+        "Hint": "Puppet transition, at Normal speed. Default: 0.7 sec."
+      },
+      "dur_pop": {
+        "Name": "Duration: Pop (sec)",
+        "Hint": "Puppet transition, at Normal speed. Default: 0.45 sec."
+      },
+      "dur_walkUp": {
+        "Name": "Duration: Walk up (sec)",
+        "Hint": "Puppet transition, at Normal speed. Default: 1.6 sec."
+      },
+      "dur_flip": {
+        "Name": "Duration: Flip (sec)",
+        "Hint": "Puppet transition, at Normal speed. Default: 0.7 sec."
+      },
+      "bdDur_crossfade": {
+        "Name": "Duration: backdrop Crossfade (sec)",
+        "Hint": "Default: 0.8 sec."
+      },
+      "bdDur_fadeBlack": {
+        "Name": "Duration: backdrop Black fade (sec)",
+        "Hint": "Half fading out, half fading in, no pause at black. Default: 1.0 sec."
+      },
+      "bdDur_slideLeft": {
+        "Name": "Duration: backdrop Slide left (sec)",
+        "Hint": "Default: 1.0 sec."
+      },
+      "bdDur_slideRight": {
+        "Name": "Duration: backdrop Slide right (sec)",
+        "Hint": "Default: 1.0 sec."
+      },
+      "bdDur_slideUp": {
+        "Name": "Duration: backdrop Slide up (sec)",
+        "Hint": "Default: 1.0 sec."
+      },
+      "bdDur_slideDown": {
+        "Name": "Duration: backdrop Slide down (sec)",
+        "Hint": "Default: 1.0 sec."
+      },
+      "playersCameo": {
+        "Name": "Players can show cameos",
+        "Hint": "Players can make their own characters pop onto the stage for a moment showing an emotion (a cameo), from the token HUD, their Actor Lineup or the Show Emotion macro. Each one needs the GM's Accept, unless that character is already acting on the stage. Default: on."
+      },
+      "playersStealShow": {
+        "Name": "Players can steal the show",
+        "Hint": "While the stage is live, a player whose character isn't on it can still pop in for a moment with Show emotion (a cameo: nothing on the stage changes). Off: only Request spotlight brings them on while the stage is showing. Default: on."
+      },
+      "cameoAutoAccept": {
+        "Name": "Auto-accept players' cameos",
+        "Hint": "On: players' cameos play straight away, with no approval popup for the GM (the 10 s timer, the Cameos mute and Mute 5 min still apply). Off: each cameo shows the GM an approval popup first. Acting (a player changing the emotion of their own character who is on stage) never needs approval; Request spotlight always does. Default: on."
+      },
+      "npcEmotionCarry": {
+        "Name": "NPC emotion when a loaded stage has none",
+        "Hint": "When you go live with or load a stage that has no emotion for an NPC already on stage: switch its emotion off (it's kept, so one click on the emotion icon brings it back), or continue showing it. Players' characters always keep showing theirs. Default: switch emotion off.",
+        "Choices": {
+          "off": "Switch emotion off",
+          "continue": "Continue showing the emotion"
+        }
+      }
+    },
+    "Emotion": {
+      "clear": "No emotion",
+      "mad": "Mad",
+      "anger": "Anger",
+      "rage": "Rage",
+      "dizzy": "Dizzy",
+      "blush": "Blush",
+      "admire": "Admire",
+      "love": "Love",
+      "starstruck": "Starstruck",
+      "surprise": "Surprise",
+      "shock": "Shock",
+      "sweat": "Sweat",
+      "emotional": "Emotional",
+      "sad": "Sad",
+      "cry": "Cry",
+      "bawling": "Bawling",
+      "worried": "Worried",
+      "thinking": "Thinking",
+      "monocle": "Monocle",
+      "idea": "Idea",
+      "confused": "Confused",
+      "unwell": "Unwell",
+      "woozy": "Woozy",
+      "sick": "Sick",
+      "puke": "Puke",
+      "sleep": "Sleep",
+      "tired": "Tired",
+      "happy": "Happy",
+      "beaming": "Beaming",
+      "laugh": "Laugh",
+      "sidesplitting": "Side-splitting",
+      "tease": "Tease (Akanbe)",
+      "fear": "Fear",
+      "smug": "Smug",
+      "unamused": "Unamused",
+      "annoyed": "Annoyed",
+      "cringe": "Cringe",
+      "disgust": "Disgust",
+      "sigh": "Sigh"
+    },
+    "BdTransition": {
+      "crossfade": "Crossfade",
+      "fadeBlack": "Black fade",
+      "slideLeft": "Slide left",
+      "slideRight": "Slide right",
+      "slideUp": "Slide up",
+      "slideDown": "Slide down",
+      "cut": "Cut",
+      "random": "Random"
+    },
+    "Backdrop": {
+      "AddTitle": "Add to backdrop",
+      "AddBody": "Show it now, or add it to the backdrop row for later?",
+      "ShowNow": "Show now",
+      "AddToRow": "Add to row",
+      "Hide": "Hide backdrop",
+      "Clear": "Remove backdrops",
+      "RemoveTip": "Remove this backdrop",
+      "DefaultTip": "Default backdrop: {name} (change it in the module settings)",
+      "EmptyHint": "No backdrops yet: use Add to backdrop on an image."
+    },
+    "Lineup": {
+      "ShareTip": "Not shown to players: click to share this token in their Actor Lineups",
+      "SharedTip": "Shared with players: click to stop sharing",
+      "ShareAll": "Share all",
+      "ShareAllTip": "Share every token in the players' Actor Lineups",
+      "HideAll": "Hide all",
+      "HideAllTip": "Stop sharing every token the players don't own (their own tokens always show to them)"
+    },
+    "Fx": {
+      "tintRed": "Red tint",
+      "tintWarm": "Warm",
+      "tintCool": "Cool",
+      "tintBlue": "Blue tint",
+      "tintGreen": "Green tint",
+      "darken": "Darken",
+      "bloom": "Bloom",
+      "fog": "Fog",
+      "ghostFog": "Ghost fog",
+      "smoke": "Smoke",
+      "rain": "Rain",
+      "fire": "Fire",
+      "ash": "Ash and embers",
+      "Soon": "{name} (coming next)",
+      "NeedBackdrop": "Show a backdrop first: effects are saved with the backdrop on screen",
+      "Title": "Effects for the backdrop on screen (saved with it)",
+      "HideTip": "Effects on: click to hide this backdrop's effects (they're kept)",
+      "ShowTip": "Effects hidden: click to show this backdrop's effects again",
+      "Button": "Effects",
+      "fireflies": "Fireflies",
+      "Degree": {
+        "tintRed": {
+          "1": "Light red",
+          "2": "Red",
+          "3": "Dark red"
+        },
+        "darken": {
+          "1": "Dim",
+          "2": "Dark",
+          "3": "Very dark"
+        },
+        "bloom": {
+          "1": "Soft",
+          "2": "Bloom",
+          "3": "Glow"
+        },
+        "fog": {
+          "1": "Light fog",
+          "2": "Fog",
+          "3": "Thick fog"
+        },
+        "ghostFog": {
+          "1": "Faint",
+          "2": "Ghost fog",
+          "3": "Thick"
+        },
+        "smoke": {
+          "1": "Light",
+          "2": "Smoke",
+          "3": "Heavy"
+        },
+        "rain": {
+          "1": "Drizzle",
+          "2": "Rain",
+          "3": "Downpour"
+        },
+        "fire": {
+          "1": "Low",
+          "2": "Fire",
+          "3": "Blaze"
+        },
+        "ash": {
+          "1": "Light",
+          "2": "Ash",
+          "3": "Heavy"
+        },
+        "fireflies": {
+          "1": "Few",
+          "2": "Fireflies",
+          "3": "Swarm"
+        },
+        "earthquake": {
+          "1": "Tremor",
+          "2": "Earthquake",
+          "3": "Upheaval"
+        },
+        "blood": {
+          "1": "Spatter",
+          "2": "Splatter",
+          "3": "Gore"
+        },
+        "tintWarm": {
+          "1": "Slightly warm",
+          "2": "Warm",
+          "3": "Very warm"
+        },
+        "tintCool": {
+          "1": "Slightly cool",
+          "2": "Cool",
+          "3": "Very cool"
+        },
+        "tintBlue": {
+          "1": "Light blue",
+          "2": "Blue",
+          "3": "Deep blue"
+        },
+        "tintGreen": {
+          "1": "Light green",
+          "2": "Green",
+          "3": "Deep green"
+        },
+        "flashback": {
+          "1": "Faded",
+          "2": "Sepia",
+          "3": "Black & white"
+        },
+        "underwater": {
+          "1": "Shallow",
+          "2": "Underwater",
+          "3": "Deep"
+        },
+        "sunbeams": {
+          "1": "Faint",
+          "2": "Sunbeams",
+          "3": "Radiant"
+        },
+        "snow": {
+          "1": "Light snow",
+          "2": "Snow",
+          "3": "Blizzard"
+        },
+        "petals": {
+          "1": "Few",
+          "2": "Petals",
+          "3": "Flurry"
+        },
+        "leaves": {
+          "1": "Few",
+          "2": "Leaves",
+          "3": "Gusting"
+        },
+        "windy": {
+          "1": "Breeze →",
+          "2": "Breeze ←",
+          "3": "Gale →",
+          "4": "Gale ←"
+        },
+        "flurry": {
+          "1": "Flurry →",
+          "2": "Flurry ←",
+          "3": "Blizzard →",
+          "4": "Blizzard ←"
+        },
+        "vignette": {
+          "1": "Soft",
+          "2": "Vignette",
+          "3": "Heavy"
+        },
+        "flash": {
+          "1": "Glint",
+          "2": "Flash",
+          "3": "Blinding"
+        },
+        "lightning": {
+          "1": "Distant",
+          "2": "Lightning",
+          "3": "Storm"
+        },
+        "shockwave": {
+          "1": "Ripple",
+          "2": "Shockwave",
+          "3": "Blast"
+        },
+        "spiritSwirl": {
+          "1": "Wisp",
+          "2": "Spirit swirl",
+          "3": "Haunting"
+        },
+        "jiggle": {
+          "1": "Wobble",
+          "2": "Jiggle",
+          "3": "Jelly quake"
+        }
+      },
+      "earthquake": "Earthquake",
+      "blood": "Blood splatter",
+      "Actions": "One-time",
+      "Group": {
+        "Environment": "Environment",
+        "Fx": "FX",
+        "Color": "Color Adjustment"
+      },
+      "ActionTip": "Plays once for everyone, then fades (hover for how strong)",
+      "ClearAll": "Clear all",
+      "flashback": "Flashback",
+      "underwater": "Underwater",
+      "sunbeams": "Sunbeams",
+      "snow": "Snow",
+      "petals": "Cherry blossoms",
+      "leaves": "Falling leaves",
+      "windy": "Windy",
+      "flurry": "Snow flurry",
+      "vignette": "Vignette",
+      "flash": "Flash",
+      "lightning": "Lightning",
+      "shockwave": "Shockwave",
+      "spiritSwirl": "Spirit swirl",
+      "jiggle": "Jiggle"
+    },
+    "PlayerEmotion": {
+      "Hide": "Hide emotion",
+      "Show": "Show emotion"
+    },
+    "Request": {
+      "AskTip": "Request spotlight: ask the GM to put this character in the spotlight",
+      "WaitingTip": "Spotlight requested: waiting for the GM",
+      "MutedTip": "The GM has paused requests for a few minutes",
+      "Sent": "Spotlight request sent to the GM",
+      "Accepted": "The GM put your character in the spotlight",
+      "Rejected": "The GM declined your spotlight request",
+      "Muted": "The GM has paused your requests for 5 minutes",
+      "Asks": "<b>{player}</b> requests the spotlight for <b>{name}</b>",
+      "Accept": "Accept",
+      "Reject": "Reject",
+      "Mute": "Mute 5 min",
+      "Title": "Request spotlight"
+    },
+    "Cameo": {
+      "Title": "Show emotion",
+      "Asks": "<b>{player}</b> wants <b>{name}</b> to show <b>{emotion}</b>",
+      "Sent": "Cameo sent to the GM",
+      "Rejected": "The GM declined your cameo",
+      "Wait": "Wait a few seconds before changing emotions again",
+      "Off": "Cameos are turned off",
+      "NoCharacter": "Select one of your tokens first (or ask the GM to assign you a character)",
+      "NoTokenGM": "Select a token first",
+      "MacroName": "Show Emotion",
+      "NotAllowed": "The stage is live: use Request spotlight to join it"
+    },
+    "FaceMarker": {
+      "Title": "Mark the face",
+      "Help": "Drag the three markers onto the left eye, the right eye and the mouth (the middle of each). Left and right are the picture's own sides.",
+      "PreviewNote": "How the stage will show it, at the half-body zoom size (the whole picture when it isn't zoomed). The markers are hidden.",
+      "BackToEditing": "Back to editing",
+      "Keys": "Tab picks the next marker; the arrow keys move it one pixel (Shift: five). The mouse wheel zooms; drag the background to move a zoomed picture; double-click it to fit again.",
+      "Try": "Try it:",
+      "None": "None",
+      "Save": "Save",
+      "Reset": "Reset",
+      "Automatic": "Back to automatic",
+      "Saved": "Face saved for this picture. Face features and the half-body zoom use it from now on.",
+      "BackToAutomatic": "Back to automatic: the picture is being checked again.",
+      "TooClose": "The two eyes are too close together: spread the markers out first.",
+      "Unreadable": "This picture can't be read here (it comes from another web address), so a face can't be marked on it."
+    },
+    "EmotionOff": {
+      "GM": "Emotions are turned off for {name}: nothing will show on it. Click its emotion icon to turn them back on (a pin, stopwatch or 1× is still saved, ready for then).",
+      "Player": "Emotions are turned off for {name}: nothing will show on it."
+    },
+    "EmotionMode": {
+      "Pin": "Pin: keep this emotion until it's changed",
+      "Timed": "Hold for {n} s, then clear",
+      "TimedShort": "Hold for a set time, then clear",
+      "Once": "Play once, then go back to how it was",
+      "Pending": "{n} s once it appears",
+      "OnceQueued": "Queued: it plays once when you go live.",
+      "NotOnStage": "That puppet isn't on screen, so there's nothing to play it on"
+    },
+    "Stages": {
+      "JournalName": "Puppet Art Theater: stages",
+      "PageNote": "A saved stage for Puppet Art Theater. Manage it from Backstage (Stage Manager), not here.",
+      "Untitled": "Untitled",
+      "Removed": "removed",
+      "CopyWord": "copy",
+      "NameEmpty": "A stage needs a name.",
+      "NameTooLong": "Stage names can be at most {n} characters.",
+      "NameBadChar": "Stage names can't contain \"{c}\" (it would break journal links).",
+      "NameTaken": "There's already a stage called \"{name}\".",
+      "SumMoved": "{n} moved",
+      "SumEntered": "{n} entered",
+      "SumLeft": "{n} left",
+      "SumOff": "{n} NPC emotions switched off",
+      "SumLive": "{name} live",
+      "SumLiveSaved": "{name} live (rehearsal saved)",
+      "SumLoaded": "{name} loaded",
+      "SumLoadedFrozen": "{name} loaded (frozen; players still see {live})",
+      "Missing": "Some puppets in this stage were changed or left out (their actor or picture no longer exists): {list}",
+      "Saved": "Saved \"{name}\".",
+      "RenameTitle": "Rename stage",
+      "RenamePrompt": "New name",
+      "RenameTip": "click to rename",
+      "RenameAsk": "Also update {links} journal link(s) and rename {subs} sub-stage(s) to match?",
+      "ReplaceLive": "Players are seeing this stage: switch away or go live with another before replacing it.",
+      "BranchNote": "{name} stays as saved; the stage continues as \"{branch}\".",
+      "LinkMissing": "There's no stage called \"{name}\".",
+      "LinkLiveTip": "Go live with this stage",
+      "LinkLoadTip": "Load this stage into Backstage (players don't see it)",
+      "LinkLabelTip": "Go live with this stage (Shift+click: Load)",
+      "ManagerTitle": "Stages",
+      "NewStage": "New stage",
+      "DeleteSelected": "Delete selected",
+      "Search": "Search stages",
+      "SortHint": "Sort by # to rearrange.",
+      "NoStages": "No stages yet.",
+      "ColName": "Name",
+      "ColCreated": "Created",
+      "ColPlayed": "Last played",
+      "ColUpdated": "Last updated",
+      "LiveMark": "Players are seeing this stage",
+      "LiveLabel": "Live",
+      "ActGoLive": "Go live",
+      "ActLoad": "Load",
+      "ActReplace": "Replace with current",
+      "ActRename": "Rename",
+      "ActCopy": "Copy",
+      "ActCopyIn": "Copy its puppets into the current stage",
+      "ActPromote": "Make a stage",
+      "ActDelete": "Delete",
+      "RehearsalTip": "Rehearsal: unsaved changes",
+      "From": "from {name}",
+      "CopyTitle": "Copy stage",
+      "CopyName": "Name of the copy",
+      "CopyAsSub": "A sub-stage of {name}",
+      "CopyAsNew": "A new stage of its own",
+      "DeleteTitle": "Delete stage",
+      "DeleteAsk": "Delete {names}?",
+      "DeleteRehearsal": "These have unsaved changes: {names}.",
+      "DeleteMotherAsk": "Delete {names}? It has sub-stages: {subs}.",
+      "DeleteAll": "Delete all",
+      "DeleteOnly": "Delete only {names}",
+      "Cancel": "Cancel",
+      "SaveTip": "Save this stage",
+      "CopyTip": "Copy this stage (with its unsaved changes) and switch to the copy",
+      "RevertTip": "Revert to saved (drop the unsaved changes)",
+      "ListTip": "Stage Manager: every saved stage",
+      "PlayersSee": "(players see: {name})",
+      "NextStage": "Next",
+      "NextTip": "Go live with the next stage in the running order",
+      "NextLoadTip": "Load the next stage in the running order (players keep the frozen stage)",
+      "NextEnd": "End of the running order",
+      "CopyInNone": "{name} has no saved puppets to copy",
+      "CopyInTitle": "Copy puppets",
+      "CopyInAsk": "To make room for {name}'s puppets, {n} inactive puppet(s) (eye closed) will be removed from the live stage: {list}. Players see no change. Continue?",
+      "CopyInDone": "Copied {n} puppet(s) from {name}",
+      "CopyInKept": "{n} already here (kept as they are)",
+      "CopyInFilled": "{n} of those took the copied emotion (they had none)",
+      "CopyInRemoved": "{n} inactive removed to make room",
+      "CopyInOverflow": "{name} went to spot {to} (spot {from} was full)",
+      "CopyInSkipped": "{name} didn't fit (every spot full)"
+    }
+  }
+}

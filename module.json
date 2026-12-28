@@ -1,0 +1,13 @@
+{
+  "id": "puppet-art-theater",
+  "title": "Puppet Art Theater",
+  "description": "Stage puppets (any image), emotions, a speaking bubble with spotlight, and full-scene backdrops over the map, run by the GM from the Backstage window. Saved stages hold whole scenes: switch, freeze and go live with one click, from the Stage Manager or a journal link.",
+  "version": "0.1.0",
+  "compatibility": { "minimum": "14", "verified": "14" },
+  "esmodules": ["scripts/main.js"],
+  "styles": ["styles/theater.css"],
+  "languages": [
+    { "lang": "en", "name": "English", "path": "lang/en.json" }
+  ],
+  "socket": true
+}

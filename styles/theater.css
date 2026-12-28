@@ -1,0 +1,420 @@
+/* Puppet Art Theater */
+
+/* The stage layer: over the map, under Foundry's interface (PAT-66a). Empty in step 1.1. */
+.pat-stage {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-index-canvas) + 1);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Image hover toolbar (PAT-10 to 17), moved from kroy-tools. */
+.pat-img-overlay {
+  position: absolute;
+  z-index: 50;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: rgba(15, 12, 10, 0.72);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: auto;
+  line-height: 1;
+}
+.pat-img-overlay.show { opacity: 1; }
+.pat-img-overlay > button {
+  all: unset;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: #eee;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pat-img-overlay > button:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.pat-img-overlay > button.disabled { opacity: 0.35; cursor: default; }
+.pat-img-overlay > button.disabled:hover { background: none; color: #eee; }
+.pat-img-overlay > button > i { pointer-events: none; }
+
+/* Image popout title bar icons (PAT-15a). */
+.image-popout .window-header .pat-popout-action.disabled { opacity: 0.35; cursor: default; }
+
+/* Group headings in Configure Settings (settings-headings.js). */
+.pat-settings-heading {
+  margin: 1.2em 0 0.4em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--color-border, currentColor);
+  font-size: var(--font-size-16, 1.1em);
+  font-weight: bold;
+}
+
+/* Backstage (PAT-70, 71) */
+.pat-backstage .window-content { padding: 0; display: flex; flex-direction: column; }
+.pat-backstage-content { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.pat-backstage .pat-body { flex: 1; display: grid; grid-template-columns: 1fr 190px; min-height: 0; }
+.pat-backstage .pat-spots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 10px; overflow: auto; }
+/* PAT-35g: Hide puppets: the thumbnails dim and "Puppets hidden" sits behind them, across every spot. */
+.pat-backstage .pat-spots.puppets-hidden { position: relative; }
+.pat-backstage .pat-spots.puppets-hidden::before { content: attr(data-hidden-text); position: absolute; inset: 0; z-index: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 44px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.13); pointer-events: none; white-space: nowrap; }
+.pat-backstage .pat-spots.puppets-hidden .pat-spot { position: relative; z-index: 1; }
+.pat-backstage .pat-spots.puppets-hidden .pat-thumb > img { opacity: 0.35; filter: grayscale(0.6); }
+.pat-backstage .pat-spot { border: 1px solid var(--color-border, #555); border-radius: 5px; padding: 6px; min-height: 100%; background: rgba(0, 0, 0, 0.15); display: flex; flex-direction: column; }
+/* The queue builds upward: the first puppet sits at the bottom of its spot. */
+.pat-backstage .pat-queue { flex: 1; display: flex; flex-direction: column-reverse; justify-content: flex-start; }
+.pat-backstage .pat-spot h3 { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: var(--font-size-12, 12px); font-weight: 600; border: none; opacity: 0.8; }
+/* The wrapper ignores the mouse, so it can never sit over the icons that stick out past the picture. */
+.pat-backstage .pat-thumbwrap { display: flex; flex-direction: column; align-items: center; padding: 10px 10px 0; pointer-events: none; }
+.pat-backstage .pat-thumb { position: relative; z-index: 1; width: 64px; height: 64px; border: 2px solid #000; border-radius: 5px; background: #333; cursor: pointer; pointer-events: auto; }
+.pat-backstage .pat-thumb > img.mirrored { transform: scaleX(-1); }   /* PAT-24: Mirror flips the thumbnail's picture too (not its icons) */
+.pat-backstage .pat-thumb > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; border: none; border-radius: 3px; display: block; pointer-events: none; }
+/* Disabled puppets stay in full colour; the crossed-out eye shows the state. */
+.pat-backstage .pat-thumb.selected { border-color: var(--color-warm-1, #e2b552); box-shadow: 0 0 0 1px var(--color-warm-1, #e2b552); }
+.pat-backstage .pat-thumb.flash { animation: pat-flash 1.2s; }
+@keyframes pat-flash { 30%, 70% { box-shadow: 0 0 0 4px #4fc3dc; } }
+.pat-backstage .pat-cap { margin-top: 12px; max-width: 80px; font-size: 10px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.8; }
+/* Corner icons: 20 px, centred on the corners, half off the picture (PAT-34c). */
+.pat-backstage .pat-ico { all: unset; position: absolute; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, 0.8); border: 1px solid #000; color: #ddd; font-size: 11px; cursor: pointer; box-sizing: border-box; z-index: 2; pointer-events: auto; }
+.pat-backstage .pat-ico:hover { outline: 1px solid rgba(255, 255, 255, 0.6); }
+.pat-backstage .pat-eye { top: -10px; left: -10px; }
+.pat-backstage .pat-thumb.disabled .pat-eye { color: #ff8a80; }
+.pat-backstage .pat-remove { top: -10px; right: -10px; background: #c0392b; color: #fff; }
+/* PAT-53b: spotlight toggle, bottom left; lit when on. */
+.pat-backstage .pat-spotlight { bottom: -10px; left: -10px; color: #888; }
+.pat-backstage .pat-spotlight.on { background: #f5c542; color: #3a2a00; box-shadow: 0 0 6px 1px rgba(245, 197, 66, 0.8); }
+/* PAT-51: talk toggle, bottom right; lit when held. On a disabled puppet it's the quick show-and-talk (PAT-51b). */
+.pat-backstage .pat-talk { bottom: -10px; right: -10px; color: #888; }
+.pat-backstage .pat-talk.on { background: #4fa3e0; color: #fff; box-shadow: 0 0 6px 1px rgba(79, 163, 224, 0.8); }
+/* Talking now: a blue glow (dashed while it's a temporary hover talk). */
+.pat-backstage .pat-thumb.speaking { border-color: #4fa3e0; box-shadow: 0 0 0 1px #4fa3e0, 0 0 8px 2px rgba(79, 163, 224, 0.6); }
+.pat-backstage .pat-thumb.speaking.temp { border-style: dashed; }
+.pat-backstage .pat-side { border-left: 1px solid var(--color-border, #555); padding: 10px; overflow: auto; }
+.pat-backstage .pat-side h4 { margin: 0 0 4px; border: none; }
+.pat-backstage .pat-who, .pat-backstage .pat-hint { margin: 0 0 6px; font-size: var(--font-size-12, 12px); opacity: 0.75; }
+.pat-backstage .pat-bottom { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--color-border, #555); }
+.pat-backstage .pat-bottom button { flex: none; width: auto; padding: 2px 10px; }
+.pat-backstage .pat-bottom label { display: flex; flex-direction: column; gap: 2px; font-size: var(--font-size-11, 11px); opacity: 0.9; }
+.pat-backstage .pat-bottom select { min-width: 0; width: auto; }   /* sized to their choices, so the whole bottom row fits on one line */
+/* PAT-65i: the session mutes after Cut-out edge: a caption like the other controls, the boxes in a row under it. */
+.pat-backstage .pat-bottom .pat-mutes { display: flex; flex-direction: column; gap: 2px; }
+.pat-backstage .pat-bottom .pat-mutes-title { font-size: var(--font-size-11, 11px); opacity: 0.9; }
+.pat-backstage .pat-bottom .pat-mutes-boxes { display: grid; grid-template-columns: auto auto; column-gap: 10px; row-gap: 3px; align-items: center; }   /* 2×2: lightest on top */
+.pat-backstage .pat-bottom label.pat-mute { flex-direction: row; align-items: center; gap: 4px; font-size: var(--font-size-12, 12px); opacity: 1; white-space: nowrap; cursor: pointer; }
+.pat-backstage .pat-bottom label.pat-mute input { margin: 0; width: 14px; height: 14px; }
+
+/* The backdrop row (PAT-71b, f, g, h): 80×45 thumbnails along the top, the controls on a short line below. */
+.pat-backstage .pat-bd { padding: 8px 10px 4px; border-bottom: 1px solid var(--color-border, #555); }
+.pat-backstage .pat-bd { display: flex; align-items: center; gap: 10px; }
+.pat-backstage .pat-bd-row { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; min-height: 70px; padding: 12px 12px 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+/* Right end of the backdrop area: transition and speed on one line, the effect chips below (PAT-61a, 67). */
+.pat-backstage .pat-bd-side { flex: none; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+.pat-backstage .pat-fx-menu { position: relative; }
+.pat-backstage .pat-fx-toggle { width: auto; padding: 1px 8px; white-space: nowrap; }
+.pat-backstage .pat-fx-toggle i:first-child { color: #ffd86b; }
+.pat-backstage .pat-fx-toggle:disabled i:first-child { color: inherit; opacity: 0.6; }   /* no backdrop: the wand greys out with the button */
+.pat-backstage .pat-fx-list { display: none; position: absolute; right: 0; top: calc(100% + 3px); z-index: 30; flex-direction: column; gap: 2px; min-width: 170px; padding: 4px;
+  border: 1px solid var(--color-border, #555); border-radius: 5px; background: var(--color-bg, #1e1e1e); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+.pat-backstage .pat-fx-menu.open .pat-fx-list { display: flex; }
+/* A long list scrolls; the degree submenus float free of it (placed on hover), so the scrolling doesn't clip them. */
+.pat-backstage .pat-fx-list { max-height: min(460px, 60vh); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.pat-backstage .pat-fx-item { width: 100%; text-align: left; white-space: nowrap; padding: 2px 6px; }
+.pat-backstage .pat-fx-item.on { background: rgba(226, 181, 82, 0.25); }
+.pat-backstage .pat-fx-item:disabled { opacity: 0.4; }
+.pat-backstage .pat-fx-item i { width: 1.2em; text-align: center; margin-right: 3px; }
+.pat-backstage .pat-fx-tintRed { color: #e57373; }
+.pat-backstage .pat-fx-tintWarm { color: #ffb74d; }
+.pat-backstage .pat-fx-tintCool { color: #9ecbff; }
+.pat-backstage .pat-fx-tintBlue { color: #6f8cff; }
+.pat-backstage .pat-fx-tintGreen { color: #81c784; }
+/* Degrees: hovering an effect opens them to its left (one at a time). */
+.pat-backstage .pat-fx-row { position: relative; }
+.pat-backstage .pat-fx-more { float: right; margin: 2px 0 0 8px; opacity: 0.5; }
+.pat-backstage .pat-fx-deg { margin-left: 6px; font-size: 11px; opacity: 0.75; }
+.pat-backstage .pat-fx-sub { display: none; position: fixed; padding-right: 4px; z-index: 31; flex-direction: column; gap: 2px; }
+.pat-backstage .pat-fx-row:hover .pat-fx-sub { display: flex; }
+.pat-backstage .pat-fx-sub::before { content: ""; position: absolute; inset: 0 4px 0 0; z-index: -1; border: 1px solid var(--color-border, #555); border-radius: 5px;
+  background: var(--color-bg, #1e1e1e); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+.pat-backstage .pat-fx-degree { width: auto; min-width: 110px; margin: 0 4px 0 4px; text-align: left; white-space: nowrap; padding: 2px 8px; }
+.pat-backstage .pat-fx-sub .pat-fx-degree:first-child { margin-top: 4px; }
+.pat-backstage .pat-fx-sub .pat-fx-degree:last-child { margin-bottom: 4px; }
+.pat-backstage .pat-fx-degree.on { background: rgba(226, 181, 82, 0.25); }
+/* PAT-67a: one-time actions under a separator (no checkbox). */
+.pat-backstage .pat-fx-sep { margin: 4px 2px 2px; padding-top: 4px; border-top: 1px solid var(--color-border, #555); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; }
+.pat-backstage .pat-fx-action, .pat-backstage .pat-fx-action-degree { width: 100%; text-align: left; white-space: nowrap; padding: 2px 6px; }
+.pat-backstage .pat-fx-action-degree { width: auto; min-width: 110px; margin: 0 4px; padding: 2px 8px; }
+.pat-backstage .pat-fx-sub .pat-fx-action-degree:first-child { margin-top: 4px; }
+.pat-backstage .pat-fx-sub .pat-fx-action-degree:last-child { margin-bottom: 4px; }
+.pat-backstage .pat-fx-action i, .pat-backstage .pat-fx-action-degree i { width: 1.2em; text-align: center; margin-right: 3px; }
+.pat-backstage .pat-fx-action .pat-fx-check { color: #ffd86b; }
+.pat-backstage .pat-fx-blood { color: #c62828; }
+.pat-backstage .pat-fx-petals { color: #f8bbd0; }
+.pat-backstage .pat-fx-leaves { color: #e8a33d; }
+.pat-backstage .pat-fx-windy { color: #bcd4e6; }
+.pat-backstage .pat-fx-flurry { color: #dff1ff; }
+.pat-backstage .pat-fx-underwater { color: #4dd0e1; }
+.pat-backstage .pat-fx-sunbeams { color: #ffe082; }
+.pat-backstage .pat-fx-lightning { color: #9cc4ff; }
+.pat-backstage .pat-fx-spiritSwirl { color: #7dffc0; }
+.pat-backstage .pat-fx-clear { width: 100%; text-align: left; white-space: nowrap; padding: 2px 6px; }
+.pat-backstage .pat-fx-clear i { width: 1.2em; text-align: center; margin-right: 3px; }
+.pat-backstage .pat-fx-clear:disabled { opacity: 0.4; }
+/* PAT-44a: the Emotion dropdown (right panel): grouped by strength like Effects; the list floats (the panel scrolls). */
+.pat-backstage .pat-emo-menu { position: relative; }
+.pat-backstage .pat-emo-toggle { width: 100%; text-align: left; white-space: nowrap; padding: 1px 6px; display: flex; align-items: center; gap: 5px; }
+.pat-backstage .pat-emo-caret { margin-left: auto; opacity: 0.7; }
+.pat-backstage .pat-emo-list { position: fixed; right: auto; top: 0; left: 0; z-index: 30; }
+.pat-backstage .pat-emo-menu.open .pat-emo-list { display: flex; }
+.pat-backstage .pat-emo-item { width: 100%; text-align: left; white-space: nowrap; padding: 2px 6px; display: flex; align-items: center; gap: 5px; }
+.pat-backstage .pat-emo-item.on { background: rgba(226, 181, 82, 0.25); }
+.pat-backstage .pat-emo-item .pat-fx-more { margin-left: auto; float: none; }
+.pat-backstage .pat-emo-item .pat-fx-deg { margin-left: 2px; }
+.pat-backstage .pat-fx-sub .pat-emo-item { width: auto; min-width: 120px; margin: 0 4px; padding: 2px 8px; }
+.pat-backstage .pat-fx-sub .pat-emo-item:first-child { margin-top: 4px; }
+.pat-backstage .pat-fx-sub .pat-emo-item:last-child { margin-bottom: 4px; }
+/* PAT-41b: each emotion's duration buttons: pin, stopwatch, 1×. By default (the main list, and submenus that open to the
+   left) they sit right of the text with 1× at the edge next to the parent list; a submenu that opens to the right
+   mirrors it, so 1× is always the button nearest the parent list. */
+/* The name button keeps its normal border and background; the three small buttons sit inside it, at its edge. */
+.pat-backstage .pat-emo-line { position: relative; display: block; }
+.pat-backstage .pat-emo-line > .pat-emo-item { width: 100%; min-width: 0; margin: 0; padding-right: 78px; }
+.pat-backstage .pat-fx-sub .pat-emo-line > .pat-emo-item { width: 100%; min-width: 120px; margin: 0; padding-right: 82px; }
+.pat-backstage .pat-fx-sub[data-side="right"] .pat-emo-line > .pat-emo-item { padding-right: 8px; padding-left: 82px; }
+.pat-backstage .pat-fx-sub .pat-emo-line { margin: 0 4px; }
+.pat-backstage .pat-fx-sub .pat-emo-line:first-child { margin-top: 4px; }
+.pat-backstage .pat-fx-sub .pat-emo-line:last-child { margin-bottom: 4px; }
+.pat-backstage .pat-emo-modes { position: absolute; top: 1px; bottom: 1px; right: 1px; display: flex; gap: 0; border-left: 1px solid rgba(255, 255, 255, 0.18); }
+.pat-backstage .pat-fx-sub[data-side="right"] .pat-emo-modes { right: auto; left: 1px; border-left: 0; border-right: 1px solid rgba(255, 255, 255, 0.18); flex-direction: row-reverse; }
+.pat-backstage .pat-emo-mode { flex: none; width: 24px; height: auto; min-height: 0; padding: 0; margin: 0; display: grid; place-items: center; border-radius: 0;
+  background: transparent; border: 0; box-shadow: none; color: #ddd; font-size: 11px; line-height: 1; cursor: pointer; }
+.pat-backstage .pat-emo-mode:hover { background: rgba(226, 181, 82, 0.35); color: #fff; }
+.pat-backstage .pat-emo-once { font-size: 11px; font-weight: 700; letter-spacing: -0.5px; }
+.pat-backstage .pat-emo-timer { margin-left: 4px; font-size: 11px; opacity: 0.85; white-space: nowrap; }
+.pat-backstage .pat-badge .pat-badge-timer { position: absolute; right: -5px; bottom: -4px; font-size: 9px; color: #ffd86b; text-shadow: 0 0 2px #000, 0 0 2px #000; pointer-events: none; }
+.pat-backstage .pat-emo-badge { width: 18px; height: 18px; flex: none; object-fit: contain; text-align: center; line-height: 18px; }
+/* PAT-44b: a player's emoji button on their own puppet (over the stage, at the picture's top left). */
+.pat-player-emo { position: fixed; z-index: 5; pointer-events: auto; }
+.pat-player-emo[hidden] { display: none; }
+.pat-backstage.pat-player-emo .pat-emo-toggle { width: auto; padding: 3px 6px; gap: 3px; background: rgba(20, 16, 12, 0.85); border: 1px solid #000;
+  border-radius: 14px; color: #ddd; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); cursor: pointer; }
+.pat-backstage.pat-player-emo .pat-emo-toggle .pat-emo-badge { width: 22px; height: 22px; line-height: 22px; }
+.pat-backstage.pat-player-emo .pat-emo-menu.off .pat-emo-toggle .pat-emo-badge { filter: grayscale(1) brightness(0.7); opacity: 0.6; }
+.pat-backstage.pat-player-emo .pat-emo-list { color: #ddd; font-size: 13px; }
+.pat-backstage .pat-emo-hide { width: 100%; text-align: left; white-space: nowrap; padding: 2px 6px; display: flex; align-items: center; gap: 5px; }
+/* Backdrop transition and speed, at the right end of the backdrop area. */
+.pat-backstage .pat-bd-controls { flex: none; display: flex; flex-direction: row; align-items: center; gap: 4px; }
+.pat-backstage .pat-bd-controls select { min-width: 0; width: auto; }
+.pat-backstage .pat-bdthumb { position: relative; flex: none; width: 80px; height: 45px; border: 2px solid #000; border-radius: 4px; background: #333; cursor: pointer; }
+.pat-backstage .pat-bdthumb[draggable="true"] { cursor: grab; }
+.pat-backstage .pat-bdthumb > img { width: 100%; height: 100%; object-fit: cover; border: none; border-radius: 2px; display: block; pointer-events: none; }
+.pat-backstage .pat-bdthumb.active { border-color: var(--color-warm-1, #e2b552); box-shadow: 0 0 0 1px var(--color-warm-1, #e2b552), 0 0 8px 1px rgba(226, 181, 82, 0.6); }
+.pat-backstage .pat-bdthumb.flash { animation: pat-flash 1.2s; }
+.pat-backstage .pat-bd-pin { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.8); border: 1px solid #000; color: #ddd; font-size: 10px; pointer-events: none; }
+/* PAT-67: a backdrop with effects gets a sparkle, top left, half off the corner; click = show / hide its effects. */
+.pat-backstage .pat-bd-sparkle { top: -10px; left: -10px; color: #ffd86b; }
+.pat-backstage .pat-bd-sparkle.off { color: #777; }
+.pat-backstage .pat-bd-sparkle.off i { opacity: 0.6; }
+.pat-backstage .pat-bd-marker { flex: none; width: 3px; height: 45px; margin: 0 -7px; background: #4fc3dc; border-radius: 2px; }
+.pat-backstage .pat-bd-empty { margin: 0; }
+/* The right panel's actor link (opens the sheet). */
+.pat-backstage .pat-actor-link { cursor: pointer; padding: 0 4px; border: 1px solid var(--color-border, #555); border-radius: 3px; background: rgba(255, 255, 255, 0.06); white-space: nowrap; }
+.pat-backstage .pat-actor-link:hover { background: rgba(255, 255, 255, 0.15); text-shadow: 0 0 6px var(--color-shadow-primary, #ff6400); }
+
+/* The Show now / Add to row popup (PAT-71e). */
+.pat-bd-add { display: flex; gap: 10px; align-items: center; }
+.pat-bd-add img { width: 120px; height: 68px; object-fit: cover; border: 1px solid #000; border-radius: 4px; }
+
+/* The Hide and Clear menus: one button each; the choices open upward on hover (100 ms) or click, the last
+   (Hide all / Clear all) exactly over the button (offset = the menu's padding + border). */
+.pat-backstage .pat-menu { position: relative; }
+.pat-backstage .pat-menu-items { display: none; position: absolute; left: -5px; bottom: -5px; z-index: 20; flex-direction: column; gap: 3px;
+  min-width: 0; padding: 4px; white-space: nowrap; border: 1px solid var(--color-border, #555); border-radius: 5px; background: var(--color-bg, #1e1e1e); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+.pat-backstage .pat-menu.open .pat-menu-items { display: flex; }
+.pat-backstage .pat-menu-items button { width: 100%; text-align: left; }
+.pat-backstage .pat-menu-items button i, .pat-backstage .pat-menu-toggle i:first-child { width: 1.2em; text-align: center; margin-right: 4px; }
+.pat-backstage .pat-sep { width: 1px; align-self: stretch; background: var(--color-border, #555); }
+.pat-backstage:not(.pat-stagemgr) .window-header .window-title { flex: 0 1 auto; }   /* Backstage only: room for the stage name and pill; the Stage Manager keeps the X at the far right */
+.pat-backstage .window-header .pat-pill { flex: none; margin-left: auto; margin-right: 6px; padding: 1px 9px; border-radius: 10px; font-size: 11px; font-weight: 700; line-height: 1.6; background: #555; color: #fff; }
+.pat-backstage .window-header .pat-pill.showing { background: #4caf50; color: #000; }
+.pat-backstage .window-header .pat-pill.paused { background: #ffb74d; color: #000; }
+.pat-backstage .pat-primary { background: rgba(76, 175, 80, 0.35); }
+.pat-backstage .pat-danger { background: rgba(192, 57, 43, 0.3); }
+
+/* Add to stage on older actor sheets: icon only (PAT-15b). */
+.window-app .window-header .header-button.pat-add-to-stage { padding: 0 4px; }
+
+/* Drag to arrange (PAT-33): drop marker and target spot. */
+.pat-backstage .pat-thumb[draggable="true"] { cursor: grab; }
+.pat-backstage .pat-drop-marker { height: 3px; margin: 4px 6px; border-radius: 2px; background: #4fc3dc; pointer-events: none; }
+.pat-backstage .pat-drop-marker.bad { background: #e74c3c; }
+.pat-backstage .pat-spot.over { border-color: #4fc3dc; }
+.pat-backstage .pat-spot.bad { border-color: #e74c3c; }
+
+/* The stage's PIXI surface and the Preview tag (step 1.6). */
+.pat-stage .pat-stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pat-stage .pat-preview-tag { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 3px; background: #e2b552; color: #000; font-weight: 800; font-size: 13px; letter-spacing: 0.05em; }
+.pat-stage .pat-preview-tag[hidden] { display: none; }
+
+/* Backstage: right panel controls, Preview button. */
+.pat-backstage .pat-side .pat-row { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.pat-backstage .pat-side .pat-field { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.pat-backstage .pat-side .pat-field input { width: 100%; }
+.pat-backstage .pat-preview.active { background: rgba(226, 181, 82, 0.45); border-color: #e2b552; }
+
+/* Emotion badge: top centre of the thumbnail, half off its border like the corner icons; click to hide or show the emotion (PAT-34e, 42). */
+.pat-backstage .pat-thumb > .pat-badge { all: unset; position: absolute; left: 50%; top: -11px; width: 22px; height: 22px; transform: translateX(-50%);
+  display: grid; place-items: center; cursor: pointer; z-index: 2; pointer-events: auto; border-radius: 50%; }
+.pat-backstage .pat-thumb > .pat-badge img { width: 22px; height: 22px; object-fit: contain; border: none; border-radius: 0; filter: drop-shadow(0 1px 2px #000); }
+.pat-backstage .pat-thumb > .pat-badge:hover { outline: 1px solid rgba(255, 255, 255, 0.6); }
+.pat-backstage .pat-thumb > .pat-badge.off img { filter: grayscale(1) brightness(0.7) drop-shadow(0 1px 2px #000); opacity: 0.6; }   /* hidden: greyed out */
+
+/* The Actor Lineup (PAT-65 to 65h): top centre of the map area, above the puppets, under Foundry's interface. */
+.pat-stage .pat-actor-lineup { position: absolute; display: flex; justify-content: center; pointer-events: none; }
+.pat-stage .pat-actor-lineup[hidden], .pat-stage .pat-actor-lineup.empty { display: none; }
+.pat-stage .pat-al-row { display: flex; align-items: center; gap: 14px; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 13px 14px 8px;
+  background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; pointer-events: auto; scrollbar-width: thin; }
+.pat-stage .pat-al-token { position: relative; flex: none; width: 56px; height: 56px; border-radius: 6px; border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.06); cursor: pointer; }
+.pat-stage .pat-al-token > img { width: 100%; height: 100%; object-fit: contain; border: none; display: block; pointer-events: none; }
+.pat-stage .pat-al-token:hover { border-color: rgba(255, 255, 255, 0.7); }
+.pat-stage .pat-al-token.selected { border-color: var(--color-warm-1, #ff9829); box-shadow: 0 0 8px 1px var(--color-warm-1, #ff9829); }
+.pat-stage .pat-al-token.target-only { cursor: crosshair; }
+.pat-stage .pat-al-token.is-hidden { opacity: 0.45; }
+.pat-stage .pat-al-target { position: absolute; inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); pointer-events: none; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8)); }
+.pat-stage .pat-al-pips { position: absolute; left: 2px; bottom: 2px; display: flex; gap: 2px; pointer-events: none; }
+.pat-stage .pat-al-pip { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #000; }
+/* The share eye looks and sits like Backstage's puppet eye (PAT-34c): a 20 px circle centred on the top-left corner. */
+.pat-stage .pat-al-eye, .pat-stage .pat-al-add { all: unset; position: absolute; z-index: 2; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.8); border: 1px solid #000; color: #ddd; font-size: 11px; cursor: pointer; box-sizing: border-box; }
+.pat-stage .pat-al-eye:hover, .pat-stage .pat-al-add:hover { outline: 1px solid rgba(255, 255, 255, 0.6); }
+.pat-stage .pat-al-eye { top: -10px; left: -10px; color: #ff8a80; }
+.pat-stage .pat-al-eye.on { color: #ddd; }
+.pat-stage .pat-al-add { right: -10px; top: -10px; display: none; }
+.pat-stage .pat-al-token:hover .pat-al-add { display: grid; }
+/* PAT-65j: a player's Request spotlight on their own tokens (bottom right), and the GM's request cards. */
+.pat-stage .pat-al-request { all: unset; position: absolute; right: -10px; bottom: -8px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.8); border: 1px solid #000; color: #ffd86b; font-size: 11px; cursor: pointer; box-sizing: border-box; pointer-events: auto; }
+.pat-stage .pat-al-request:hover:not(:disabled) { outline: 1px solid rgba(255, 255, 255, 0.6); }
+.pat-stage .pat-al-request:disabled { color: #888; cursor: default; }
+.pat-stage .pat-al-request.waiting { color: #9cc4ff; }
+/* PAT-65j: placed under the Actor Lineup by script (these are fallbacks); above Foundry's notifications. */
+.pat-requests { position: fixed; top: 110px; right: 320px; z-index: calc(var(--z-index-notification, 99999) + 1); display: flex; flex-direction: column; gap: 6px; max-height: 70vh; overflow-y: auto; }
+.pat-request { display: flex; gap: 8px; align-items: center; width: 300px; padding: 8px; border-radius: 6px; background: rgba(20, 16, 12, 0.95); border: 1px solid #e2b552;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); color: #eee; font-size: 13px; }
+.pat-request > img { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; border: none; flex: none; }
+.pat-request-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pat-request-buttons { display: flex; gap: 4px; }
+.pat-request-buttons button { flex: 1; padding: 2px 4px; font-size: 12px; white-space: nowrap; }
+.pat-stage .pat-al-sep { flex: none; width: 1px; align-self: stretch; margin: 0 4px; background: rgba(255, 255, 255, 0.35); }
+.pat-stage .pat-al-shareall { flex: none; width: auto; padding: 2px 8px; font-size: 12px; white-space: nowrap; }
+
+/* PAT-65i: while a backdrop covers the map, HUDs tied to a token's map position stay hidden
+   (Foundry's token HUD, which Axeom HUD replaces under the same id; pf2e-hud's token HUD and tooltip). */
+body.pat-backdrop-up #token-hud, body.pat-backdrop-up #pf2e-hud-token, body.pat-backdrop-up #pf2e-hud-tooltip { display: none !important; }
+
+/* PAT-95: cameos. The Actor Lineup's cameo button (players: top right on their own tokens; GM: bottom right, on hover). */
+.pat-stage .pat-al-cameo { all: unset; position: absolute; right: -10px; top: -10px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; display: none; place-items: center;
+  background: rgba(0, 0, 0, 0.8); border: 1px solid #000; color: #ffd86b; font-size: 12px; cursor: pointer; box-sizing: border-box; pointer-events: auto; }
+.pat-stage .pat-al-cameo.gm { top: auto; bottom: -8px; }
+.pat-stage .pat-al-token:hover .pat-al-cameo { display: grid; }
+.pat-stage .pat-al-cameo:hover { outline: 1px solid rgba(255, 255, 255, 0.6); }
+/* The emotion picker (from a token HUD, the lineup or the macro): a heading, then the grouped list without <clear>. */
+.pat-backstage.pat-cameo-picker { position: fixed; z-index: calc(var(--z-index-window, 100) + 10); pointer-events: auto; }
+.pat-backstage.pat-cameo-picker .pat-cameo-head { padding: 4px 10px; border-radius: 6px; background: rgba(20, 16, 12, 0.95); border: 1px solid #e2b552; color: #eee;
+  font-size: 13px; white-space: nowrap; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
+.pat-backstage.pat-cameo-picker .pat-cameo-head i { color: #ffd86b; margin-right: 4px; }
+.pat-backstage.pat-cameo-picker .pat-emo-toggle { display: none; }
+.pat-backstage.pat-cameo-picker .pat-emo-list { color: #ddd; font-size: 13px; }
+/* A cameo has no <clear>; while acting the list is the emoji button's (Hide / Show emotion and <clear> stay). */
+.pat-backstage.pat-cameo-picker:not(.acting) .pat-emo-list > .pat-emo-item[data-emotion=""], .pat-backstage.pat-cameo-picker:not(.acting) .pat-emo-list > .pat-fx-sep:first-of-type { display: none; }
+.pat-backstage.pat-cameo-picker .pat-emo-hide { color: #ddd; }
+/* pf2e-hud's token HUD: our round icons join the end of its icon row. */
+.pat-hud-icon { cursor: pointer; }
+
+/* PAT-46c: the Mark face button in Backstage's right panel, and the face editor window. */
+.pat-backstage .pat-facerow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 2px 0; }
+.pat-backstage .pat-facebtn { width: auto; padding: 1px 8px; white-space: nowrap; }
+.pat-facemark .pat-fm { display: grid; grid-template-columns: auto 130px; gap: 6px 10px; align-items: start; padding: 4px; outline: none; }
+.pat-facemark .pat-fm > .pat-hint { grid-column: 1 / -1; margin: 0; }
+.pat-facemark .pat-fm-stage { position: relative; overflow: hidden; background: repeating-conic-gradient(#555 0 25%, #444 0 50%) 0 0 / 16px 16px; user-select: none; touch-action: none; }
+.pat-facemark .pat-fm-canvas > img { display: block; pointer-events: none; }
+.pat-facemark .pat-fm-over { position: absolute; inset: 0; overflow: visible; }
+.pat-facemark .pat-fm-handle { cursor: grab; }
+.pat-facemark .pat-fm-hit { fill: transparent; }
+.pat-facemark .pat-fm-ring { fill: rgba(0, 0, 0, 0.25); stroke: var(--c); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.pat-facemark .pat-fm-cross { stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0.85; }
+.pat-facemark .pat-fm-letter { fill: var(--c); font: 700 14px sans-serif; text-anchor: middle; paint-order: stroke; stroke: #000; stroke-width: 3px; }
+.pat-facemark .pat-fm-handle.active .pat-fm-ring { stroke-width: 5; fill: rgba(255, 255, 255, 0.2); }
+.pat-facemark .pat-fm-side { display: flex; flex-direction: column; gap: 4px; }
+.pat-facemark .pat-fm-loupe { width: 130px; height: 130px; border: 1px solid var(--color-border, #555); background: #222; }
+.pat-facemark .pat-fm-try-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.pat-facemark .pat-fm-chip { width: auto; padding: 0 8px; line-height: 1.6; }
+.pat-facemark .pat-fm-chip.on { background: rgba(226, 181, 82, 0.35); }
+.pat-facemark .pat-fm-foot { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+.pat-facemark .pat-fm-foot button { width: auto; padding: 2px 12px; }
+.pat-facemark .pat-fm-canvas { position: absolute; }
+.pat-facemark .pat-fm-note { display: none; grid-column: 1 / -1; margin: 0; }
+.pat-facemark .pat-fm-note button { width: auto; padding: 0 8px; margin-left: 6px; }
+.pat-facemark .pat-fm.previewing .pat-fm-note { display: block; }
+.pat-facemark .pat-fm.previewing .pat-fm-help, .pat-facemark .pat-fm.previewing .pat-fm-handles, .pat-facemark .pat-fm.previewing .pat-fm-side { display: none; }
+
+/* Saved stages (docs/stages.md): the title bar's stage name and icons, named buttons, the Stage Manager, the journal widget. */
+.pat-backstage .window-header .pat-stagebar { display: flex; align-items: center; gap: 2px; flex: 0 1 auto; min-width: 0; margin-left: 6px; }
+.pat-backstage .window-header .pat-stagebar-dash { opacity: 0.6; margin-right: 4px; }
+.pat-backstage .window-header .pat-stagebar-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; cursor: text; }
+.pat-backstage .window-header .pat-stagebar-seen { font-size: 11px; opacity: 0.8; margin: 0 4px; white-space: nowrap; }
+.pat-backstage .window-header .pat-stagebar-btn { flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; border: 0; background: transparent; color: inherit; line-height: 1; }
+.pat-backstage .window-header .pat-stagebar-btn:disabled { opacity: 0.35; }
+.pat-sm-star { color: #ffb74d; font-weight: 700; margin-left: 1px; }
+/* Bottom panel: every button is two lines tall; a stage name sits on the second line of its button. */
+.pat-backstage .pat-bottom > button, .pat-backstage .pat-bottom .pat-menu-toggle { height: auto; min-height: 40px; display: inline-flex; flex-direction: row; align-items: center; justify-content: center; line-height: 1.15; }
+.pat-backstage .pat-bottom > button:has(.pat-btn-label) { flex-direction: column; gap: 0; }
+.pat-backstage .pat-bottom .pat-btn-label { white-space: nowrap; }
+.pat-backstage .pat-btn-name { display: block; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-11, 11px); opacity: 0.85; }
+.pat-backstage .pat-next:disabled { opacity: 0.45; }
+.pat-stagemgr .pat-sm { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 6px; }
+.pat-stagemgr .pat-sm-bar { display: flex; gap: 6px; align-items: center; }
+.pat-stagemgr .pat-sm-bar button { width: auto; padding: 1px 10px; white-space: nowrap; }
+.pat-stagemgr .pat-sm-bar input[type=search] { flex: 1; }
+.pat-stagemgr .pat-sm-hint { margin: 0; }
+.pat-stagemgr .pat-sm-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.pat-stagemgr .pat-sm-table th { text-align: left; cursor: pointer; white-space: nowrap; padding: 3px 6px; border-bottom: 1px solid var(--color-border, #555); }
+.pat-stagemgr .pat-sm-table th.sorted { color: #e2b552; }
+.pat-stagemgr .pat-sm-table td { padding: 2px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); white-space: nowrap; }
+.pat-stagemgr .pat-sm-table tr.current td { background: rgba(226, 181, 82, 0.12); }
+.pat-stagemgr .pat-sm-table tr.sub td.pat-sm-namecell { opacity: 0.92; }
+.pat-stagemgr .pat-sm-name.current { font-weight: 700; }
+.pat-stagemgr .pat-sm-from { font-size: 11px; opacity: 0.7; }
+.pat-stagemgr .pat-sm-collapse { display: inline-block; width: 14px; cursor: pointer; }
+.pat-stagemgr .pat-sm-gripcell { width: 14px; padding-right: 0; }
+.pat-stagemgr .pat-sm-grip { opacity: 0.5; cursor: grab; }
+.pat-stagemgr .pat-sm-livemark { display: inline-flex; align-items: center; gap: 5px; color: #e53935; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; }
+.pat-stagemgr .pat-sm-dot { width: 9px; height: 9px; border-radius: 50%; background: #e53935; box-shadow: 0 0 4px rgba(229, 57, 53, 0.8); }
+.pat-stagemgr .pat-sm-acts { width: 1%; }
+.pat-stagemgr .pat-sm-actrow { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 2px; }
+.pat-stagemgr .pat-sm-actrow .pat-sm-act { flex: 0 0 22px; width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; line-height: 1; }
+.pat-dlg { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.pat-dlg-row { display: flex; gap: 6px; align-items: center; }
+.pat-stage-link { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border: 1px solid var(--color-border, #888); border-radius: 4px; background: rgba(0, 0, 0, 0.06); }
+.pat-stage-link .pat-stage-act { cursor: pointer; }
+.pat-stage-link.missing { border-color: #e53935; color: #e53935; }
+
+/* Backstage's title bar by stage state: as it is while Stopped, green while Live, yellow while Frozen. */
+.pat-backstage.pat-state-live > .window-header { background: #2e7d32; color: #fff; }
+.pat-backstage.pat-state-frozen > .window-header { background: #f9a825; color: #1a1a1a; }
+.pat-backstage.pat-state-live > .window-header .pat-pill.showing { background: #fff; color: #1b5e20; }
+.pat-backstage.pat-state-frozen > .window-header .pat-pill.paused { background: #1a1a1a; color: #ffd54f; }
+/* Title bar text follows the state colour: white on green (Live), near-black on yellow (Frozen); Stopped keeps Foundry's. */
+.pat-backstage.pat-state-live > .window-header :is(.window-title, .window-icon, button, a, i, span) { color: #fff; }
+.pat-backstage.pat-state-frozen > .window-header :is(.window-title, .window-icon, button, a, i, span) { color: #1a1a1a; }
+/* The rehearsal * stands out on each colour: amber (Stopped), bright yellow on green (Live), dark red on yellow (Frozen). */
+.pat-backstage.pat-state-live > .window-header .pat-sm-star { color: #ffeb3b; }
+.pat-backstage.pat-state-frozen > .window-header .pat-sm-star { color: #b71c1c; }
