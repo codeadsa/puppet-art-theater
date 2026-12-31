@@ -3,9 +3,10 @@
 /tests/** export-ignore
 /tools export-ignore
 /tools/** export-ignore
+/docs export-ignore
+/docs/** export-ignore
 /.gitattributes export-ignore
 /.gitignore export-ignore
-
 # The sprite tools' 3D models and renders are stored with Git LFS (the module's own art/ stays plain).
 tools/sprites/**/*.glb filter=lfs diff=lfs merge=lfs -text
 tools/sprites/**/*.fbx filter=lfs diff=lfs merge=lfs -text
@@ -14,3 +15,4 @@ tools/sprites/**/*.jpg filter=lfs diff=lfs merge=lfs -text
 tools/sprites/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
 tools/sprites/**/*.webp filter=lfs diff=lfs merge=lfs -text
 tools/sprites/**/*.tga filter=lfs diff=lfs merge=lfs -text
+docs/media/source/** filter=lfs diff=lfs merge=lfs -text

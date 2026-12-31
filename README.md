@@ -1,34 +1,97 @@
 # Puppet Art Theater
 
-A Foundry VTT (v14) module that turns character art into a live stage over the map. The GM (the Stage Manager) runs the show from the **Backstage** window; players see puppets, emotions, talk animations and backdrops appear on their screens.
+> **A note on how this was made:** this Foundry VTT module was entirely *vibe designed and developed*: designed in conversation and written with an AI coding assistant, from the first requirement to the last test.
+
+A Foundry VTT (v14) module that turns character art into a live stage over your map. The GM (the **Stage Manager**) runs the show from the **Backstage** window; the players (the **puppet actors**) watch their characters and NPCs step onto the stage, talk, react and emote, over a backdrop that sets the mood. Dynamic characters with idle blinking and expressions, backdrops with weather, creatures and one-time effects, and whole scenes saved as stages you can go live with in one click.
+
+| One backdrop… | …many moods |
+|:---:|:---:|
+| ![The forest backdrop](docs/media/forest-base.webp) | ![The same forest: stormy, birds and butterflies, warm, cold, dark, bloom](docs/media/forest-feels.webp) |
+
+**The stage:** six puppets over the backdrop…
+
+![Six puppets along the bottom of the forest backdrop: a dwarf, a samurai, a unicorn, Pagma, Foxit and an elf](docs/media/stage-layout.webp)
+
+**…each with its own emotion,** drawn right onto the art: beaming, confused, rage, naughty, shocked, crying.
+
+![The same six puppets, each showing a different emotion](docs/media/stage-emotions.webp)
+
+| One puppet, played once into each emotion |
+|:---:|
+| ![Pagma playing Rage, Confused, Beaming and Love](docs/media/pagma-emotions.webp) |
+
+## Quick start
+
+1. Enable **Puppet Art Theater** in your world.
+2. Press **B** (or the theatre-masks button in the token controls) to open **Backstage**.
+3. Add a puppet: the **person-with-a-plus** icon on an actor sheet's title bar, **Add to stage** on an actor (right-click in the Actors sidebar) or a token (its HUD), or rest the mouse on a spot in Backstage and click its **+**.
+4. Click the puppet's **eye** to show it, then **Go live**: your players see it step onto the stage.
+5. Click its **talk** icon to give it the talk animation, or its **emotion** badge to pick an emotion.
 
 ## Features
 
-- **Puppets:** any token, actor or image becomes a puppet in one of six spots along the bottom of the screen, with labels, mirroring, spotlights and transitions.
-- **Emotions:** a grouped emotion list (pin, stopwatch or play once), with face features drawn on portraits.
-- **Talk animation:** hold a speaker, or hover a puppet to pass the talk; players can talk and set emotions on their own characters.
-- **Backdrops:** full-scene backdrops over the map, with effects.
-- **Saved stages:** save whole scenes, keep a running order, rehearse while frozen, go live with one click from the Stage Manager or a journal link, and copy puppets between stages.
-- **Cameos:** quick one-off appearances from the token HUD, the actor lineup or a macro.
+### Puppets and the stage
+- Any **actor, token or image** becomes a puppet, in one of **six spots** along the bottom of the screen; drag to arrange.
+- **Labels**, mirroring, half-body framing, and a **cut-out edge** (dark outline, rim light or bokeh) for art with a transparent background.
+- Puppets **enter, move and leave with transitions** (slide, fade, rise…) at the speed you choose.
 
-## Install
+### Dynamic characters
+- Faces are found in the art automatically, so puppets come alive: **idle blinking**, a **talking mouth**, and **expressions** drawn right onto the portrait.
+- **Emotions** in groups from mild to strong (Rage, Confused, Beaming, Love and many more), each with its own effect, tint and motion: **pin** it, set a **stopwatch**, or play it **once** (1×).
 
-Not yet listed in Foundry's package browser. To try it, copy this folder into your Foundry `Data/modules` folder as `puppet-art-theater` and enable it in your world.
+### Talk and spotlight
+- **Hold a speaker** with the talk toggle, or rest the mouse on a puppet to pass the talk to it for a moment, in Backstage or on the stage itself.
+- **Spotlight** puppets: everyone else dims.
+
+### Backdrops, Filters and Effects
+- A row of up to **10 backdrops** (pictures or videos; browse Foundry's files or upload), one click to change.
+- **Filters** set the mood and stack: weather (rain, snow, thunderstorm, fog, wind, sunbeams, falling leaves…), **creatures** (birds, crows, a seagull, a phoenix, butterflies, fairies), FX (fire, smoke, embers, bloom, vignette, blur, flashback) and colour (warm, cool, tints, darken, saturation, contrast). **On now** keeps the active ones at the top of the list.
+- One-time **Effects** for dramatic moments: earthquake, shockwave, lightning, flash, blood, jiggle, spirit swirl.
+- No backdrop? The stage, filters and effects play **over your map** instead.
+
+### Stages
+- **Save whole scenes** as stages and keep a **running order** (with sub-stages for variants); **Back** and **Next** step through it.
+- **Freeze** the live stage, rearrange everything behind the curtain, and **Go live** when you're ready: only the differences animate.
+- **Sneak Peek** previews the stage (or any saved one) on your screen only.
+- Go live from the **Stage Manager**, or from a **journal link**.
+
+### For players
+- Players can make **their own characters** talk and emote, and play **cameos** (one-off appearances) from the token HUD or the **Show Emotion** macro.
+- The GM can mute players' talk, emotions, requests or cameos for the session.
+
+## Controls and settings
+- **B** opens and closes Backstage (Configure Controls → Puppet Art Theater; GMs only; change it there).
+- Everything else is under **Configure Settings → Puppet Art Theater**. Players can switch the backdrop filters off for themselves and raise the stage on their own screen.
 
 ## Requirements
+- **Foundry VTT v14.**
+- No other modules needed (no libWrapper, socketlib or Token Magic FX).
+- Developed with the Pathfinder Second Edition system.
+- Filters and creatures are drawn on the GPU: on a slow machine, use fewer at once.
 
-- Foundry VTT v14.
+## Install
+Not yet in Foundry's package browser. To try it, copy this folder into your Foundry `Data/modules` folder as `puppet-art-theater` and enable it in your world.
+
+## Known limits and plans
+- **Ambient audio** for stages and **Playbills** (a stage as text you can paste into a journal) are planned, not built yet.
+- English only for now.
+- Keyboard navigation inside Backstage is set aside for now.
+- A full, in-depth guide is coming as a wiki.
 
 ## Credits
+See **[CREDITS.md](CREDITS.md)** for the full list with the changes made to each work.
 
-Face and pose tracking uses Google's [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache License 2.0; see `lib/mediapipe/LICENSE`).
+- Face and pose tracking: Google's [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache License 2.0).
+- Creatures rendered from 3D models, all [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/): ["Animated Flying Fluttering Butterfly Loop"](https://skfb.ly/o9Bsw) by LasquetiSpice · ["Updated Bird Alex"](https://skfb.ly/oDvRX) by ahitch3 · ["Animated Crow"](https://skfb.ly/pJVLX) by emptypen2477 · ["seagull v1"](https://skfb.ly/6SIsY) by Julian Johnson-Mortimer · ["phoenix bird"](https://skfb.ly/6vLBp) by NORBERTO-3D.
+- README images: the forest backdrop and all six characters (the dwarf, the samurai, the unicorn, Pagma, Foxit and the Elf Maiden) were generated with **Nano Banana** (Google's Gemini image model).
 
-The butterflies (`art/creatures/butterfly-*.webp`) are rendered from ["Animated Flying Fluttering Butterfly Loop"](https://skfb.ly/o9Bsw) by LasquetiSpice, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/). Changes: one wingbeat of its hover animation rendered from nine angles into sprite sheets, with motion blur; recoloured (blue, white and yellow copies); and a "fae" version rendered with a custom see-through, glowing material and bloom.
+## License
+Free to use, change, fork and share for **non-commercial** purposes, with credit:
 
-The birds (`art/creatures/bird-stubby.webp`, `bird-long.webp`) are rendered from ["Updated Bird Alex"](https://skfb.ly/oDvRX) by ahitch3, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/). Changes: one wingbeat and a glide of its flight rendered from five angles into sprite sheets, as two greyscale layers (plumage and the rest) that are tinted in the game, with light motion blur; and a "long" version with a lengthened tail, wings and neck.
+- **Code:** [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0).
+- **The module's own art, images and text:** [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+- **Works by others** keep their own licences (see [CREDITS.md](CREDITS.md)).
 
-The crow (`art/creatures/crow.webp`) is rendered from ["Animated Crow"](https://skfb.ly/pJVLX) by emptypen2477, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/). Changes: its own flight clips (a wingbeat, a glide and the glide's opening as a transition) held in place, tilted to fly level and rendered from five angles into a sprite sheet.
+Full terms in **[LICENSE](LICENSE)**.
 
-The seagull (`art/creatures/seagull.webp`) is rendered from ["seagull v1"](https://skfb.ly/6SIsY) by Julian Johnson-Mortimer, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/). Changes: the model was given a wing rig and animated (a wingbeat and a glide, the motion taken from "Updated Bird Alex" by ahitch3), its legs hidden, and rendered from five angles into a sprite sheet with light motion blur.
-
-The phoenix (`art/creatures/phoenix.webp`) is rendered from ["phoenix bird"](https://skfb.ly/6vLBp) by NORBERTO-3D, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/). Changes: one wingbeat of its flight rendered from nine angles into a sprite sheet (320 px frames), with light motion blur and a light bloom.
+**Contributing:** by submitting a change, you agree that the maintainer may license your contribution under these terms or under other terms.
