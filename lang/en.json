@@ -52,6 +52,12 @@
       "BackdropRowFull": "The backdrop row is full ({n}): remove one first.",
       "NoNpcPuppets": "There are no NPC puppets to remove."
     },
+    "Keybindings": {
+      "ToggleBackstage": {
+        "Name": "Open / close Backstage",
+        "Hint": "Opens Backstage; brings it to the front when another window is over it; closes it when it's already the front window."
+      }
+    },
     "Action": {
       "AddToBackdrop": "Add to backdrop",
       "AddToBackdropSoon": "Add to backdrop (coming in a later update)",
@@ -483,22 +489,22 @@
           "Str": { "1": "Low", "2": "Medium", "3": "High" }
         },
         "birds": {
-          "Cap": { "bird": "Bird", "colour": "Colour", "size": "Size", "freq": "Frequency" },
-          "Bird": { "stubby": "Stubby", "long": "Long", "seagull": "Seagull", "phoenix": "Phoenix" },
+          "Cap": { "bird": "Bird", "colour": "Colour", "size": "Distance", "freq": "Frequency" },
+          "Bird": { "stubby": "Stubby", "long": "Long", "crow": "Crow", "seagull": "Seagull", "phoenix": "Phoenix" },
           "Colour": { "black": "Black", "blue": "Blue", "red": "Red", "yellow": "Yellow", "white": "White" },
-          "Size": { "0": "X-small", "1": "Small", "2": "Medium", "3": "Large" },
+          "Size": { "0": "Very far", "1": "Far", "2": "Near", "3": "Closest" },
           "Freq": { "0": "One", "1": "Few", "2": "Some", "3": "Many" }
         },
         "fairies": {
-          "Cap": { "glow": "Glow", "size": "Size", "freq": "Frequency" },
+          "Cap": { "glow": "Glow", "size": "Distance", "freq": "Frequency" },
           "Glow": { "gold": "Gold", "pink": "Pink", "blue": "Blue", "green": "Green", "mixed": "Mixed" },
-          "Size": { "1": "Small", "2": "Medium", "3": "Large" },
+          "Size": { "1": "Far", "2": "Near", "3": "Closest" },
           "Freq": { "1": "Few", "2": "Some", "3": "Many" }
         },
         "butterflies": {
-          "Cap": { "colour": "Colour", "size": "Size", "freq": "Frequency", "beat": "Wing speed" },
+          "Cap": { "colour": "Colour", "size": "Distance", "freq": "Frequency", "beat": "Wing speed" },
           "Colour": { "orange": "Orange", "blue": "Blue", "white": "White", "yellow": "Yellow", "mixed": "Mixed", "fae": "Fae" },
-          "Size": { "1": "Small", "2": "Medium", "3": "Large" },
+          "Size": { "1": "Far", "2": "Near", "3": "Closest" },
           "Freq": { "1": "Few", "2": "Some", "3": "Many" },
           "Beat": { "1": "Slow", "2": "Medium", "3": "Fast" }
         }

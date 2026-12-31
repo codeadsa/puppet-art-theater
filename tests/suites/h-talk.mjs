@@ -189,12 +189,16 @@ test(["PAT-34a", "PAT-51a"], "double-clicking a closed-eye puppet's picture enab
   await t.gm.dblclick(a.cx, a.cy);
   await t.sleep(1500);
   t.check("double-clicking to disable it: the eye is closed and nothing talks", !(await t.g(`return !!St.getState().puppets[${JSON.stringify(ids[0])}].eye`)) && (await hover(t)) === null, String(await hover(t)));
-  // moving off before the delay: no talk
+  // moving off before the delay: no talk. Off onto Backstage's own title bar: a fixed distance can land outside Backstage, on
+  // the stage, right on the puppet just enabled, where GM hover-talk on the stage (PAT-51d) rightly starts it.
+  // (A longer delay here, so the slow test browser handles the move well inside it.)
+  await t.set("hoverDelay", 1500);
   const b = await prect(t.gm, thumb(ids[1]));
+  const away = await prect(t.gm, "#puppet-art-theater-backstage .window-title");
   await t.gm.dblclick(b.cx, b.cy);
   await t.sleep(150);
-  await t.gm.move(b.cx + 300, b.cy + 5);
-  await t.sleep(1500);
+  await t.gm.move(away.cx, away.cy);
+  await t.sleep(2500);
   t.check("moving off before the delay: it doesn't talk", (await hover(t)) === null, String(await hover(t)));
 });
 

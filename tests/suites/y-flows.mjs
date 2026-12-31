@@ -7,6 +7,13 @@
 import { test, suite } from "../lib/harness.mjs";
 suite("y-flows");
 
+/** Read again every `step` ms until `ok(value)` (up to `ms`); returns the last value read (the test browser is slow). */
+async function until(t, read, ok, ms = 20000, step = 400) {
+  const end = Date.now() + ms; let v = await read();
+  while ( !ok(v) && (Date.now() < end) ) { await t.sleep(step); v = await read(); }
+  return v;
+}
+
 /* ---------- helpers ---------- */
 
 const ST = `const ST = await import("/modules/puppet-art-theater/scripts/stages.js");`;
@@ -263,8 +270,9 @@ test(["PAT-75a", "STG-07", "STG-10"], "Sneak Peek follows Backstage: New stage (
 test(["PAT-67a", "PAT-75a"], "Effects in Sneak Peek while Stopped, no backdrop: Jiggle plays on the GM's screen and over the GM's map; players (no stage) see nothing, their map untouched", async t => {
   await openBS(t);
   await preview(t, true);
-  await t.g(`R.triggerBackdropAction("jiggle", 1); return true`); await t.sleep(300);
-  const gm = await mapfx(t.gm), pl = await mapfx(t.pl);
+  await t.g(`R.triggerBackdropAction("jiggle", 1); return true`);
+  // a one-time effect is short: look for it while it plays (its first frame can come late in the test browser)
+  const gm = await until(t, () => mapfx(t.gm), m => m.warps >= 1, 3000, 100), pl = await mapfx(t.pl);
   t.check("the GM's map warps with it", gm.warps === 1, JSON.stringify(gm));
   t.check("…the player's doesn't (no stage on their screen)", pl.warps === 0 && (await mode(t.pl)) === null, JSON.stringify(pl));
   await t.sleep(1700);

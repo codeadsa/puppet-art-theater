@@ -10,6 +10,7 @@ original download is also kept in `C:\RPG\Temp` (named below).
 sprites/
   README.md
   tools/              ← the renderer: render.html, render-phoenix.html, render-bird.html, render-gull.html, render.mjs, helpers, node_modules (three 0.170)
+  crow-model/         ← the unzipped crow: source/Crow.fbx (it came as a zip inside the zip), textures/T_Crow_D.png
   seagull-model/      ← the unzipped seagull: source/base.fbx, textures/*.jpg
   bird-model/         ← the unzipped bird: source/bird_animations_alex (1).glb, textures/…
   butterfly-model/    ← the unzipped butterfly: source/Fluttering butterfly.glb, textures/…
@@ -131,6 +132,33 @@ shutter 0.25, 8° below. Margin 0.85 frames it as tight as it goes without a win
 (`measure.mjs $W sheets/seagull/seagull.png 240 16 48 5`: side view 0.38). Copy `seagull-seagull.webp` to the module as
 `art/creatures/seagull.webp`. The game's layout: `GULL_SHEET` (cell 240, 5 angles, 24 + 16 + 8 frames, match 18,
 16 columns, packed: cell = angle × 48 + frame, fill 0.38) in `scripts/backdrop-fx.js`.
+
+## Crow (`art/creatures/crow.webp`, PAT-67d)
+"Animated Crow" by emptypen2477 (https://skfb.ly/pJVLX), CC BY 4.0 (credited in the module README). Download kept at
+`C:\RPG\Temp\animated-crow.zip` (the FBX is in a second zip inside it); unzipped into `crow-model/`. Rendered with
+`render-crow.html`.
+
+What the model needed:
+* Its texture is linked as a `.dds`, which three.js can't read; the FBX also links it as its transparency and other maps,
+  which three.js fills with empty placeholders, and an empty transparency map cuts every pixel away. The page clears
+  those and puts the included `T_Crow_D.png` on as the colour map.
+* Its clips move the body through space (`Bip001` drifts forward through a wingbeat, and the glide sits elsewhere): the
+  page pins that bone in place, keeping its rotation, so the crow stays put in its cell and the loop is clean.
+* It flies nose-up as it comes: tilted 18° nose-down (on the model, inside the turn; on the turned pivot it would roll
+  the side view instead). `pitchStrip()` draws a side-view comparison of several tilts.
+* Real clips: `Crow_Fly` (12 wingbeats in 2.5 s) and `Crow_Float` (a downstroke, then the wings held out). The wingbeat
+  is 0.61–1.03 s of `Crow_Fly`: two strokes, the stretch whose end matches its start best (compared bone by bone). The
+  glide is 0.55–1.45 s of `Crow_Float`; its opening, 0.10–0.55 s, is the 8 settle frames, entered from wingbeat frame 41
+  of 48 (the closest pose to 0.10 s).
+* Sharp: no motion blur (`blur` 1). Averaged snapshots showed as see-through copies of the wings; the game shows one
+  frame at a time too.
+
+```
+PAGE=render-crow.html node render.mjs $W $W/sheets/crow/crow.png "{\"name\":\"crow\",\"beat0\":0.61,\"beat1\":1.03,\"glide0\":0.55,\"glide1\":1.45,\"margin\":0.87}"
+```
+Defaults: angles 45 / 67.5 / 90 / 112.5 / 135, 48 wingbeat + 8 glide + 8 settle frames (settle0 0.10, settle1 0.55),
+cell 400 → 200 px, 16 columns (3200 × 4000), pitch 18°, 8° below, blur 1. Margin 0.87 keeps every wingtip off the edge.
+Copy `crow-crow.webp` to the module as `art/creatures/crow.webp`.
 
 ## Options (renderSheet in render.html / render-phoenix.html)
 | option | meaning |

@@ -61,7 +61,7 @@ test(["PAT-70"], "Backstage's default size (also its minimum width: the bottom p
   await t.waitFor(t.gm, `!!document.querySelector("#puppet-art-theater-backstage")`, 8000);
   await t.sleep(600);
   const r = await t.gm.ev(`const b = document.querySelector("#puppet-art-theater-backstage").getBoundingClientRect(); return { w: b.width, h: b.height }`);
-  t.check("it opens 1310 × 710 (PAT-70/71: six columns at once, the bottom panel on one row)", Math.abs(r.w - 1310) < 2 && Math.abs(r.h - 710) < 2, `${r.w} × ${r.h}`);
+  t.check("it opens 1330 × 710 (PAT-70/71: six columns at once, the bottom panel on one row)", Math.abs(r.w - 1330) < 2 && Math.abs(r.h - 710) < 2, `${r.w} × ${r.h}`);
   // a size saved when Backstage was narrower is widened once
   await t.g(`foundry.applications.instances.get(MOD + "-backstage").close(); await game.settings.set(MOD, "backstagePosition", { left: 40, top: 40, width: 1000, height: 700 }); return true`);
   await t.sleep(600);
@@ -69,7 +69,7 @@ test(["PAT-70"], "Backstage's default size (also its minimum width: the bottom p
   await t.waitFor(t.gm, `!!document.querySelector("#puppet-art-theater-backstage")`, 8000);
   await t.sleep(600);
   const w = await t.gm.ev(`return document.querySelector("#puppet-art-theater-backstage").getBoundingClientRect().width`);
-  t.check("a saved 1000-wide size opens at the minimum, 1310", Math.abs(w - 1310) < 2, String(w));
+  t.check("a saved 1000-wide size opens at the minimum, 1330", Math.abs(w - 1330) < 2, String(w));
 });
 
 test(["PAT-71", "PAT-86"], "Copy as Playbill is superseded by saved stages (Save / Copy in Backstage's title bar)", async t => {
@@ -118,4 +118,24 @@ test(["PAT-70", "PAT-46c", "PAT-34h", "PAT-71l", "STG-13"], "every module window
   for ( const w of wins ) {
     t.check(`${w.name}: ⋮ then × are the last two controls, × at the far right`, !w.missing && JSON.stringify(w.last2) === JSON.stringify(["toggleControls", "close"]) && w.gap <= 12, JSON.stringify(w));
   }
+});
+
+test(["PAT-70"], "Configure Controls: 'Open / close Backstage' (GMs only, default B) opens Backstage, brings it to the front when another window is over it, closes it when it's in front; a player's press does nothing", async t => {
+  const reg = await t.g(`const a = game.keybindings.actions.get(MOD + ".toggleBackstage"); const b = game.keybindings.get(MOD, "toggleBackstage");
+    return a ? { name: game.i18n.localize(a.name), restricted: !!a.restricted, keys: b.map(k => [...(k.modifiers ?? []), k.key].join("+")) } : null`);
+  t.check("listed in Configure Controls as 'Open / close Backstage', for GMs only, B by default", reg && reg.name === "Open / close Backstage" && reg.restricted && JSON.stringify(reg.keys) === JSON.stringify(["KeyB"]), JSON.stringify(reg));
+  const shown = () => t.g(`return !!foundry.applications.instances.get(MOD + "-backstage")?.rendered`);
+  const press = async page => { await page.ev(`document.activeElement?.blur?.(); return true`); await page.key("b"); await t.sleep(1200); };
+  t.check("(Backstage closed to start)", !(await shown()));
+  await press(t.gm);
+  t.check("B opens Backstage", await shown());
+  await press(t.gm);
+  t.check("…B again, with Backstage in front, closes it", !(await shown()));
+  await press(t.gm); await t.sleep(400);
+  await t.g(`await (await import("/modules/puppet-art-theater/scripts/stage-manager.js")).openStageManager(); return true`); await t.sleep(800);   // another window on top
+  t.check("(the Stage Manager is now the front window)", await t.g(`return ui.activeWindow?.constructor?.name === "StageManager"`));
+  await press(t.gm);
+  t.check("…with another window over it, B brings Backstage to the front (still open)", (await shown()) && await t.g(`return ui.activeWindow === foundry.applications.instances.get(MOD + "-backstage")`));
+  await press(t.pl);
+  t.check("a player's B does nothing (no Backstage for them)", !(await t.p(`return !!foundry.applications.instances.get(MOD + "-backstage")?.rendered`)));
 });

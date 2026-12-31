@@ -6,7 +6,7 @@ import { createStageLayer } from "./stage-layer.js";
 import { pathOf, registerButton, registerDefaultButtons, wireAllWindows, buttonsList } from "./image-overlay.js";
 import { registerPopoutButtons } from "./popout-buttons.js";
 import { reloadState, getState } from "./state.js";
-import { openBackstage, registerBackstageHooks } from "./backstage.js";
+import { openBackstage, registerBackstageHooks, registerBackstageKey } from "./backstage.js";
 import { addToStage } from "./actions.js";
 import { registerEntryPoints, sourceFromActor, sourceFromToken } from "./entry-points.js";
 import { initStageRenderer } from "./stage-renderer.js";
@@ -25,6 +25,7 @@ Hooks.once("init", () => {
   registerMenuSearch();                                 // PAT-44d: first, so Esc clears a search before anything closes
   registerSettings();
   registerSettingsHeadings();
+  registerBackstageKey();                               // PAT-70: Configure Controls, "Open / close Backstage" (B)
   registerDefaultButtons();
   registerPopoutButtons();
   registerBackstageHooks();

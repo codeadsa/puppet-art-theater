@@ -17,7 +17,7 @@ const fixture = async (t, n = 3, extra = "") => {
 test(["PAT-32", "PAT-34c", "PAT-71", "PAT-71a", "PAT-30"], "layout: 6 spot columns, 64×64 thumbnails, corner icons half off the picture, queue builds upward", async t => {
   const ids = await fixture(t, 7, `await S.toggleEye($IDS[0]); await S.setPuppet($IDS[0], { emotion: "happy" }); return true`);   // 7th queues with the 1st in spot 1
   const win = await rect(t, "#puppet-art-theater-backstage");
-  t.check("PAT-71: opens 1000 px wide (default)", Math.abs(win.w - 1000) < 2, String(win.w));
+  t.check("PAT-70/71: opens 1330 px wide (the default, also its minimum)", Math.abs(win.w - 1330) < 2, String(win.w));
   const heads = await t.g(`return [...document.querySelectorAll(".pat-backstage .pat-spot h3")].map(h => h.textContent.replace(/\\s+/g, " ").trim())`);
   t.check("six columns, each headed 'Spot n' with its count out of 4", heads.length === 6 && /Spot 1.*2\/4/.test(heads[0]) && /Spot 6.*1\/4/.test(heads[5]), heads.join(" | "));
   const th = await rect(t, ".pat-thumb", 0);
@@ -253,7 +253,7 @@ test(["PAT-70"], "Backstage remembers it was open across F5; closing keeps it cl
   await t.g(`const a = [...foundry.applications.instances.values()].find(a => a.constructor.name === "Backstage"); a.setPosition({ left: 120, top: 60, width: 1100, height: 700 }); return true`);
   await t.sleep(300);
   const narrow = await t.g(`return foundry.applications.instances.get(MOD + "-backstage").position.width`);
-  t.check("it can't be made narrower than its minimum width (1310: the bottom panel stays on one row)", narrow === 1310, String(narrow));
+  t.check("it can't be made narrower than its minimum width (1330: the bottom panel stays on one row)", narrow === 1330, String(narrow));
   await t.g(`const a = [...foundry.applications.instances.values()].find(a => a.constructor.name === "Backstage"); a.setPosition({ left: 120, top: 60, width: 1400, height: 700 }); return true`);
   await t.sleep(1200);
   const saved = await t.g(`return game.settings.get(MOD, "backstagePosition")`);

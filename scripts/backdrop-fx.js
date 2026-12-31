@@ -1362,7 +1362,8 @@ function phoenixFrames() {
  */
 // settle: in-between frames (after the glide's) easing the wings from wingbeat frame `match` (the nearest to the glide's
 // pose) into the glide's first; settleFor: seconds they take (in or out).
-const GULL_SHEET = { cell: 240, angles: 5, flap: 24, glide: 16, settle: 8, match: 18, settleFor: 0.55, cols: 16, fill: 0.38 };   // fill: the side view's width as a share of a cell
+const GULL_SHEET = { cell: 240, angles: 5, flap: 24, glide: 16, settle: 8, match: 18, settleFor: 0.55, cols: 16, fill: 0.38,
+  glideFor: [3, 7], flapCycles: [2, 4.49] };   // seconds gliding; wingbeat loops before each glide   // fill: the side view's width as a share of a cell
 let gullFramesCache = null;
 /** The seagull's sheet cut into frames: [angle][frame] (loaded once; null until it's in). */
 function gullFrames() {
@@ -1378,6 +1379,36 @@ function gullFrames() {
   };
   if ( base.valid ) cut(); else base.once("loaded", cut);
   return gullFramesCache || null;
+}
+/*
+ * The Crow (PAT-67d): a sprite sheet rendered from a 3D model ("Animated Crow" by emptypen2477, CC BY 4.0, credited in
+ * the README), from its own flight clips, tilted 18° nose-down so it flies level: a wingbeat (48 frames: two strokes, a
+ * deep one then a shallower one, as in the clip), a glide (8 frames, wings held out, played slowly back and forth) and
+ * 8 settle frames (the glide clip's own opening: a downstroke settling into the held wings), from the same five angles
+ * as the birds, 200 px frames, its own black (no tint). Drawn SHARP: no motion blur and no fading between frames (that
+ * shows as see-through copies of the wings); one frame at a time. Crows fly in loose groups like the little birds, and
+ * glide the seagull's way: into the glide only from the wingbeat frame matching the settle frames' first pose.
+ * Packed: cell = angle × 64 + frame, 16 to a row (3200 × 4000).
+ */
+// beats: wingbeats in its 48 frames (two, so its frames run at half the beat rate); fill: the side view's body length
+// as a share of a cell; match: the wingbeat frame nearest the settle frames' first pose; settleFor: their seconds.
+const CROW_SHEET = { cell: 200, angles: 5, flap: 48, glide: 8, settle: 8, match: 41, settleFor: 0.45, cols: 16, fill: 0.549, beats: 2,
+  glideFor: [1, 2], flapCycles: [2, 5.49] };
+let crowFramesCache = null;
+/** The crow's sheet cut into frames: [angle][frame] (loaded once; null until it's in). */
+function crowFrames() {
+  if ( crowFramesCache !== null ) return crowFramesCache || null;
+  crowFramesCache = false;
+  const base = PIXI.BaseTexture.from("modules/puppet-art-theater/art/creatures/crow.webp");
+  const cut = () => {
+    const { cell, angles, flap, glide, settle, cols } = CROW_SHEET, n = flap + glide + settle;
+    crowFramesCache = Array.from({ length: angles }, (_, r) => Array.from({ length: n }, (_, f) => {
+      const idx = (r * n) + f;
+      return new PIXI.Texture(base, new PIXI.Rectangle((idx % cols) * cell, Math.floor(idx / cols) * cell, cell, cell));
+    }));
+  };
+  if ( base.valid ) cut(); else base.once("loaded", cut);
+  return crowFramesCache || null;
 }
 
 class Birds extends Effect {
@@ -1408,7 +1439,11 @@ class Birds extends Effect {
       this.every = { 0: [2, 5], 1: [10, 18], 2: [6, 11], 3: [3.5, 6] }[freq];   // the pause after one leaves, as the Phoenix
       gullFrames();
     }
-    if ( !this.phoenix && !this.seagull ) birdFrames(this.shape);
+    this.crow = bird === "crow";                                       // crows: groups like the little birds, a little bigger
+    if ( this.crow ) {
+      this.spans = { 0: [10, 15], 1: [20, 31], 2: [36, 56], 3: [67, 98] };   // about 1.4× the little birds
+      crowFrames();
+    } else if ( !this.phoenix && !this.seagull ) birdFrames(this.shape);
     this.special = this.phoenix || this.seagull;
     this.single = this.special || (freq === 0);                       // one at a time, not flocks on a timer
     this.birds = [];
@@ -1451,11 +1486,21 @@ class Birds extends Effect {
     g.isGull = true;
     return g;
   }
+  /** A crow: one sharp frame at a time (no blending), in its own black. */
+  #crowBird() {
+    const fr = crowFrames();
+    const g = new PIXI.Container();
+    g.pa = new PIXI.Sprite(fr[2][0]);
+    g.pa.anchor.set(0.5); g.addChild(g.pa);
+    g.isCrow = true;
+    return g;
+  }
   /** A bird's size on screen: its sheet cell scaled so the bird is its span long (mirrored when it flies left). */
   #scale(g) {
     const p = g.p;
     const sc = g.isPhoenix ? Math.min(PHOENIX_SHEET.maxScale, (p.big * p.f) / (PHOENIX_SHEET.cell * PHOENIX_SHEET.fill))   // never stretched much (it would go soft)
       : g.isGull ? (p.big * p.f) / (GULL_SHEET.cell * GULL_SHEET.fill)
+      : g.isCrow ? (p.big * p.f) / (CROW_SHEET.cell * CROW_SHEET.fill)
       : (p.big * p.f) / (BIRD_SHEET.cell * BIRD_SHEET.fill[this.shape]);
     g.scale.set(p.dir * sc, sc);
   }
@@ -1468,7 +1513,7 @@ class Birds extends Effect {
    */
   #spawnFlock() {
     const W = this.W, H = this.H, k = this.k;
-    if ( this.phoenix ? !phoenixFrames() : this.seagull ? !gullFrames() : !birdFrames(this.shape) ) return false;   // its sheet is still loading: try again shortly
+    if ( this.phoenix ? !phoenixFrames() : this.seagull ? !gullFrames() : this.crow ? !crowFrames() : !birdFrames(this.shape) ) return false;   // its sheet is still loading: try again shortly
     const n = Math.round(rand(this.flock[0], this.flock[1] + 0.49));
     const dir = Math.random() < 0.5 ? 1 : -1;                          // 1: left to right
     const y0 = rand(0.1, 0.55) * H;
@@ -1489,7 +1534,7 @@ class Birds extends Effect {
       : (ratio > 2) ? 0 : (ratio > 1) ? 1 : (ratio < 0.5) ? 4 : (ratio < 1) ? 3 : 2;
     for ( let i = 0; i < n; i++ ) {
       const jit = rand(0.85, 1.15);
-      const g = this.phoenix ? this.#phoenixBird() : this.seagull ? this.#gullBird() : this.#bird();
+      const g = this.phoenix ? this.#phoenixBird() : this.seagull ? this.#gullBird() : this.crow ? this.#crowBird() : this.#bird();
       const back = vee ? Math.ceil(i / 2) : i * rand(0.6, 1.4);         // place in the flock: a rough V, or a loose string
       const side = vee ? ((i % 2) ? 1 : -1) * Math.ceil(i / 2) : rand(-1.2, 1.2);
       const startX = (dir > 0 ? -big * 2 : W + (big * 2)) - (dir * back * big * 1.6);
@@ -1502,6 +1547,13 @@ class Birds extends Effect {
       };
       if ( this.phoenix ) {                                            // a slow, powerful beat; slower than the little birds
         g.p.vBase *= 0.55; g.p.v = g.p.vBase * dir; g.p.beat = rand(0.75, 1.0); g.p.emberIn = 0;
+      }
+      if ( this.crow ) {                                               // a steady beat, a little slower than the little birds'; now and then a glide
+        g.p.vBase *= 0.85; g.p.v = g.p.vBase * dir;
+        g.p.beatRate = rand(2.6, 3.4) * (big > 50 * k ? 0.85 : 1);   // wingbeats a second
+        g.p.flap = g.p.beatRate / CROW_SHEET.beats;                    // its wingbeat frames loop this many times a second (two beats in them)
+        g.p.flapFor = Math.round(rand(CROW_SHEET.flapCycles[0], CROW_SHEET.flapCycles[1])) / g.p.flap;
+        g.p.mode = "flap"; g.p.phase = Math.random(); g.p.modeT = rand(0, g.p.flapFor); g.p.glideFor = rand(CROW_SHEET.glideFor[0], CROW_SHEET.glideFor[1]);
       }
       if ( this.seagull ) {                                            // a slow, deep beat, a few strokes, then a long glide
         g.p.vBase *= 0.7; g.p.v = g.p.vBase * dir;
@@ -1537,8 +1589,8 @@ class Birds extends Effect {
    * settles); the glide rises and falls slowly once, starting and ending on its first pose; then out the same way
    * backwards (gathering speed), the wingbeat carrying on from the match frame. No two poses far apart are ever blended.
    */
-  #gullWings(p, dt) {
-    const { flap: nFl, glide: nGl, settle: nS, match, settleFor } = GULL_SHEET;
+  #gullWings(p, dt, S = GULL_SHEET) {                               // S: the seagull's sheet, or the crow's (the same sequence)
+    const { flap: nFl, glide: nGl, settle: nS, match, settleFor } = S;
     const mPh = match / nFl;
     p.modeT += dt;
     if ( p.mode === "flap" ) {
@@ -1547,9 +1599,9 @@ class Birds extends Effect {
       const wrapped = p.phase < before;
       const crossed = wrapped ? ((mPh > before) || (mPh <= p.phase)) : ((before < mPh) && (mPh <= p.phase));
       if ( (p.modeT >= p.flapFor) && crossed ) { p.mode = "in"; p.modeT = 0; p.phase = mPh; }
-    } else if ( (p.mode === "in") && (p.modeT >= settleFor) ) { p.mode = "glide"; p.modeT = 0; p.glideFor = rand(3, 7); }
+    } else if ( (p.mode === "in") && (p.modeT >= settleFor) ) { p.mode = "glide"; p.modeT = 0; p.glideFor = rand(S.glideFor[0], S.glideFor[1]); }
     else if ( (p.mode === "glide") && (p.modeT >= p.glideFor) ) { p.mode = "out"; p.modeT = 0; }
-    else if ( (p.mode === "out") && (p.modeT >= settleFor) ) { p.mode = "flap"; p.modeT = 0; p.phase = mPh; p.flapFor = Math.round(rand(2, 4.49)) / p.flap; }
+    else if ( (p.mode === "out") && (p.modeT >= settleFor) ) { p.mode = "flap"; p.modeT = 0; p.phase = mPh; p.flapFor = Math.round(rand(S.flapCycles[0], S.flapCycles[1])) / p.flap; }
     (this.gullModes ??= new Set()).add(p.mode);
     if ( p.mode === "flap" ) { const at = p.phase * nFl, i = Math.floor(at) % nFl; return [i, (i + 1) % nFl, at - Math.floor(at)]; }
     if ( p.mode === "glide" ) {
@@ -1604,6 +1656,14 @@ class Birds extends Effect {
       // between the two, the wingbeat's frame fades into the glide's over a quarter of a second, and back. Two layers
       // (plumage and the rest, tinted).
       const { flap: nFl, glide: nGl } = BIRD_SHEET;
+      if ( g.isCrow ) {                                                // the crow: the seagull's sequence, one sharp frame at a time (the nearer of the two)
+        const rows = crowFrames()[p.row], [a, b, mix] = this.#gullWings(p, dt, CROW_SHEET);
+        g.pa.texture = rows[mix < 0.5 ? a : b];
+        g.frame = a; g.flapping = p.mode === "flap";
+        const goneC = (p.dir > 0) ? (p.x > this.W + (p.big * 6)) : (p.x < -(p.big * 6));
+        if ( goneC ) { g.destroy({ children: true }); this.birds.splice(this.birds.indexOf(g), 1); if ( this.single ) this.nextSingle = t + rand(this.every[0], this.every[1]); }
+        continue;
+      }
       if ( g.isGull ) {                                                // the seagull: matched, settled transitions (above)
         const rows = gullFrames()[p.row], [a, b, mix] = this.#gullWings(p, dt);
         g.pa.texture = rows[a]; g.pb.texture = rows[b]; g.pb.alpha = mix;
@@ -1646,13 +1706,15 @@ class Birds extends Effect {
     const hex = n => `#${n.toString(16).padStart(6, "0")}`;
     return { colour: this.colour, shape: this.shape, size: this.size, sizes: this.sizes, freq: this.freq, flying: this.birds.length, spawned: this.spawned, span: this.birds[0]?.p.span ?? null,
       single: this.single, distsSeen: [...(this.seen ??= new Set())].sort(), depthSpawned: this.depthSpawned ?? 0, rowsSeen: [...this.rowsSeen].sort(),
-      loaded: this.phoenix ? !!phoenixFrames() : this.seagull ? !!gullFrames() : !!birdFrames(this.shape), seagulls: this.birds.filter(g => g.isGull).length,
+      loaded: this.phoenix ? !!phoenixFrames() : this.seagull ? !!gullFrames() : this.crow ? !!crowFrames() : !!birdFrames(this.shape), seagulls: this.birds.filter(g => g.isGull).length,
+      crows: this.birds.filter(g => g.isCrow).length, crowBeats: little.filter(g => g.isCrow).slice(0, 2).map(g => Math.round(g.p.beatRate * 100) / 100),
       sheet: little[0]?.pa.texture.baseTexture.resource?.url?.split("/").pop() ?? null,
       frames: little.slice(0, 3).map(g => `${g.pa.texture.frame.x},${g.pa.texture.frame.y}`),
       gliding: little.filter(g => !g.flapping).length, flappingNow: little.filter(g => g.flapping).length,
       tints: little.filter(g => g.ra).slice(0, 1).map(g => [hex(g.pa.tint), hex(g.ra.tint)])[0] ?? null,
-      cellPx: little[0] ? Math.round(Math.abs(little[0].scale.y) * (little[0].isGull ? GULL_SHEET.cell : BIRD_SHEET.cell)) : null,
+      cellPx: little[0] ? Math.round(Math.abs(little[0].scale.y) * (little[0].isGull ? GULL_SHEET.cell : little[0].isCrow ? CROW_SHEET.cell : BIRD_SHEET.cell)) : null,
       glideFor: little.filter(g => g.isGull).slice(0, 2).map(g => Math.round(g.p.glideFor * 10) / 10), flapRate: little.filter(g => g.isGull).slice(0, 2).map(g => Math.round(g.p.flap * 100) / 100),
+      crowModes: [...new Set(little.filter(g => g.isCrow).map(g => g.p.mode))].sort(), crowSprites: little.filter(g => g.isCrow).slice(0, 1).map(g => g.children.length)[0] ?? null,
       gullModes: [...(this.gullModes ?? [])].sort(), gullMode: little.find(g => g.isGull)?.p.mode ?? null,
       phoenixes: this.birds.filter(g => g.isPhoenix).length, embers: this.embers?.children.length ?? 0,
       phoenixFrames: this.birds.filter(g => g.isPhoenix).slice(0, 2).map(g => `${g.a.texture.frame.x},${g.a.texture.frame.y}`),

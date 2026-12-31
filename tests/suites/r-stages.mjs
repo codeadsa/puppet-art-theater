@@ -4,6 +4,13 @@
 import { test, suite, reloadPage } from "../lib/harness.mjs";
 suite("r-stages");
 
+/** Read again every `step` ms until `ok(value)` (up to `ms`); returns the last value read (the test browser is slow). */
+async function until(t, read, ok, ms = 20000, step = 400) {
+  const end = Date.now() + ms; let v = await read();
+  while ( !ok(v) && (Date.now() < end) ) { await t.sleep(step); v = await read(); }
+  return v;
+}
+
 const ST = `const ST = await import("/modules/puppet-art-theater/scripts/stages.js");`;
 const g = (t, code) => t.g(`${ST} ${code}`);
 const settle = t => g(t, `await ST.settled(); return true`);
@@ -782,11 +789,13 @@ test(["STG-07", "PAT-71", "PAT-70"], "title bar: a slightly shaky click (3 px of
   t.check("(a change: Save is on)", await dirty());
   let still = await shaky("[data-action=stageSave]");
   t.check("Save: clicked (no changes left) and Backstage didn't move", !(await dirty()) && still);
-  // Revert (needs changes)
-  await t.addPuppets(1); await t.sleep(800);
-  const n = Object.keys((await t.state()).puppets).length;
+  // Revert (needs changes): a second puppet, with its own name (the same picture and name again is a duplicate, PAT-34)
+  await t.addPuppets(1, { prefix: "Second" }); await t.sleep(800);
+  const n = await until(t, async () => Object.keys((await t.state()).puppets).length, v => v >= 2, 6000, 200);   // the new puppet has arrived (the test browser is slow)
   still = await shaky("[data-action=stageRevert]");
-  t.check("Revert: clicked (back to the saved stage) and Backstage didn't move", !(await dirty()) && Object.keys((await t.state()).puppets).length === n - 1 && still, String(Object.keys((await t.state()).puppets).length));
+  await until(t, dirty, d => !d, 6000, 300);                          // the test browser applies it slowly
+  const rv = { clean: !(await dirty()), puppets: Object.keys((await t.state()).puppets).length, before: n, still };
+  t.check("Revert: clicked (back to the saved stage) and Backstage didn't move", rv.clean && (rv.puppets === n - 1) && still, JSON.stringify(rv));
   // the stage name (Rename) and Copy open their dialogs
   let d0 = await dialogs();
   still = await shaky(".pat-stagebar-name");

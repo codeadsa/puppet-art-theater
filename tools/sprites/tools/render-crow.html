@@ -1,0 +1,155 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:transparent">
+<script type="importmap">{ "imports": { "three": "/tools/node_modules/three/build/three.module.js", "three/addons/": "/tools/node_modules/three/examples/jsm/" } }</script>
+<script type="module">
+// The crow ("Animated Crow" by emptypen2477, CC BY 4.0): its own colours (no tint), one layer. Unlike the seagull it
+// comes with real flight clips: Crow_Fly (a steady wingbeat) and Crow_Float (a glide, wings held in a shallow V).
+// It faces +Z with +Y up, like the general bird, so the same five yaws give the same five views.
+import * as THREE from "three";
+import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.7));
+const sun = new THREE.DirectionalLight(0xffffff, 2.0); sun.position.set(-2, 4, 5); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(3, 1, -3); scene.add(fill);
+const under = new THREE.DirectionalLight(0xffffff, 0.9); under.position.set(0.5, -3, 2); scene.add(under);   // seen from a little below: light the underside too
+const model = await new FBXLoader().loadAsync("/crow-model/source/Crow.fbx");
+window.model = model; window.THREE = THREE;
+
+// Its texture is referenced as a .dds (three.js can't read it): the PNG that comes with the model instead. The FBX also
+// links that .dds as its other maps (transparency, specular…), which three.js fills with empty placeholders: an empty
+// transparency map cuts every pixel away, so only the PNG is kept. Alpha-cut, both sides (the feathers are single planes).
+const tex = await new THREE.TextureLoader().loadAsync("/crow-model/textures/T_Crow_D.png");
+tex.colorSpace = THREE.SRGBColorSpace;
+model.traverse(o => {
+  if ( !o.isMesh ) return;
+  o.frustumCulled = false;
+  for ( const m of [].concat(o.material) ) {
+    for ( const k of ["alphaMap", "specularMap", "normalMap", "bumpMap", "emissiveMap", "aoMap", "lightMap", "displacementMap"] ) if ( k in m ) m[k] = null;
+    m.map = tex; m.transparent = false; m.alphaTest = 0.35; m.depthWrite = true; m.side = THREE.DoubleSide;
+    m.shininess = 6; m.specular?.set?.(0x222222); m.needsUpdate = true;
+  }
+});
+const pivot = new THREE.Group(); pivot.add(model); scene.add(pivot);
+const mixer = new THREE.AnimationMixer(model);
+const clipOf = name => model.animations.find(a => a.name.endsWith("|" + name));
+window.clips = model.animations.map(a => ({ name: a.name.split("|").pop(), duration: +a.duration.toFixed(3) }));
+const bones = {}; model.traverse(o => { if ( o.isBone ) bones[o.name] = o; });
+const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 10000);
+let action = null;
+// The clips move the body through space (Bip001 drifts forward through a wingbeat, and the glide sits elsewhere): pinned
+// to one spot, so the crow stays put in its cell and the wingbeat loops cleanly. Its rotation (the body's tilt) is kept.
+const PIN = new THREE.Vector3(0, -15, 0);
+function pose(clip, t, yaw = 0, pitch = 0) {
+  if ( action?.getClip() !== clip ) { mixer.stopAllAction(); action = mixer.clipAction(clip); action.play(); }
+  mixer.setTime(t);
+  bones["Bip001"].position.copy(PIN);
+  // The tilt is the crow's own (nose down for a positive pitch), inside the turn: tilting the turned pivot instead
+  // would roll it in the side view rather than lower its nose.
+  model.rotation.set(pitch, 0, 0);
+  pivot.rotation.set(0, yaw, 0); pivot.updateMatrixWorld(true);
+}
+
+/**
+ * A comparison strip (side view): one row per tilt, through a few wingbeat frames and the glide, over a sky.
+ * pitchesDeg: the tilts to compare (nose down positive).
+ */
+window.pitchStrip = ({ pitchesDeg = [0, 10, 18, 26], beat0, beat1, glide0, glide1, out = 160, yawDeg = 90 } = {}) => {
+  const fly = clipOf("Crow_Fly"), gl = clipOf("Crow_Float"), yaw = THREE.MathUtils.degToRad(yawDeg);
+  const shots = [0, 0.17, 0.33, 0.5, 0.67, 0.83].map(x => [fly, beat0 + (x * (beat1 - beat0))]).concat([[gl, glide0], [gl, (glide0 + glide1) / 2]]);
+  // One framing for every tilt, so they compare at the same size.
+  const box = new THREE.Box3(), bb = new THREE.Box3();
+  for ( const p of pitchesDeg ) for ( const [c, t] of shots ) { pose(c, t, yaw, THREE.MathUtils.degToRad(p)); bb.setFromObject(pivot, true); box.union(bb); }
+  const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+  const dist = (Math.max(size.x, size.y, size.z) * 0.56) / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)), elev = THREE.MathUtils.degToRad(-8);
+  camera.position.set(centre.x, centre.y + Math.sin(elev) * dist, centre.z + Math.cos(elev) * dist);
+  camera.near = dist / 100; camera.far = dist * 4; camera.lookAt(centre); camera.updateProjectionMatrix();
+  renderer.setSize(out * 2, out * 2, false);
+  const pv = document.createElement("canvas"); pv.width = out * (shots.length + 1); pv.height = out * pitchesDeg.length;
+  const pc = pv.getContext("2d");
+  const grad = pc.createLinearGradient(0, 0, 0, pv.height); grad.addColorStop(0, "#9cc8ee"); grad.addColorStop(1, "#dfeefa"); pc.fillStyle = grad; pc.fillRect(0, 0, pv.width, pv.height);
+  pc.fillStyle = "#123"; pc.font = "bold 22px sans-serif";
+  pitchesDeg.forEach((p, r) => {
+    pc.fillText(`${p}°`, 14, (r * out) + (out / 2) + 8);
+    shots.forEach(([c, t], i) => { pose(c, t, yaw, THREE.MathUtils.degToRad(p)); renderer.render(scene, camera); pc.drawImage(renderer.domElement, (i + 1) * out, r * out, out, out); });
+  });
+  return pv.toDataURL("image/png");
+};
+
+/** The left wingtip's height in the body's frame through a clip (for track.mjs: its wingbeats and glides). */
+window.wingTrack = (name, n = 360) => {
+  const clip = clipOf(name), tip = bones["Bip001--L-Wing03_Scale_end_end_end"] ?? bones["Bip001--L-Wing03"], body = bones["Bip001"];
+  const inv = new THREE.Matrix4(), p = new THREE.Vector3(), ys = [];
+  for ( let i = 0; i < n; i++ ) { pose(clip, (i / n) * clip.duration); inv.copy(body.matrixWorld).invert(); p.setFromMatrixPosition(tip.matrixWorld).applyMatrix4(inv); ys.push(+p.y.toFixed(3)); }
+  return { duration: clip.duration, ys };
+};
+
+/**
+ * The sheet: for each angle, `flap` frames of the wingbeat (beat0 → beat1 of Crow_Fly, looping), `glide` frames of the
+ * glide (glide0 → glide1 of Crow_Float, wings held out; played back and forth in the game), then `settle` frames from
+ * Crow_Float's own opening (settle0 → settle1: its downstroke settling into the held wings), which the game plays from the
+ * wingbeat frame that matches settle0's pose into the glide, and backwards out of it. Sharp: one snapshot per frame by
+ * default (several snapshots averaged show as see-through copies of the wings).
+ * Packed: cell = (angle × (flap + glide + settle)) + frame, `cols` to a row.
+ */
+window.renderSheet = async ({ flyClip = "Crow_Fly", glideClip = "Crow_Float", yawsDeg = [45, 67.5, 90, 112.5, 135], flap = 48, glide = 8, settle = 8,
+  beat0, beat1, glide0, glide1, settle0 = 0.10, settle1 = 0.55, pitchDeg = 18, cell = 400, out = 200, cols = 16, elevDeg = -8, margin = 1.0, blur = 1, shutter = 0.25, preview = true }) => {
+  const fly = clipOf(flyClip), gl = clipOf(glideClip);
+  const nF = flap + glide + settle, pitch = THREE.MathUtils.degToRad(pitchDeg);
+  const at = ft => (ft < flap) ? [fly, beat0 + ((((ft / flap) % 1) + 1) % 1) * (beat1 - beat0)]                          // the beat loops
+    : (ft < flap + glide) ? [gl, glide0 + (Math.min(glide - 1, Math.max(0, ft - flap)) / Math.max(1, glide - 1)) * (glide1 - glide0)]   // the glide
+    : [gl, settle0 + ((Math.min(settle - 1, Math.max(0, ft - flap - glide)) / settle) * (settle1 - settle0))];   // settling: settle0 … just before settle1 (= glide0)
+  const yaws = yawsDeg.map(d => THREE.MathUtils.degToRad(d));
+  // Bounds over every frame and angle, so every cell shares one scale and centre.
+  const box = new THREE.Box3(), bb = new THREE.Box3();
+  for ( const yaw of yaws ) for ( let f = 0; f < nF; f++ ) { const [c, t] = at(f); pose(c, t, yaw, pitch); bb.setFromObject(pivot, true); box.union(bb); }
+  const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(size.x, size.y, size.z) * 0.56 * margin;
+  const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2));
+  const elev = THREE.MathUtils.degToRad(elevDeg);
+  camera.position.set(centre.x, centre.y + Math.sin(elev) * dist, centre.z + Math.cos(elev) * dist);
+  camera.near = dist / 100; camera.far = dist * 4; camera.lookAt(centre); camera.updateProjectionMatrix();
+  renderer.setSize(cell, cell, false);
+  const cells = yaws.length * nF;
+  const atlas = document.createElement("canvas"); atlas.width = out * cols; atlas.height = out * Math.ceil(cells / cols);
+  const ctx = atlas.getContext("2d");
+  const tmp = document.createElement("canvas"); tmp.width = tmp.height = out;
+  const tctx = tmp.getContext("2d", { willReadFrequently: true }); tctx.imageSmoothingQuality = "high";
+  const grab = () => { tctx.clearRect(0, 0, out, out); tctx.drawImage(renderer.domElement, 0, 0, out, out); return tctx.getImageData(0, 0, out, out).data; };
+  const span = ft => (ft < flap) ? [beat0, beat1, (beat1 - beat0) / flap] : (ft < flap + glide) ? [glide0, glide1, (glide1 - glide0) / Math.max(1, glide - 1)] : [settle0, settle1, (settle1 - settle0) / settle];
+  yaws.forEach((yaw, r) => { for ( let f = 0; f < nF; f++ ) {
+    const acc = new Float32Array(out * out * 4), n = Math.max(1, blur);
+    for ( let j = 0; j < n; j++ ) {
+      const off = n > 1 ? ((j / (n - 1)) - 0.5) * shutter : 0;
+      let [c, t] = at(f < flap ? f + off : f);
+      if ( f >= flap ) { const [a, b, d] = span(f); t = Math.min(Math.max(a, b), Math.max(Math.min(a, b), t + (off * d))); }
+      pose(c, t, yaw, pitch);
+      renderer.render(scene, camera); const g = grab();
+      for ( let i = 0; i < g.length; i += 4 ) { const a = g[i + 3] / 255; acc[i] += g[i] * a; acc[i + 1] += g[i + 1] * a; acc[i + 2] += g[i + 2] * a; acc[i + 3] += a; }
+    }
+    const img = tctx.createImageData(out, out), o = img.data;   // the averaged snapshots (premultiplied) into the cell
+    for ( let i = 0; i < o.length; i += 4 ) { const a = acc[i + 3] / n; if ( a > 0.001 ) { const k = 1 / (a * n); o[i] = acc[i] * k; o[i + 1] = acc[i + 1] * k; o[i + 2] = acc[i + 2] * k; } o[i + 3] = a * 255; }
+    tctx.putImageData(img, 0, 0);
+    const idx = (r * nF) + f;
+    ctx.drawImage(tmp, (idx % cols) * out, Math.floor(idx / cols) * out);
+  } });
+  // A check picture over a sky: the side view through the wingbeat and the glide, then every angle at one frame.
+  let previewUrl = null;
+  if ( preview ) {
+    const side = Math.max(0, yawsDeg.indexOf(90));
+    const picks = [0, 6, 12, 18, 24, 30, 36, 42, flap + glide, flap + glide + 3, flap + glide + 6, flap, flap + glide - 1];
+    const pv = document.createElement("canvas"); pv.width = out * picks.length; pv.height = out * 2;
+    const pc = pv.getContext("2d");
+    const grad = pc.createLinearGradient(0, 0, 0, pv.height); grad.addColorStop(0, "#9cc8ee"); grad.addColorStop(1, "#dfeefa"); pc.fillStyle = grad; pc.fillRect(0, 0, pv.width, pv.height);
+    const draw = (idx, x, y) => pc.drawImage(atlas, (idx % cols) * out, Math.floor(idx / cols) * out, out, out, x, y, out, out);
+    picks.forEach((f, col) => draw((side * nF) + f, col * out, 0));
+    yaws.forEach((_, a) => { draw((a * nF) + 0, a * out, out); draw((a * nF) + flap, (a + yaws.length) * out, out); });   // row 2: each angle flapping, then gliding
+    previewUrl = pv.toDataURL("image/png");
+  }
+  return { url: atlas.toDataURL("image/png"), webp: atlas.toDataURL("image/webp", 0.86), preview: previewUrl,
+    box: { size: size.toArray().map(v => +v.toFixed(2)), centre: centre.toArray().map(v => +v.toFixed(2)) }, sheet: { w: atlas.width, h: atlas.height, cells } };
+};
+window.dbg = { renderer, scene, camera, pivot, pose, clipOf, bones };   // for poking at it from analyse.mjs
+window.ready = true;
+</script></body></html>

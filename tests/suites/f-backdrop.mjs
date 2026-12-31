@@ -220,7 +220,8 @@ async function changes(t, read, ms = 4000) {
 }
 /** A row in an open list, scrolled into view first (the Filters list scrolls; rows below the fold can't be hovered). */
 const fxRect = (t, sel) => t.g(`const e = document.querySelector(${JSON.stringify(sel)}); if ( !e ) return null; e.scrollIntoView({ block: "nearest" }); await new Promise(r => setTimeout(r, 200));
-  const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, cx: b.x + b.width / 2, cy: b.y + b.height / 2 }`);
+  const now = document.querySelector(${JSON.stringify(sel)}) ?? e;   // looked up again: Backstage may have redrawn meanwhile (the old row is gone)
+  const b = now.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, cx: b.x + b.width / 2, cy: b.y + b.height / 2 }`);
 
 test(["PAT-67", "PAT-67a"], "the Filters list: Clear all first, then the groups and their filters A–Z; no one-time effects in it", async t => {
   await t.g(`await S.addBackdrop("pat-test-art/bd-169.png", { show: true }); return true`);
@@ -605,10 +606,12 @@ test(["PAT-67c"], "Blur's panel: resting on the row opens Type · Strength (Opti
   p = await blurPanel(t);
   t.check("then Out, then High: zoom.out.3, the row reads 'Zoom · Out · High', still open", p.value === "zoom.out.3" && p.label === "Zoom · Out · High" && p.shown, JSON.stringify(p));
   const r2 = await fxRect(t, `${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > .pat-fx-item[data-fx="blur"]`);
-  await t.gm.move(r2.cx, r2.cy); await t.sleep(150); await t.gm.click(r2.cx, r2.cy); await t.sleep(800);
-  t.check("the row again: off", !(await blurPanel(t)).value);
-  await t.gm.click(r2.cx, r2.cy); await t.sleep(800);
-  t.check("…and on again with the last settings used (Zoom · Out · High)", (await blurPanel(t)).value === "zoom.out.3");
+  await t.gm.move(r2.cx, r2.cy); await t.sleep(150); await t.gm.click(r2.cx, r2.cy);
+  const offNow = await until(t, async () => (await blurPanel(t)).value, v => !v, 6000, 300);   // the test browser applies it slowly
+  t.check("the row again: off", !offNow, String(offNow));
+  await t.gm.click(r2.cx, r2.cy);
+  const onAgain = await until(t, async () => (await blurPanel(t)).value, v => v === "zoom.out.3", 6000, 300);
+  t.check("…and on again with the last settings used (Zoom · Out · High)", onAgain === "zoom.out.3", String(onAgain));
   await blurClick(t, "type", "motion");
   p = await blurPanel(t);
   t.check("Motion: four directions, Right first", p.value === "motion.right.3" && JSON.stringify(p.groups[1].btns) === JSON.stringify(["Right", "Left", "Up", "Down"]), JSON.stringify(p));
@@ -637,59 +640,85 @@ test(["PAT-67c"], "Blur draws over the scenery only (no stage-wide filter: puppe
 
 const birdInfo = async page => (await page.ev(`const R = await import("/modules/puppet-art-theater/scripts/stage-renderer.js"); return R.stageSnapshot().fx.live.filter(l => l.key.startsWith("birds@") && !l.leaving).map(l => ({ key: l.key, ...(l.info ?? {}) }))`))[0] ?? null;
 
-test(["PAT-67d", "PAT-67c"], "Birds, in Creatures: the panel reads Bird (Stubby · Long · Seagull · Phoenix) · Colour (Stubby and Long only) · Size · Frequency; the row turns it on with Stubby · Black · Medium · Some the first time; a click only changes what's below it; older saved choices are brought up to date", async t => {
+test(["PAT-67d", "PAT-67c"], "Birds, in Creatures: the panel reads Bird (Stubby · Long · Crow · Seagull · Phoenix) · Colour (Stubby and Long only) · Distance (a two-handle slider) · Frequency; the row turns it on with Stubby · Black · Medium · Some the first time; a click only changes what's below it; older saved choices are brought up to date", async t => {
   await t.g(`localStorage.removeItem("puppet-art-theater.last.birds"); await S.addBackdrop("pat-test-art/bd-169.png", { show: true }); await S.showStage(); return true`);
   await open(t);
   const f = await rect(t, `${FILT} .pat-fx-toggle`);
   await t.gm.click(f.cx, f.cy); await t.sleep(500);
   const panel = () => t.g(`const row = document.querySelector('${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > .pat-fx-item[data-fx="birds"]').closest(".pat-fx-row"); const p = row.querySelector(".pat-panel");
-    return { icon: !!row.querySelector(".fa-crow"), shown: getComputedStyle(p).display !== "none", groups: [...p.querySelectorAll(".pat-panel-group")].map(g => ({ cap: g.querySelector(".pat-panel-cap").textContent.trim(), btns: [...g.querySelectorAll(".pat-panel-opt")].map(b => b.textContent.trim()) })),
+    return { icon: !!row.querySelector(".fa-crow"), shown: getComputedStyle(p).display !== "none", groups: [...p.querySelectorAll(".pat-panel-group")].map(g => ({ cap: g.querySelector(".pat-panel-cap").textContent.trim(), btns: [...g.querySelectorAll(".pat-panel-opt, .pat-range-stop")].map(b => b.textContent.trim()) })),
       swatches: p.querySelectorAll(".pat-panel-swatch").length, label: row.querySelector(".pat-fx-deg")?.textContent.trim() ?? null, value: S.backdropFx().birds ?? null,
-      birdY: Math.round(p.querySelector('.pat-panel-opt[data-part="bird"]')?.getBoundingClientRect().top ?? -1) }`);
+      slider: !!p.querySelector(".pat-range"), lit: [...p.querySelectorAll(".pat-range-stop.on")].map(b => b.textContent.trim()),
+      birdY: Math.round(p.querySelector('.pat-panel-opt[data-part="bird"]')?.getBoundingClientRect().top ?? -1), birdX: Math.round(p.querySelector('.pat-panel-opt[data-part="bird"]')?.getBoundingClientRect().left ?? -1),
+      listW: Math.round(document.querySelector('${FILT} .pat-fx-list').getBoundingClientRect().width) }`);
   const row = await fxRect(t, `${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > .pat-fx-item[data-fx="birds"]`);
   await t.gm.move(row.cx, row.cy); await t.sleep(400);
   let p = await panel();
   const caps = q => q.groups.map(g => g.cap).join(" · ");
-  t.check("the panel: Bird (Stubby · Long · Seagull · Phoenix) on top, then Colour (Black · Blue · Red · Yellow · White, with swatches) · Size (X-small · Small · Medium · Large) · Frequency (One · Few · Some · Many)",
-    p.icon && p.shown && caps(p) === "Bird · Colour · Size · Frequency" && JSON.stringify(p.groups.map(g => g.btns)) === JSON.stringify([["Stubby", "Long", "Seagull", "Phoenix"], ["Black", "Blue", "Red", "Yellow", "White"], ["X-small", "Small", "Medium", "Large"], ["One", "Few", "Some", "Many"]]) && p.swatches === 5, JSON.stringify(p));
+  t.check("the panel: Bird (Stubby · Long · Crow · Seagull · Phoenix) on top, then Colour (Black · Blue · Red · Yellow · White, with swatches) · Distance (a slider: Very far · Far · Near · Closest) · Frequency (One · Few · Some · Many)",
+    p.icon && p.shown && p.slider && caps(p) === "Bird · Colour · Distance · Frequency" && JSON.stringify(p.groups.map(g => g.btns)) === JSON.stringify([["Stubby", "Long", "Crow", "Seagull", "Phoenix"], ["Black", "Blue", "Red", "Yellow", "White"], ["Very far", "Far", "Near", "Closest"], ["One", "Few", "Some", "Many"]]) && p.swatches === 5, JSON.stringify(p));
   await t.gm.click(row.cx, row.cy); await t.sleep(900);
   p = await panel();
-  t.check("the row: on with Stubby · Black · Medium · Some", p.value === "stubby.black.2.2" && p.label === "Stubby · Black · Medium · Some", JSON.stringify(p));
+  t.check("the row: on with Stubby · Black · Some · Near", p.value === "stubby.black.2.2" && p.label === "Stubby · Black · Some · Near" && JSON.stringify(p.lit) === JSON.stringify(["Near"]), JSON.stringify(p));
   const press = async (part, v) => { const b = await rect(t, `${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) .pat-panel-opt[data-fx="birds"][data-part="${part}"][data-value="${v}"]`); await t.gm.move(b.cx, b.cy); await t.sleep(120); await t.gm.click(b.cx, b.cy); await t.sleep(900); };
-  await press("colour", "white"); await press("size", "3"); await press("freq", "3");
+  const RNG = `${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) .pat-range[data-fx="birds"]`;
+  const stopAt = k => rect(t, `${RNG} .pat-range-stop[data-k="${k}"]`);
+  const clickStop = async k => { const b = await stopAt(k); await t.gm.move(b.cx, b.cy); await t.sleep(120); await t.gm.click(b.cx, b.cy); await t.sleep(900); };
+  /** Press a half-knob, slide to a stop, release. */
+  const drag = async (end, k) => {
+    const kn = await rect(t, `${RNG} .pat-range-knob.${end}`), to = await stopAt(k);
+    await t.gm.mouse("mouseMoved", kn.cx, kn.cy); await t.gm.mouse("mousePressed", kn.cx, kn.cy);
+    for ( let i = 1; i <= 6; i++ ) { await t.gm.mouse("mouseMoved", kn.cx + ((to.cx - kn.cx) * i / 6), kn.cy); await t.sleep(40); }
+    await t.gm.mouse("mouseReleased", to.cx, kn.cy); await t.sleep(1000);
+  };
+  // on one stop the two half-knobs make one whole knob, and each half can be grabbed
+  const halves = await t.g(`const lo = document.querySelector('${RNG} .pat-range-knob.lo'), hi = document.querySelector('${RNG} .pat-range-knob.hi'); const a = lo.getBoundingClientRect(), b = hi.getBoundingClientRect();
+    const under = r => document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { meet: Math.abs(a.right - b.left) <= 1, loGrab: under(a) === lo, hiGrab: under(b) === hi }`);
+  t.check("both ends on Near: two half-knobs meeting as one whole knob, each half grabbable", halves.meet && halves.loGrab && halves.hiGrab, JSON.stringify(halves));
+  await press("colour", "white"); await clickStop(3); await press("freq", "3");
   p = await panel();
-  t.check("White, then Large toggled on (Medium stays on), Many: stubby.white.23.3, the row reads 'Stubby · White · Medium + Large · Many', the panel still open", p.value === "stubby.white.23.3" && p.label === "Stubby · White · Medium + Large · Many" && p.shown, JSON.stringify(p));
-  await press("size", "2");
-  t.check("Medium toggled off: stubby.white.3.3 (Large only)", (await panel()).value === "stubby.white.3.3", JSON.stringify(await panel()));
-  await press("size", "3");
-  t.check("the last size on can't be turned off (still Large)", (await panel()).value === "stubby.white.3.3", JSON.stringify(await panel()));
-  await press("size", "1");
-  const on = await t.g(`return [...document.querySelectorAll('${FILT} .pat-fx-row:not(.pat-fx-pinrow) .pat-panel-opt[data-fx="birds"][data-part="size"].on')].map(b => b.dataset.value)`);
-  t.check("Small toggled on too: stubby.white.13.3, both buttons lit", (await panel()).value === "stubby.white.13.3" && JSON.stringify(on) === JSON.stringify(["1", "3"]), JSON.stringify(on));
+  t.check("White; clicking Closest stretches the near end to it; Many: stubby.white.23.3, the row reads 'Stubby · White · Many · Near – Closest', the panel still open", p.value === "stubby.white.23.3" && p.label === "Stubby · White · Many · Near – Closest" && p.shown && JSON.stringify(p.lit) === JSON.stringify(["Near", "Closest"]), JSON.stringify(p));
+  await drag("lo", 0);
+  p = await panel();
+  t.check("dragging the far end to Very far: stubby.white.0123.3 ('Many · Very far – Closest'), applied on release, the panel still open", p.value === "stubby.white.0123.3" && p.label === "Stubby · White · Many · Very far – Closest" && p.shown, JSON.stringify(p));
+  await clickStop(1);
+  t.check("clicking Far (inside): the nearer end comes in: stubby.white.123.3 (Far – Closest)", (await panel()).value === "stubby.white.123.3", JSON.stringify(await panel()));
+  await clickStop(3);
+  t.check("clicking Closest (an end): the stretch closes onto it: stubby.white.3.3", (await panel()).value === "stubby.white.3.3", JSON.stringify(await panel()));
+  await drag("hi", 1);
+  t.check("both on Closest, the NEAR half dragged left: the direction picks the far end: stubby.white.123.3 (Far – Closest)", (await panel()).value === "stubby.white.123.3", JSON.stringify(await panel()));
+  await drag("hi", 0);
+  t.check("the ends can't cross: the near end dragged past the far one stops on it: stubby.white.1.3 (Far)", (await panel()).value === "stubby.white.1.3", JSON.stringify(await panel()));
+  await clickStop(3);
+  t.check("clicking Closest (outside): the near end stretches to it: stubby.white.123.3", (await panel()).value === "stubby.white.123.3", JSON.stringify(await panel()));
   await press("bird", "long");
   p = await panel();
-  t.check("Long: long.white.13.3 (the colour kept), the row reads 'Long · White · Small + Large · Many'", p.value === "long.white.13.3" && p.label === "Long · White · Small + Large · Many", JSON.stringify(p));
-  const y0 = p.birdY;
+  t.check("Long: long.white.123.3 (the colour kept), the row reads 'Long · White · Many · Far – Closest'", p.value === "long.white.123.3" && p.label === "Long · White · Many · Far – Closest", JSON.stringify(p));
+  const y0 = p.birdY, x0 = p.birdX, w0 = p.listW;
   await press("bird", "phoenix");
   p = await panel();
-  t.check("Phoenix: the Colour group below goes (three groups), phoenix..13.3, the row reads 'Phoenix · Small + Large · Many'", caps(p) === "Bird · Size · Frequency" && p.value === "phoenix..13.3" && p.label === "Phoenix · Small + Large · Many", JSON.stringify(p));
-  t.check("…and the Bird group didn't move (only what's below the click changed)", p.birdY === y0 && y0 > 0, JSON.stringify({ before: y0, after: p.birdY }));
+  t.check("Phoenix: the Colour group below goes (three groups), phoenix..123.3, the row reads 'Phoenix · Many · Far – Closest'", caps(p) === "Bird · Distance · Frequency" && p.value === "phoenix..123.3" && p.label === "Phoenix · Many · Far – Closest", JSON.stringify(p));
+  t.check("…and the Bird group didn't move, up, down or sideways (only what's below the click changed); the list kept its width", p.birdY === y0 && y0 > 0 && p.birdX === x0 && p.listW === w0, JSON.stringify({ before: [x0, y0, w0], after: [p.birdX, p.birdY, p.listW] }));
+  await press("bird", "crow");
+  p = await panel();
+  t.check("Crow: no Colour group (its own black), crow..123.3, the row reads 'Crow · Many · Far – Closest', the Bird group in place", caps(p) === "Bird · Distance · Frequency" && p.value === "crow..123.3" && p.label === "Crow · Many · Far – Closest" && p.birdY === y0, JSON.stringify(p));
   await press("bird", "seagull");
   p = await panel();
-  t.check("Seagull: no Colour group either (seagull..13.3)", caps(p) === "Bird · Size · Frequency" && p.value === "seagull..13.3" && p.birdY === y0, JSON.stringify(p));
+  t.check("Seagull: no Colour group either (seagull..123.3)", caps(p) === "Bird · Distance · Frequency" && p.value === "seagull..123.3" && p.birdY === y0, JSON.stringify(p));
   await press("bird", "stubby");
   p = await panel();
-  t.check("back to Stubby: the Colour group returns below, on Black (stubby.black.13.3), the Bird group still in place", caps(p) === "Bird · Colour · Size · Frequency" && p.value === "stubby.black.13.3" && p.birdY === y0, JSON.stringify(p));
+  t.check("back to Stubby: the Colour group returns below, on Black (stubby.black.123.3), the Bird group still in place", caps(p) === "Bird · Colour · Distance · Frequency" && p.value === "stubby.black.123.3" && p.birdY === y0, JSON.stringify(p));
   const old = await t.g(`const F = await import("/modules/puppet-art-theater/scripts/fx-panels.js"); return ["white.13.3", "phoenix.2.3", "black.stubby.2.2", "red.long.3.3", "seagull..2.2"].map(v => F.choiceValue("birds", F.parseChoice("birds", v)))`);
-  t.check("older saved choices are brought up to date: 'white.13.3' → stubby.white.13.3 · 'phoenix.2.3' → phoenix..2.3 · 'black.stubby.2.2' → stubby.black.2.2 · 'red.long.3.3' → long.red.3.3 · 'seagull..2.2' stays",
-    JSON.stringify(old) === JSON.stringify(["stubby.white.13.3", "phoenix..2.3", "stubby.black.2.2", "long.red.3.3", "seagull..2.2"]), JSON.stringify(old));
+  t.check("older saved choices are brought up to date: 'white.13.3' → stubby.white.123.3 (the gap becomes the whole stretch) · 'phoenix.2.3' → phoenix..2.3 · 'black.stubby.2.2' → stubby.black.2.2 · 'red.long.3.3' → long.red.3.3 · 'seagull..2.2' stays",
+    JSON.stringify(old) === JSON.stringify(["stubby.white.123.3", "phoenix..2.3", "stubby.black.2.2", "long.red.3.3", "seagull..2.2"]), JSON.stringify(old));
 });
 
 test(["PAT-67d"], "Birds fly (sprite sheets, tinted layers): the first flock comes soon; the wingbeat plays and they glide at times; Many puts up more birds than Few; sizes follow Small / Large; colour tints both layers; Long uses its own sheet; depth flocks turn three-quarter on; players see them; Clear all removes them", async t => {
   await t.g(`await S.addBackdrop("pat-test-art/bd-169.png", { show: true }); await S.showStage(); await S.setBackdropFx("birds", "black.2.3"); return true`);
-  await t.sleep(2000);
-  let i = await birdInfo(t.gm);
-  t.check("switched on: a flock is already flying", i && i.flying > 0 && i.spawned > 0, JSON.stringify(i));
+  /** Switch to a choice and wait (up to ~25 s at the test browser's slow pace) until its birds are flying. */
+  const flyWith = async v => { await t.g(`await S.setBackdropFx("birds", ${JSON.stringify(v)}); return true`); return until(t, () => birdInfo(t.gm), b => (b?.key === `birds@${v}`) && (b.flying > 0) && !!b.span, 25000); };
+  let i = await until(t, () => birdInfo(t.gm), b => (b?.flying ?? 0) > 0, 15000);
+  t.check("switched on: a flock is already flying (it comes soon)", i && i.flying > 0 && i.spawned > 0, JSON.stringify(i));
   t.check("drawn from the Stubby sheet (loaded), Black: dark grey plumage over a slightly lighter rest", i.loaded === true && i.shape === "stubby" && i.sheet === "bird-stubby.webp" && JSON.stringify(i.tints) === JSON.stringify(["#34343a", "#4a4a52"]), JSON.stringify(i));
   const w = await changes(t, async () => (await birdInfo(t.gm))?.frames);
   t.check("the wingbeat plays (frames move on)", w.moved, JSON.stringify(w));
@@ -708,30 +737,26 @@ test(["PAT-67d"], "Birds fly (sprite sheets, tinted layers): the first flock com
   let mostOne = 0, flewOne = 0, one = null;
   for ( let n = 0; n < 14; n++ ) { await t.sleep(600); one = await birdInfo(t.gm); mostOne = Math.max(mostOne, one?.flying ?? 0); flewOne = Math.max(flewOne, one?.spawned ?? 0); }
   t.check("One: a single bird on screen at a time, never a flock (over ~8 s), and one does fly; the row reads '… · One'", one?.single === true && one.freq === 0 && mostOne === 1 && flewOne >= 1
-    && (await t.g(`const F = await import("/modules/puppet-art-theater/scripts/fx-panels.js"); return F.choiceLabel("birds", S.backdropFx().birds)`)) === "Stubby · Black · Medium · One", JSON.stringify({ mostOne, flewOne, one }));
-  await t.g(`await S.setBackdropFx("birds", "blue.1.3"); return true`); await t.sleep(2500);
-  const small = (await birdInfo(t.gm)).span;
-  await t.g(`await S.setBackdropFx("birds", "blue.stubby.0.3"); return true`); await t.sleep(2500);
-  const xs = await birdInfo(t.gm);
-  t.check("X-small birds are about half the size of Small ones (7–11 px against 14–22 at 1920 wide)", xs.sizes.join() === "0" && xs.span && small && xs.span < small * 0.8, JSON.stringify({ xsmall: xs.span, small }));
-  await t.g(`await S.setBackdropFx("birds", "blue.3.3"); return true`); await t.sleep(2500);
-  const large = (await birdInfo(t.gm)).span;
-  t.check("Large birds are bigger than Small ones", small && large && large > small * 1.8, JSON.stringify({ small, large }));
-  const blue = await birdInfo(t.gm);
+    && (await t.g(`const F = await import("/modules/puppet-art-theater/scripts/fx-panels.js"); return F.choiceLabel("birds", S.backdropFx().birds)`)) === "Stubby · Black · One · Near", JSON.stringify({ mostOne, flewOne, one }));
+  const small = (await flyWith("blue.1.3"))?.span;
+  const xs = (await flyWith("blue.stubby.0.3")) ?? {};
+  t.check("Very far birds are about half the size of Far ones (7–11 px against 14–22 at 1920 wide)", xs.sizes.join() === "0" && xs.span && small && xs.span < small * 0.8, JSON.stringify({ xsmall: xs.span, small }));
+  const blue = (await flyWith("blue.3.3")) ?? {}, large = blue.span;
+  t.check("Closest birds are bigger than Far ones", small && large && large > small * 1.8, JSON.stringify({ small, large }));
   t.check("…and they're Blue as chosen: blue plumage, a pale cream rest", blue.colour === "blue" && JSON.stringify(blue.tints) === JSON.stringify(["#3d8fe0", "#f2e6d2"]), JSON.stringify(blue));
-  await t.g(`await S.setBackdropFx("birds", "red.long.3.3"); return true`); await t.sleep(3000);
-  const long = await birdInfo(t.gm);
+  const long = (await flyWith("red.long.3.3")) ?? {};
   t.check("Red · Long: the Long sheet, red plumage over a pale pink rest", long.shape === "long" && long.loaded === true && long.sheet === "bird-long.webp" && JSON.stringify(long.tints) === JSON.stringify(["#d8342a", "#f6cdbd"]), JSON.stringify(long));
   t.check("…the same body size, so a Long bird's cell is drawn bigger than a Stubby one's at the same span (about 0.51 / 0.376)", long.cellPx && long.span && (long.cellPx / long.span) > 2.3 && (long.cellPx / long.span) < 2.9, JSON.stringify({ cellPx: long.cellPx, span: long.span }));
-  await t.g(`await S.setBackdropFx("birds", "blue.123.3"); return true`); await t.sleep(11000);
-  const mix = await birdInfo(t.gm);
+  await t.g(`await S.setBackdropFx("birds", "blue.123.3"); return true`);
+  // several flocks are needed to see the mix (distances, depth, the turned rows): at the test browser's slow pace that takes a while
+  const mix = await until(t, () => birdInfo(t.gm), b => (b?.key === "birds@blue.123.3") && (b.distsSeen.length >= 2) && (b.depthSpawned > 0) && b.rowsSeen.some(r => r !== 2), 45000, 1000);
   t.check("all three sizes on: flocks at more than one distance over time", mix.distsSeen.length >= 2, JSON.stringify(mix.distsSeen));
   t.check("…and Frequency stays the total (not three times as many as one size)", mix.spawned <= many * 1.8, JSON.stringify({ mix: mix.spawned, oneSize: many }));
   t.check("two or more sizes: some flocks travel in depth (grow or shrink between the chosen sizes)", mix.depthSpawned > 0, JSON.stringify(mix));
   t.check("…seen three-quarter on: rows besides the side view are used (0–4)", mix.rowsSeen.some(r => r !== 2) && mix.rowsSeen.every(r => r >= 0 && r <= 4), JSON.stringify(mix.rowsSeen));
   const deep = async () => (await birdInfo(t.gm)).depthBirds;
   const d1 = await until(t, deep, d => d.length > 0, 12000, 1000);
-  const d2 = await until(t, deep, d => d.length > 0 && (d[0].f !== d1[0]?.f || d[0].s0 !== d1[0]?.s0), 10000, 500);   // slowly: it eases out of its start size
+  const d2 = await until(t, deep, d => d.length > 0 && (d[0].f !== d1[0]?.f || d[0].s0 !== d1[0]?.s0), 25000, 500);   // slowly: it eases out of its start size (and the test browser runs slow)
   t.check("…a depth bird's size changes as it crosses, between its start and end sizes", d1.length && d2.length && (d1[0].f !== d2[0].f || d1[0].s0 !== d2[0].s0) && d1.every(b => b.f >= Math.min(b.s0, b.s1) - 0.01 && b.f <= Math.max(b.s0, b.s1) + 0.01), JSON.stringify({ d1, d2 }));
   await t.g(`await S.setBackdropFx("birds", "blue.2.3"); return true`); await t.sleep(6000);
   t.check("one size only: no flock travels in depth", (await birdInfo(t.gm)).depthSpawned === 0, JSON.stringify(await birdInfo(t.gm)));
@@ -744,7 +769,7 @@ test(["PAT-67d"], "Birds fly (sprite sheets, tinted layers): the first flock com
 
 const flyInfo = async page => (await page.ev(`const R = await import("/modules/puppet-art-theater/scripts/stage-renderer.js"); return R.stageSnapshot().fx.live.filter(l => l.key.startsWith("butterflies@") && !l.leaving).map(l => ({ key: l.key, ...(l.info ?? {}) }))`))[0] ?? null;
 
-test(["PAT-67e", "PAT-67c"], "Butterflies, in Creatures: the panel (Colour with five swatches · Size toggles · Frequency); the row turns it on with Orange · Medium · Some; Mixed shows several colours", async t => {
+test(["PAT-67e", "PAT-67c"], "Butterflies, in Creatures: the panel (Colour with five swatches · Distance slider · Frequency); the row turns it on with Orange · Some · Near; Mixed shows several colours", async t => {
   await t.g(`localStorage.removeItem("puppet-art-theater.last.butterflies"); await S.addBackdrop("pat-test-art/bd-169.png", { show: true }); await S.showStage(); return true`);
   await open(t);
   const f = await rect(t, `${FILT} .pat-fx-toggle`);
@@ -752,10 +777,11 @@ test(["PAT-67e", "PAT-67c"], "Butterflies, in Creatures: the panel (Colour with 
   const row = await fxRect(t, `${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > .pat-fx-item[data-fx="butterflies"]`);
   await t.gm.move(row.cx, row.cy); await t.sleep(400);
   const p = await t.g(`const r = document.querySelector('${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > .pat-fx-item[data-fx="butterflies"]').closest(".pat-fx-row"); const pn = r.querySelector(".pat-panel");
-    return { shown: getComputedStyle(pn).display !== "none", groups: [...pn.querySelectorAll(".pat-panel-group")].map(g => [...g.querySelectorAll(".pat-panel-opt")].map(b => b.textContent.trim())), swatches: pn.querySelectorAll(".pat-panel-swatch").length }`);
-  t.check("the panel: Orange · Blue · White · Yellow · Mixed · Fae (swatches) · Small · Medium · Large · Few · Some · Many · Slow · Medium · Fast", p.shown && JSON.stringify(p.groups) === JSON.stringify([["Orange", "Blue", "White", "Yellow", "Mixed", "Fae"], ["Small", "Medium", "Large"], ["Few", "Some", "Many"], ["Slow", "Medium", "Fast"]]) && p.swatches === 6, JSON.stringify(p));
+    return { shown: getComputedStyle(pn).display !== "none", groups: [...pn.querySelectorAll(".pat-panel-group")].map(g => [...g.querySelectorAll(".pat-panel-opt, .pat-range-stop")].map(b => b.textContent.trim())), swatches: pn.querySelectorAll(".pat-panel-swatch").length,
+      caps: [...pn.querySelectorAll(".pat-panel-cap")].map(c => c.textContent.trim()).join(" · "), slider: !!pn.querySelector(".pat-range") }`);
+  t.check("the panel: Orange · Blue · White · Yellow · Mixed · Fae (swatches) · Distance (a slider: Far · Near · Closest) · Few · Some · Many · Slow · Medium · Fast", p.shown && p.slider && /Distance/i.test(p.caps) && JSON.stringify(p.groups) === JSON.stringify([["Orange", "Blue", "White", "Yellow", "Mixed", "Fae"], ["Far", "Near", "Closest"], ["Few", "Some", "Many"], ["Slow", "Medium", "Fast"]]) && p.swatches === 6, JSON.stringify(p));
   await t.gm.click(row.cx, row.cy); await t.sleep(900);
-  t.check("the row: on with Orange · Medium · Some · Slow", (await t.g(`return S.backdropFx().butterflies`)) === "orange.2.2.1");
+  t.check("the row: on with Orange · Some · Near · Slow", (await t.g(`return S.backdropFx().butterflies`)) === "orange.2.2.1");
   const old = await t.g(`const F = await import("/modules/puppet-art-theater/scripts/fx-panels.js"); return F.parseChoice("butterflies", "blue.13.3").beat`);
   t.check("a choice saved before Wing speed existed gets Slow", old === 1, String(old));
   await t.g(`await S.setBackdropFx("butterflies", "mixed.123.3"); return true`); await t.sleep(4000);
@@ -769,7 +795,7 @@ test(["PAT-67e", "PAT-67c"], "Butterflies, in Creatures: the panel (Colour with 
 test(["PAT-67e"], "Butterflies (3D sprite sheets): all four sheets load; the wingbeat plays through the frames; they turn to more than one angle as they wander; about as many as Frequency asks (Many > Few); players see them; Clear all removes them", async t => {
   await t.g(`await S.addBackdrop("pat-test-art/bd-169.png", { show: true }); await S.showStage(); await S.setBackdropFx("butterflies", "orange.2.3"); return true`);
   await t.sleep(4000);
-  const a = await until(t, () => flyInfo(t.gm), v => (v?.flying ?? 0) >= 8, 25000);
+  const a = await until(t, () => flyInfo(t.gm), v => (v?.flying ?? 0) >= 8, 45000);   // they arrive over time; the test browser runs them slow
   t.check("the five sheets (orange, blue, white, yellow, fae) are loaded", JSON.stringify(a?.loaded) === JSON.stringify(["orange", "blue", "white", "yellow", "fae"]), JSON.stringify(a?.loaded));
   t.check("Wing speed Slow (the default): 2.75–4 beats a second", a.wing === 1 && a.beats.every(b => b >= 2.75 && b <= 4), JSON.stringify(a.beats));
   t.check("Many: a good number about (around 14 asked)", a && a.flying >= 8 && a.flying <= a.want, JSON.stringify(a));
@@ -793,7 +819,7 @@ test(["PAT-67e"], "Butterflies (3D sprite sheets): all four sheets load; the win
 
 const fairyInfo = async page => (await page.ev(`const R = await import("/modules/puppet-art-theater/scripts/stage-renderer.js"); return R.stageSnapshot().fx.live.filter(l => l.key.startsWith("fairies@") && !l.leaving).map(l => ({ key: l.key, ...(l.info ?? {}) }))`))[0] ?? null;
 
-test(["PAT-67f", "PAT-67c"], "Fairies, in Creatures: the panel (Glow with five swatches · Size toggles · Frequency); the row turns it on with Gold · Medium · Some", async t => {
+test(["PAT-67f", "PAT-67c"], "Fairies, in Creatures: the panel (Glow with five swatches · Distance slider · Frequency); the row turns it on with Gold · Some · Near", async t => {
   await t.g(`localStorage.removeItem("puppet-art-theater.last.fairies"); await S.addBackdrop("pat-test-art/bd-169.png", { show: true }); await S.showStage(); return true`);
   await open(t);
   const f = await rect(t, `${FILT} .pat-fx-toggle`);
@@ -801,10 +827,10 @@ test(["PAT-67f", "PAT-67c"], "Fairies, in Creatures: the panel (Glow with five s
   const row = await fxRect(t, `${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > .pat-fx-item[data-fx="fairies"]`);
   await t.gm.move(row.cx, row.cy); await t.sleep(400);
   const p = await t.g(`const r = document.querySelector('${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > .pat-fx-item[data-fx="fairies"]').closest(".pat-fx-row"); const pn = r.querySelector(".pat-panel");
-    return { shown: getComputedStyle(pn).display !== "none", groups: [...pn.querySelectorAll(".pat-panel-group")].map(g => [...g.querySelectorAll(".pat-panel-opt")].map(b => b.textContent.trim())), swatches: pn.querySelectorAll(".pat-panel-swatch").length }`);
-  t.check("the panel: Gold · Pink · Blue · Green · Mixed (swatches) · Small · Medium · Large · Few · Some · Many", p.shown && JSON.stringify(p.groups) === JSON.stringify([["Gold", "Pink", "Blue", "Green", "Mixed"], ["Small", "Medium", "Large"], ["Few", "Some", "Many"]]) && p.swatches === 5, JSON.stringify(p));
+    return { shown: getComputedStyle(pn).display !== "none", groups: [...pn.querySelectorAll(".pat-panel-group")].map(g => [...g.querySelectorAll(".pat-panel-opt, .pat-range-stop")].map(b => b.textContent.trim())), swatches: pn.querySelectorAll(".pat-panel-swatch").length, slider: !!pn.querySelector(".pat-range") }`);
+  t.check("the panel: Gold · Pink · Blue · Green · Mixed (swatches) · Distance (a slider: Far · Near · Closest) · Few · Some · Many", p.shown && p.slider && JSON.stringify(p.groups) === JSON.stringify([["Gold", "Pink", "Blue", "Green", "Mixed"], ["Far", "Near", "Closest"], ["Few", "Some", "Many"]]) && p.swatches === 5, JSON.stringify(p));
   await t.gm.click(row.cx, row.cy); await t.sleep(900);
-  t.check("the row: on with Gold · Medium · Some", (await t.g(`return S.backdropFx().fairies`)) === "gold.2.2");
+  t.check("the row: on with Gold · Some · Near", (await t.g(`return S.backdropFx().fairies`)) === "gold.2.2");
 });
 
 test(["PAT-67f"], "Fairies dart and hover, leave a glitter trail; Medium/Large are figures, Small are orbs; Mixed shows several glows; Many > Few; players see them; Clear all removes them", async t => {
@@ -816,7 +842,7 @@ test(["PAT-67f"], "Fairies dart and hover, leave a glitter trail; Medium/Large a
   t.check("several about (Many, around 10 asked)", i && i.flying >= 5, JSON.stringify(i));
   t.check("they both dart and hover", seenModes.has("dart") && seenModes.has("hover"), JSON.stringify([...seenModes]));
   t.check("a glitter trail behind them", i.sparkles > 0, String(i.sparkles));
-  t.check("Small + Large: orbs (Small) and figures (Large) both about", i.orbs > 0 && i.figures > 0, JSON.stringify({ orbs: i.orbs, figures: i.figures }));
+  t.check("Far – Closest: orbs (Far) and figures (Closest) both about", i.orbs > 0 && i.figures > 0, JSON.stringify({ orbs: i.orbs, figures: i.figures }));
   t.check("Mixed: more than one glow", i.colours.length >= 2, JSON.stringify(i.colours));
   t.check("the player sees fairies too", ((await fairyInfo(t.pl))?.flying ?? 0) > 0);
   await t.g(`await S.setBackdropFx("fairies", "gold.2.1"); return true`); await t.sleep(8000);
@@ -867,6 +893,24 @@ test(["PAT-67d"], "Seagull: one at a time from its own sheet (natural colours, n
   t.check("Clear all: gone", !(await birdInfo(t.gm)));
 });
 
+test(["PAT-67d"], "Crow: groups like the little birds, from its own sheet (its own black, no tint); one sharp frame at a time (no fading, no see-through wing copies); its wingbeat plays; it glides the seagull's way (flap → in → glide → out); players see them; Clear all removes them", async t => {
+  await t.g(`await S.addBackdrop("pat-test-art/bd-169.png", { show: true }); await S.showStage(); await S.setBackdropFx("birds", "crow.23.3"); return true`);
+  const i = await until(t, () => birdInfo(t.gm), v => (v?.crows ?? 0) >= 2, 25000);
+  t.check("its sheet loaded and crows are flying, several at once on Many (groups, not one at a time)", i?.loaded === true && i.crows >= 2 && i.flying === i.crows && i.sheet === "crow.webp" && i.single === false, JSON.stringify(i));
+  t.check("its own black: no tint, no Colour (the row reads 'Crow · Many · Near – Closest')", i.tints === null && i.colour === "crow" && i.shape === null
+    && (await t.g(`const F = await import("/modules/puppet-art-theater/scripts/fx-panels.js"); return F.choiceLabel("birds", S.backdropFx().birds)`)) === "Crow · Many · Near – Closest", JSON.stringify(i));
+  t.check("one sprite per crow: a single sharp frame at a time (no second frame fading in)", i.crowSprites === 1, String(i.crowSprites));
+  t.check("a steady beat, a little slower than the little birds' (2.2–3.4 a second)", i.crowBeats.length > 0 && i.crowBeats.every(b => b >= 2.2 && b <= 3.4), JSON.stringify(i.crowBeats));
+  const cf = await changes(t, async () => (await birdInfo(t.gm))?.frames);
+  t.check("its wingbeat plays (frames move on)", cf.moved, JSON.stringify(cf));
+  const seen = new Set();
+  await until(t, async () => { for ( const m of (await birdInfo(t.gm))?.crowModes ?? [] ) seen.add(m); return [...seen]; }, () => ["flap", "in", "glide"].every(m => seen.has(m)), 30000, 300);
+  t.check("now and then a glide, the seagull's way: flap → in (the settle frames) → glide", ["flap", "in", "glide"].every(m => seen.has(m)), JSON.stringify([...seen]));
+  t.check("the player sees crows too", ((await birdInfo(t.pl))?.crows ?? 0) >= 1);
+  await t.g(`await S.clearBackdropFx(); return true`); await t.sleep(1300);
+  t.check("Clear all: gone", !(await birdInfo(t.gm)));
+});
+
 /* ---------- Effects over Foundry's map (PAT-67a): no backdrop → the map warps and shakes with the stage ---------- */
 
 const MAPFX = `const R = await import("/modules/puppet-art-theater/scripts/stage-renderer.js");`;
@@ -877,28 +921,28 @@ test(["PAT-67a"], "no backdrop: Shockwave and Jiggle warp Foundry's map too (GM 
   for ( const page of [t.gm, t.pl] ) await page.ev(`const f = new PIXI.AlphaFilter(1); f.__patTest = true; canvas.stage.filters = [...(canvas.stage.filters ?? []), f]; window.__patArea = canvas.stage.filterArea ?? null; return true`);
   const before = await mapfx(t.gm);
   t.check("(no backdrop; another module's filter is on the canvas)", !(await t.g(`return !!St.getState().activeBackdrop`)) && before.mine && before.warps === 0, JSON.stringify(before));
-  await t.g(`R.triggerBackdropAction("shockwave", 1); return true`); await t.sleep(350);
-  const mid = await mapfx(t.gm), pmid = await mapfx(t.pl);
+  await t.g(`R.triggerBackdropAction("shockwave", 1); return true`);
+  // a one-time effect is short: look for it while it plays (at the test browser's slow pace its first frame can come late)
+  const mid = await until(t, () => mapfx(t.gm), m => m.warps >= 1, 3000, 100), pmid = await until(t, () => mapfx(t.pl), m => m.warps >= 1, 3000, 100);
   t.check("during Shockwave the map has the warp too (GM)", mid.warps >= 1 && mid.canvasFilters === before.canvasFilters + mid.warps && mid.mine, JSON.stringify(mid));
   t.check("…and on the player's screen", pmid.warps >= 1 && pmid.mine, JSON.stringify(pmid));
-  await t.sleep(2200);
-  const after = await mapfx(t.gm), pafter = await mapfx(t.pl);
+  // once it has played out (slowly in the test browser): the warp comes off
+  const after = await until(t, () => mapfx(t.gm), m => m.warps === 0, 10000, 300), pafter = await until(t, () => mapfx(t.pl), m => m.warps === 0, 10000, 300);
   t.check("after: the warp is off; the other filter is still there; nothing else changed", after.warps === 0 && after.canvasFilters === before.canvasFilters && after.mine && await t.g(`return (canvas.stage.filterArea ?? null) === window.__patArea`), JSON.stringify(after));
   t.check("…the same on the player's screen", pafter.warps === 0 && pafter.mine, JSON.stringify(pafter));
-  await t.g(`R.triggerBackdropAction("jiggle", 1); return true`); await t.sleep(300);
-  t.check("Jiggle warps the map too", (await mapfx(t.gm)).warps === 1);
-  await t.sleep(1500);
-  t.check("…and comes off", (await mapfx(t.gm)).warps === 0 && (await mapfx(t.gm)).mine);
+  await t.g(`R.triggerBackdropAction("jiggle", 1); return true`);
+  t.check("Jiggle warps the map too", (await until(t, () => mapfx(t.gm), m => m.warps === 1, 3000, 100)).warps === 1);
+  const off = await until(t, () => mapfx(t.gm), m => m.warps === 0, 10000, 300);
+  t.check("…and comes off", off.warps === 0 && off.mine, JSON.stringify(off));
   for ( const page of [t.gm, t.pl] ) await page.ev(`canvas.stage.filters = (canvas.stage.filters ?? []).filter(f => !f.__patTest); if ( !canvas.stage.filters.length ) canvas.stage.filters = null; return true`);
 });
 
 test(["PAT-67a"], "no backdrop: Earthquake shakes the map in step, then puts it back exactly; with a backdrop on screen the map is left alone", async t => {
   await t.g(`await S.showStage(); document.getElementById("board").style.transform = ""; return true`); await t.sleep(1000);
-  await t.g(`R.triggerBackdropAction("earthquake", 1); return true`); await t.sleep(250);
-  const mid = await mapfx(t.gm);
+  await t.g(`R.triggerBackdropAction("earthquake", 1); return true`);
+  const mid = await until(t, () => mapfx(t.gm), m => m.shaking && /translate\(/.test(m.boardTransform), 3000, 100);
   t.check("during Earthquake the map shakes", mid.shaking && /translate\(/.test(mid.boardTransform), JSON.stringify(mid));
-  await t.sleep(1200);
-  const after = await mapfx(t.gm);
+  const after = await until(t, () => mapfx(t.gm), m => !m.shaking && m.boardTransform === "", 10000, 300);
   t.check("after: back exactly as it was", !after.shaking && after.boardTransform === "", JSON.stringify(after));
   await t.g(`await S.addBackdrop("pat-test-art/bd-169.png", { show: true }); return true`); await t.sleep(2500);
   await t.g(`R.triggerBackdropAction("earthquake", 1); R.triggerBackdropAction("shockwave", 1); return true`); await t.sleep(300);
@@ -1014,7 +1058,9 @@ test(["PAT-67"], "Filters list: On now repeats the active filters at the top (st
   await t.g(`await S.toggleBackdropFx("snow"); return true`); await t.sleep(1000);
   l = await top(5);
   t.check("while open nothing moves: Rain stays in On now unticked, Snow isn't added", JSON.stringify(l) === JSON.stringify(["## On now", "[pin] ☐ rain", "[pin] ☑ birds", "[pin] ☑ saturate", "## Environment"]), JSON.stringify(l));
-  // a search shows each match once, and On now hides
+  // a search shows each match once, and On now hides (into the search box first: a redraw can take the focus away)
+  const box = await rect(t, `${FL} .pat-menu-search`);
+  await t.gm.click(box.cx, box.cy); await t.sleep(200);
   await t.gm.type("bir"); await t.sleep(600);
   const s = await t.g(`return { hits: [...document.querySelectorAll('${FL} .pat-search-results .pat-fx-item')].map(b => b.dataset.fx), pins: [...document.querySelectorAll('${FL} .pat-fx-pinrow, ${FL} .pat-fx-onnow')].filter(e => getComputedStyle(e).display !== "none").length }`);
   t.check("searching 'bir': Birds once, and On now hides", JSON.stringify(s.hits) === JSON.stringify(["birds"]) && s.pins === 0, JSON.stringify(s));

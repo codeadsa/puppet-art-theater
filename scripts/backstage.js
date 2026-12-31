@@ -37,8 +37,9 @@ const fileName = path => { try { return decodeURIComponent(String(path).split("/
 
 // PAT-70: Backstage is never narrower than this (unless the screen itself is), so the bottom panel always fits on one
 // row. The widest case is Frozen with long stage names: Go live, Sneak Peek, Return to frozen, Back and Next (three of
-// them naming a stage), Hide, Remove and the settings need about 1,305 px of panel.
-export const BACKSTAGE_MIN_WIDTH = 1310;
+// them naming a stage), Hide, Remove and the settings need about 1,315 px of panel (with "Dark outline" in Cut-out edge);
+// 1330 leaves some room to spare.
+export const BACKSTAGE_MIN_WIDTH = 1330;
 
 export class Backstage extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
@@ -684,6 +685,16 @@ export class Backstage extends ApplicationV2 {
       if ( event.target.closest(".pat-fx-clear") ) { clearBackdropFx(); return; }
       const act = event.target.closest(".pat-fx-action-degree, .pat-fx-action");
       if ( act ) { triggerBackdropAction(act.dataset.actionFx, Number(act.dataset.degree) || 2); return; }   // PAT-67a: the list stays open, to play another
+      const stop = event.target.closest(".pat-range-stop");           // Distance: a click on a stop moves the nearer handle there
+      if ( stop ) {
+        const r = stop.closest(".pat-range"), k = Number(stop.dataset.k);
+        let lo = Number(r.dataset.lo), hi = Number(r.dataset.hi);
+        if ( k < lo ) lo = k; else if ( k > hi ) hi = k;              // outside: that end stretches to it
+        else if ( (k === lo) || (k === hi) ) lo = hi = k;              // on an end: the stretch closes onto that one stop
+        else if ( (k - lo) <= (hi - k) ) lo = k; else hi = k;          // inside: the nearer end comes in (a tie: the far end)
+        this.#setRange(r, lo, hi);
+        return;
+      }
       const popt = event.target.closest(".pat-panel-opt");           // PAT-67c/d: a panel filter's button (applies at once, the panel stays open)
       if ( popt ) {
         const key = popt.dataset.fx, part = popt.dataset.part;
@@ -698,6 +709,7 @@ export class Backstage extends ApplicationV2 {
         for ( const p of PANELS[key].parts ) if ( p.resetOn === part ) next[p.key] = "";   // e.g. a new Blur type starts at its first option
         const v = choiceValue(key, next);
         rememberChoice(key, v);
+        this._panelHold = key; this._panelHoldPin = !!popt.closest(".pat-fx-row")?.classList.contains("pat-fx-pinrow");   // its panel stays open through the redraw
         setBackdropFx(key, v);
         return;
       }
@@ -709,35 +721,102 @@ export class Backstage extends ApplicationV2 {
       if ( this._fxOpen && !event.target.closest(".pat-fx-menu.open") ) setFxOpen(null);
     });
     content.addEventListener("keydown", event => { if ( (event.key === "Escape") && this._fxOpen ) setFxOpen(null); });
+    // Distance: dragging a half-knob along its slider. It snaps to the stops as it moves (only the picture changes while
+    // dragging, so nothing redraws under the mouse) and applies on release. The ends can't cross. When both sit on one
+    // stop, the way the drag first goes picks the end: left moves the far end, right the near end.
+    content.addEventListener("pointerdown", event => {
+      const knob = event.target.closest?.(".pat-range-knob");
+      if ( !knob || (event.button !== 0) ) return;
+      event.preventDefault(); event.stopPropagation();
+      let r = knob.closest(".pat-range"), row = r.closest(".pat-fx-row");
+      const key = r.dataset.fx, part = r.dataset.part, pin = row?.classList.contains("pat-fx-pinrow");
+      const n = Number(r.dataset.n), start = { lo: Number(r.dataset.lo), hi: Number(r.dataset.hi) };
+      this._panelHold = key; this._panelHoldPin = !!pin;              // a redraw during the drag keeps this panel open
+      // Backstage may redraw during the drag (a state change arriving): carry on with the new slider for the same filter.
+      const live = () => {
+        if ( r.isConnected ) return r;
+        const again = this.element?.querySelector(`.pat-fx-menu.open .pat-fx-row${pin ? ".pat-fx-pinrow" : ":not(.pat-fx-pinrow)"} .pat-range[data-fx="${key}"][data-part="${part}"]`);
+        if ( again ) { r = again; again.closest(".pat-fx-row")?.classList.add("pat-hold"); drawRange(r, cur.lo, cur.hi); }
+        return r;
+      };
+      let end = (start.lo === start.hi) ? null : knob.dataset.end, cur = { ...start };
+      const x0 = event.clientX;
+      row?.classList.add("pat-hold");                                // the panel stays open while dragging, wherever the mouse goes
+      // The drag's moves and release are heard on the whole window (not by pointer capture, which doesn't always take).
+      const stopAt = x => { const b = live().querySelector(".pat-range-track").getBoundingClientRect(); return b.width > 0 ? Math.round(Math.max(0, Math.min(1, (x - b.left) / b.width)) * (n - 1)) : null; };
+      const move = ev => {
+        if ( !end ) { if ( Math.abs(ev.clientX - x0) < 3 ) return; end = ev.clientX < x0 ? "lo" : "hi"; }   // together: the direction decides
+        const k = stopAt(ev.clientX);
+        if ( k === null ) return;                                      // the slider isn't on screen this moment
+        cur = end === "lo" ? { lo: Math.min(k, cur.hi), hi: cur.hi } : { lo: cur.lo, hi: Math.max(k, cur.lo) };
+        drawRange(live(), cur.lo, cur.hi);
+      };
+      const up = () => {
+        window.removeEventListener("pointermove", move, true); window.removeEventListener("pointerup", up, true); window.removeEventListener("pointercancel", up, true);
+        if ( (cur.lo !== start.lo) || (cur.hi !== start.hi) ) this.#setRange(live(), cur.lo, cur.hi);
+        else if ( !this._panelHold ) row?.classList.remove("pat-hold");
+      };
+      window.addEventListener("pointermove", move, true); window.addEventListener("pointerup", up, true); window.addEventListener("pointercancel", up, true);
+    });
+
     // The list scrolls, so each row's degree submenu is placed on screen beside the row when hovered.
-    const placeSub = row => {
+    /** Which row a submenu belongs to: its filter or effect, and whether it's the On now copy. */
+    const rowId = row => { const it = row?.querySelector(":scope > .pat-fx-item, :scope > .pat-fx-action"); return it ? `${it.dataset.fx ?? it.dataset.actionFx}|${row.classList.contains("pat-fx-pinrow")}` : null; };
+    const placeSub = (row, { fresh = false } = {}) => {
       const sub = row?.querySelector(".pat-fx-sub");
       if ( !sub ) return;
+      // A scroll only places it afresh if the row really moved (a redraw putting the list back where it was scrolled to
+      // fires a scroll too, and must keep the panel where it is).
+      if ( fresh && (this._placed?.id === rowId(row)) && (Math.abs(row.getBoundingClientRect().top - (this._placed.rowTop ?? -1e9)) < 1) ) fresh = false;
       sub.style.left = "0px"; sub.style.top = "0px";
+      // The same row's panel keeps the width it opened with too (it only ever loses rows at the bottom): a narrower panel
+      // would otherwise slide its buttons sideways, since it hangs off the list's left edge.
+      const same = !fresh && rowId(row) && (this._placed?.id === rowId(row));
+      sub.style.minWidth = same && this._placed.width ? `${this._placed.width}px` : "";
       const origin = sub.getBoundingClientRect();           // where 0,0 lands (Foundry windows can shift fixed boxes)
       const r = row.getBoundingClientRect();
       sub.style.left = `${r.left - origin.left - sub.offsetWidth}px`;
       sub.dataset.side = "left";                            // Backstage's lists open to the left of their rows (PAT-41b: the duration buttons' order)
       // Beside its row, but pushed up (or down) so it stays inside the Backstage window (which cuts off anything past its edges).
       const box = this.#bounds(row);
-      const top = Math.max(box.top + 6, Math.min(r.top - 4, box.bottom - 6 - sub.offsetHeight));
+      let top = Math.max(box.top + 6, Math.min(r.top - 4, box.bottom - 6 - sub.offsetHeight));
+      // The same row's submenu placed again (a redraw after a click, the mouse moving inside it) stays where it is while it
+      // still fits, so a panel that gets shorter (Birds' Colour going for a special bird) doesn't slide under the mouse.
+      // A different row, or the list scrolling, places it afresh.
+      const id = rowId(row);
+      if ( !fresh && id && (this._placed?.id === id) ) top = Math.max(box.top + 6, Math.min(this._placed.top, box.bottom - 6 - sub.offsetHeight));
+      this._placed = id ? { id, top, width: sub.offsetWidth, rowTop: r.top } : null;
       sub.style.top = `${top - origin.top}px`;
     };
     this._placeSub = placeSub;
+    content.addEventListener("pointermove", event => { this._mouseAt = { x: event.clientX, y: event.clientY }; }, { passive: true });
     content.addEventListener("pointerover", event => {
       const row = event.target.closest?.(".pat-fx-row");
       placeSub(row);
       const pk = row?.querySelector(":scope > .pat-fx-item")?.dataset.fx;
-      if ( pk && isPanelFx(pk) ) { this._panelHold = pk; this._panelHoldPin = row.classList.contains("pat-fx-pinrow"); }   // PAT-67c/d: its panel survives the redraw a click causes (the On now copy or the one in its group)
+      if ( pk && isPanelFx(pk) ) { clearTimeout(this._holdOff); this._panelHold = pk; this._panelHoldPin = row.classList.contains("pat-fx-pinrow"); }   // PAT-67c/d: its panel survives the redraw a click causes (the On now copy or the one in its group)
     });
     content.addEventListener("pointerout", event => {
       const row = event.target.closest?.(".pat-fx-row");
       if ( !row || row.contains(event.relatedTarget) ) return;
-      const pk = row.querySelector(":scope > .pat-fx-item")?.dataset.fx;
-      if ( pk && isPanelFx(pk) ) { if ( this._panelHold === pk ) this._panelHold = null; row.classList.remove("pat-hold"); }
+      const pk = row.querySelector(":scope > .pat-fx-item")?.dataset.fx, id = rowId(row);
+      // Left the row: its panel lets go after a short grace, and only if the mouse isn't over the row by then. A redraw
+      // (a click in the panel changing the stage) replaces the row under the mouse, which the browser reports as leaving
+      // the old one: the new one is still under the mouse, so the panel stays.
+      clearTimeout(this._holdOff);
+      this._holdOff = setTimeout(() => {
+        const now = [...(this.element?.querySelectorAll(".pat-fx-menu.open .pat-fx-row") ?? [])].find(r => rowId(r) === id);
+        // Where the mouse last was, against the row and its panel as they are now (the browser's own hover state isn't
+        // brought up to date after a redraw until the mouse moves again).
+        const at = this._mouseAt, inside = el => { const b = el?.getBoundingClientRect(); return !!b && !!at && b.width > 0 && (at.x >= b.left) && (at.x <= b.right) && (at.y >= b.top) && (at.y <= b.bottom); };
+        if ( now && (inside(now.querySelector(":scope > .pat-fx-item")) || inside(now.querySelector(":scope > .pat-fx-sub"))) ) return;
+        if ( pk && isPanelFx(pk) && (this._panelHold === pk) ) this._panelHold = null;
+        now?.classList.remove("pat-hold"); row.classList.remove("pat-hold");
+        if ( this._placed?.id === id ) this._placed = null;             // next time it's placed afresh
+      }, 300);
     });
     content.addEventListener("scroll", event => {
-      if ( event.target.classList?.contains("pat-fx-list") ) placeSub(event.target.querySelector(".pat-fx-row:hover"));
+      if ( event.target.classList?.contains("pat-fx-list") ) placeSub(event.target.querySelector(".pat-fx-row:hover"), { fresh: true });
       this.#rememberScroll(event.target);
     }, true);
 
@@ -1038,6 +1117,18 @@ export class Backstage extends ApplicationV2 {
     }, 400);
   }
 
+  /** Distance: apply a stretch of stops (lo … hi, indexes into its values) to its filter, as a panel button does. */
+  #setRange(r, lo, hi) {
+    const key = r.dataset.fx, part = r.dataset.part, spec = PANELS[key].parts.find(p => p.key === part);
+    drawRange(r, lo, hi);
+    const cur = parseChoice(key, backdropFx(getState())[key] ?? lastChoice(key));
+    const v = choiceValue(key, { ...cur, [part]: spec.values(cur).slice(lo, hi + 1) });
+    rememberChoice(key, v);
+    this._panelHold = key;                                         // its panel stays open through the redraw (this copy of the row)
+    this._panelHoldPin = !!r.closest(".pat-fx-row")?.classList.contains("pat-fx-pinrow");
+    setBackdropFx(key, v);
+  }
+
   /** Briefly highlight a puppet's thumbnail (after adding, or "already on stage"). Survives the next redraw. */
   flash(id) {
     this._pendingFlash = id;
@@ -1197,6 +1288,31 @@ function hideItems(hidden) {
 const pinnedNow = state => ({ bd: state.activeBackdrop ?? null, keys: Object.keys(backdropFx(state)).sort() });
 const lastChoice = key => { try { return localStorage.getItem(`puppet-art-theater.last.${key}`) || ((key === "blur") && localStorage.getItem("puppet-art-theater.lastBlur")) || PANELS[key].default; } catch { return PANELS[key].default; } };
 const rememberChoice = (key, v) => { try { localStorage.setItem(`puppet-art-theater.last.${key}`, v); } catch {} };
+/**
+ * A range part (Distance) as a two-handle slider snapping to its stops (PAT-67d/e/f): the track with the stretch that's on
+ * filled, two half-knobs (the far end's points left, the near end's right; on one stop they make one whole knob and each
+ * half can still be grabbed) and the stops' names below, each clickable.
+ */
+function rangeSlider(key, p, values, on, name) {
+  const n = values.length, at = k => (n > 1 ? (k / (n - 1)) * 100 : 50);
+  const set = [].concat(on).map(String), lo = Math.max(0, values.map(String).indexOf(set[0])), hi = Math.max(lo, values.map(String).indexOf(set.at(-1)));
+  const stops = values.map((v, k) => `<button type="button" class="pat-range-stop ${(k >= lo) && (k <= hi) ? "on" : ""}" data-k="${k}" style="left:${at(k)}%">${name(v)}</button>`).join("");
+  return `<div class="pat-range" data-fx="${key}" data-part="${p.key}" data-n="${n}" data-lo="${lo}" data-hi="${hi}">
+      <div class="pat-range-track"><div class="pat-range-fill" style="left:${at(lo)}%;width:${at(hi) - at(lo)}%"></div>
+        <button type="button" class="pat-range-knob lo" data-end="lo" style="left:${at(lo)}%" aria-label="${name(values[lo])}"></button>
+        <button type="button" class="pat-range-knob hi" data-end="hi" style="left:${at(hi)}%" aria-label="${name(values[hi])}"></button></div>
+      <div class="pat-range-stops">${stops}</div>
+    </div>`;
+}
+/** Move a slider's picture to lo … hi (while dragging, before anything is applied). */
+function drawRange(r, lo, hi) {
+  const n = Number(r.dataset.n), at = k => (n > 1 ? (k / (n - 1)) * 100 : 50);
+  r.dataset.lo = lo; r.dataset.hi = hi;
+  r.querySelector(".pat-range-fill").style.cssText = `left:${at(lo)}%;width:${at(hi) - at(lo)}%`;
+  r.querySelector(".pat-range-knob.lo").style.left = `${at(lo)}%`;
+  r.querySelector(".pat-range-knob.hi").style.left = `${at(hi)}%`;
+  r.querySelectorAll(".pat-range-stop").forEach(b => b.classList.toggle("on", (Number(b.dataset.k) >= lo) && (Number(b.dataset.k) <= hi)));
+}
 function panelRow(key, value, icon) {
   const spec = PANELS[key];
   const L = k => game.i18n.localize(`PAT.Fx.Panel.${key}.${k}`);
@@ -1206,6 +1322,7 @@ function panelRow(key, value, icon) {
     const values = p.values(shown);
     if ( !values.length ) return "";                        // a part with nothing to pick for this choice (e.g. Soft blur's option)
     const cap = typeof p.cap === "function" ? p.cap(shown) : p.cap;
+    if ( p.range ) return `<div class="pat-panel-group"><span class="pat-panel-cap">${esc_(L(`Cap.${cap}`))}</span>${rangeSlider(key, p, values, shown[p.key], v => esc_(L(p.label(v))))}</div>`;
     const btns = values.map(v => {
       const on = p.multi ? [].concat(shown[p.key]).map(String).includes(String(v)) : (String(shown[p.key]) === String(v));
       const ic = p.icons?.[v] ? `<i class="fa-solid ${p.icons[v]}" inert></i> ` : (p.swatch?.[v] ? `<span class="pat-panel-swatch" style="background:${p.swatch[v]}"></span>` : "");
@@ -1215,7 +1332,8 @@ function panelRow(key, value, icon) {
   }).join("");
   const isOn = !!value;
   return `<div class="pat-fx-row">
-    <button type="button" class="pat-fx-item ${isOn ? "on" : ""}" data-fx="${key}" role="menuitemcheckbox" aria-checked="${isOn}">
+    <button type="button" class="pat-fx-item ${isOn ? "on" : ""}" data-fx="${key}" role="menuitemcheckbox" aria-checked="${isOn}"
+      ${isOn ? `data-tooltip="${esc_(`${game.i18n.localize(`PAT.Fx.${key}`)} · ${choiceLabel(key, value)}`)}"` : ""}>   <!-- the full choice (a long one is cut in the row, PAT-67) -->
       <i class="fa-regular ${isOn ? "fa-square-check" : "fa-square"} pat-fx-check" inert></i>
       <i class="fa-solid ${icon} pat-fx-icon pat-fx-${key}" inert></i> ${esc_(game.i18n.localize(`PAT.Fx.${key}`))}${isOn ? `<span class="pat-fx-deg">${esc_(choiceLabel(key, value))}</span>` : ""}
       <i class="fa-solid fa-caret-left pat-fx-more" inert></i></button>
@@ -1227,6 +1345,31 @@ function panelRow(key, value, icon) {
 const timeLeft = p => (p.until ? `${Math.max(0, Math.ceil((p.until - Date.now()) / 1000))} s` : game.i18n.format("PAT.EmotionMode.Pending", { n: p.hold }));
 /** A click on the Emotion or Effects button this soon after it opened by hover (mouse over, then click) doesn't close it again. */
 const HOVER_CLICK_GRACE_MS = 1000;
+
+/**
+ * PAT-70: the GM's key (Configure Controls, "Open / close Backstage", default B): opens Backstage; brings it to the
+ * front when another window is over it (or it's minimised); closes it when it's already the front window.
+ */
+export async function toggleBackstage() {
+  if ( !game.user.isGM ) return false;
+  const app = instance();
+  if ( !app?.rendered ) { await openBackstage(); return true; }
+  if ( app.minimized ) { await app.maximize(); app.bringToFront?.(); return true; }
+  if ( ui.activeWindow === app ) await app.close();
+  else app.bringToFront?.();
+  return true;
+}
+
+/** Register the key in Configure Controls (at init; GMs only). */
+export function registerBackstageKey() {
+  game.keybindings.register(MOD, "toggleBackstage", {
+    name: "PAT.Keybindings.ToggleBackstage.Name",
+    hint: "PAT.Keybindings.ToggleBackstage.Hint",
+    editable: [{ key: "KeyB" }],                               // B for Backstage (free in Foundry's own keys)
+    restricted: true,                                            // the GM's
+    onDown: () => { toggleBackstage(); return true; }
+  });
+}
 
 /** Open Backstage (GM only), or bring it to the front. */
 export async function openBackstage() {
