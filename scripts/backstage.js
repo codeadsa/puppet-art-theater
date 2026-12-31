@@ -11,6 +11,7 @@ import { emotionName, emotionsData, getEmotion } from "./emotions.js";
 import { emotionMenuHTML } from "./emotion-menu.js";
 import { FACE_HOOK, facesOn, getFace, getHead, isChecked } from "./face-data.js";
 import { openFaceMarker } from "./face-marker.js";
+import { requestFromControls } from "./stage-requests.js";   // PAT-65j: the players' side of the token controls' theatre masks
 import { BACKDROP_ACTIONS, FX_BUILT } from "./backdrop-fx.js";
 import { PANELS, choiceLabel, choiceValue, isPanelFx, parseChoice } from "./fx-panels.js";
 import { isVideoPath, openAddBackdrop } from "./add-backdrop.js";
@@ -1397,14 +1398,16 @@ export function registerBackstageHooks() {
   Hooks.on("getSceneControlButtons", controls => {
     const tokens = controls.tokens;
     if ( !tokens?.tools ) return;
+    // The theatre masks: Backstage for the GM; Request spotlight for players (PAT-65j), while they're allowed to ask.
+    const gm = game.user.isGM;
     tokens.tools[`${MOD}-backstage`] = {
       name: `${MOD}-backstage`,
-      title: "PAT.Backstage.Open",
+      title: gm ? "PAT.Backstage.Open" : "PAT.Request.Title",
       icon: "fa-solid fa-masks-theater",
       order: Object.keys(tokens.tools).length,
       button: true,
-      visible: game.user.isGM,
-      onChange: () => openBackstage()
+      visible: gm || !!game.settings.get(MOD, "playersRequestStage"),
+      onChange: () => (gm ? openBackstage() : requestFromControls())
     };
   });
 }

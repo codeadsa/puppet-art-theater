@@ -730,7 +730,11 @@
       "Accept": "Accept",
       "Reject": "Reject",
       "Mute": "Mute 5 min",
-      "Title": "Request spotlight"
+      "Title": "Request spotlight",
+      "Pick": "Which character should step into the spotlight?",
+      "Acting": "{name} is already on stage",
+      "NoCharacter": "You have no character to put in the spotlight",
+      "Off": "Spotlight requests are turned off"
     },
     "Cameo": {
       "Title": "Show emotion",

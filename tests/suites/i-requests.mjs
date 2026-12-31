@@ -303,3 +303,42 @@ test(["PAT-41c", "PAT-95e", "PAT-44b"], "a player acting on a puppet whose emoti
   t.check("a character with no puppet still gets its cameo", (await cameos(t.gm)).length === 1);
   function me2(snap) { return snap.puppets.find(p => p.id === hero) ?? { playing: "" }; }
 });
+
+test(["PAT-65j", "PAT-70"], "players' Request spotlight in the token controls (the theatre masks): selected token first, else a pick list of their characters; a character with no token is added from its portrait; tells why when it can't ask; hidden when requests are off", async t => {
+  const until = async (read, ok, ms = 8000, step = 300) => { const end = Date.now() + ms; let v = await read(); while ( !ok(v) && (Date.now() < end) ) { await t.sleep(step); v = await read(); } return v; };
+  const RQ = `const RQ = await import("/modules/puppet-art-theater/scripts/stage-requests.js");`;
+  await t.set("activateOnFirst", false);
+  // a second character for Player 1 with no token on this scene; nobody assigned
+  const side = await t.g(`const p1 = game.users.getName("Player 1"); window.__p1char = p1.character?.id ?? null; await p1.update({ character: null });
+    const a = await Actor.create({ name: "Side Kick", type: "character", img: "icons/svg/mystery-man.svg", ownership: { default: 0, [p1.id]: 3 } }); return a.id`);
+  await t.sleep(1200);
+  const tool = await t.p(`ui.controls.render?.(); await new Promise(r => setTimeout(r, 400)); const x = ui.controls.controls?.tokens?.tools?.["puppet-art-theater-backstage"]; return x ? { visible: x.visible, title: game.i18n.localize(x.title), icon: x.icon } : null`);
+  t.check("the player's token controls have the theatre masks, named 'Request spotlight'", tool && tool.visible && tool.title === "Request spotlight" && /masks-theater/.test(tool.icon), JSON.stringify(tool));
+  // 1) a selected token they own: that one
+  await t.p(`canvas.tokens.releaseAll(); canvas.scene.tokens.find(d => d.actor?.name === "Hero One")?.object?.control({ releaseOthers: true }); return true`); await t.sleep(400);
+  t.check("with Hero One's token selected it asks for Hero One", (await t.p(`${RQ} return await RQ.requestFromControls()`)) === "sent");
+  const c1 = await until(() => t.g(`return document.querySelector(".pat-request-text")?.textContent ?? ""`), v => /Hero One/.test(v));
+  t.check("…the GM's card: 'Player 1 requests the spotlight for Hero One'", /Player 1.*Hero One/.test(c1), c1);
+  await t.g(`document.querySelector('.pat-request button[data-r="reject"]')?.click(); return true`); await t.sleep(1500);
+  // 2) nothing selected, no assigned character, two characters: a short list; pick Side Kick (no token on the scene)
+  await t.p(`canvas.tokens.releaseAll(); window.__rq = (async () => { const RQ = await import("/modules/puppet-art-theater/scripts/stage-requests.js"); return RQ.requestFromControls(); })(); return true`);
+  const btns = await until(() => t.p(`return [...document.querySelectorAll(".application.dialog button[data-action]")].map(b => b.textContent.trim())`), v => v.length >= 2);
+  t.check("nothing selected, no assigned character: a short list of their characters to pick from", btns.includes("Hero One") && btns.includes("Side Kick"), JSON.stringify(btns));
+  await t.p(`document.querySelector('.application.dialog button[data-action="${side}"]')?.click(); return true`);
+  t.check("picking Side Kick sends the request", (await t.p(`return await window.__rq`)) === "sent");
+  const c2 = await until(() => t.g(`return document.querySelector(".pat-request-text")?.textContent ?? ""`), v => /Side Kick/.test(v));
+  t.check("…the GM's card names Side Kick", /Player 1.*Side Kick/.test(c2), c2);
+  await t.g(`await S.showStage(); document.querySelector('.pat-request button[data-r="accept"]')?.click(); return true`);
+  const sk = await until(async () => Object.values((await t.state()).puppets).find(p => p.autoLabel === "Side Kick" || p.label === "Side Kick"), v => !!v && v.eye && v.spotlight);
+  t.check("Accept: Side Kick (no token on the scene) is added from the actor's portrait, turned on and spotlit", !!sk && sk.eye && sk.spotlight && !sk.tokenUuid && /Actor\./.test(sk.actorUuid ?? ""), JSON.stringify(sk ?? null));
+  // 3) already acting: told why, nothing sent (assigned character Side Kick, nothing selected)
+  await t.g(`await game.users.getName("Player 1").update({ character: ${JSON.stringify(side)} }); return true`); await t.sleep(1000);
+  await t.clearNotes(t.pl);
+  t.check("asking again while Side Kick is acting: nothing is sent…", (await t.p(`canvas.tokens.releaseAll(); ${RQ} return await RQ.requestFromControls()`)) === "acting");
+  t.check("…and the player is told it's already on stage", (await t.notes(t.pl)).some(n => /already on stage/i.test(n)), JSON.stringify(await t.notes(t.pl)));
+  // 4) requests off: the button goes
+  await t.set("playersRequestStage", false); await t.sleep(1200);
+  t.check("with 'Players can request to be on stage' off, the player's button is gone", !(await t.p(`return !!ui.controls.controls?.tokens?.tools?.["puppet-art-theater-backstage"]?.visible`)));
+  await t.set("playersRequestStage", true);
+  await t.g(`await game.actors.get(${JSON.stringify(side)})?.delete(); await game.users.getName("Player 1").update({ character: window.__p1char }); return true`);
+});

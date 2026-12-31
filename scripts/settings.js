@@ -40,7 +40,7 @@ export function registerSettings() {
   world("gmHoverTalk", { type: Boolean, default: true });   // PAT-51d: the GM talks by resting the mouse on a puppet on the stage
   world("playersHoverTalk", { type: Boolean, default: true, onChange: refresh });   // PAT-51c (Backstage redraws its Talk mute box)
   world("playersSetEmotion", { type: Boolean, default: true, onChange: refresh });   // PAT-44b
-  world("playersRequestStage", { type: Boolean, default: true, onChange: refresh });   // PAT-65j
+  world("playersRequestStage", { type: Boolean, default: true, onChange: () => { refresh(); ui.controls?.render?.(); } });   // PAT-65j (players' token-controls button follows it)
   world("playersCameo", { type: Boolean, default: true, onChange: refresh });   // PAT-95
   world("playersStealShow", { type: Boolean, default: true, onChange: refresh });   // PAT-95: players' cameos while the stage is showing
   world("cameoAutoAccept", { type: Boolean, default: true });   // PAT-95a: players' cameos play with no approval popup

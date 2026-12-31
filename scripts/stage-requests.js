@@ -6,7 +6,7 @@
 import { MOD } from "./constants.js";
 import { STAGE_HOOK, getState, isHiddenPuppet } from "./state.js";
 import { addPuppet, toggleEye, togglePuppetsHidden, toggleSpotlight } from "./stage.js";
-import { sourceFromToken } from "./entry-points.js";
+import { sourceFromActor, sourceFromToken } from "./entry-points.js";
 import { MUTES_HOOK, playerMutes } from "./speaking.js";
 
 const CHANNEL = `module.${MOD}`;
@@ -29,11 +29,15 @@ export function noteMuted(until) {
   setTimeout(() => Hooks.callAll(REQUESTS_HOOK), Math.max(0, mutedUntil - Date.now()) + 50);   // Request spotlight comes back
 }
 
-/** This token's character is already acting: the stage is showing and a puppet made from it (or its actor) is turned on. */
+/** A request is for a token, or (from the token controls' button, with no token on the scene) for an actor. */
+const isActor = doc => doc?.documentName === "Actor";
+const actorUuidOf = doc => (isActor(doc) ? doc.uuid : ((doc?.actorId && game.actors.get(doc.actorId)?.uuid) || null));
+
+/** This character is already acting: the stage is showing and a puppet made from its token (or its actor) is turned on. */
 function alreadyOn(doc) {
   const s = getState();
   if ( s.stage !== "showing" ) return false;
-  const actorUuid = (doc.actorId && game.actors.get(doc.actorId)?.uuid) || null;
+  const actorUuid = actorUuidOf(doc);
   return Object.values(s.puppets).some(p => p.eye && !isHiddenPuppet(s, p) && ((p.tokenUuid === doc.uuid) || (actorUuid && (p.actorUuid === actorUuid))));
 }
 
@@ -59,14 +63,53 @@ export function requestButtonHTML(doc) {
     <i class="${REQUEST_ICON}" inert></i></button>`;
 }
 
-/** The player clicked Request spotlight on this token. */
-export function requestStage(doc) {
-  if ( game.user.isGM || !allowed() || !doc?.isOwner || alreadyOn(doc) ) return;
-  if ( (Date.now() < mutedUntil) || pending.has(doc.uuid) ) return;
+/**
+ * The player asked for the spotlight for this token (or actor). Returns what happened: "sent", or why not ("off",
+ * "notYours", "acting", "muted", "waiting"); with `notify`, the player is told why when it wasn't sent.
+ */
+export function requestStage(doc, { notify = false } = {}) {
+  const why = game.user.isGM ? "off" : !allowed() ? (playerMutes().requests ? "muted" : "off") : !doc?.isOwner ? "notYours"
+    : alreadyOn(doc) ? "acting" : (Date.now() < mutedUntil) ? "muted" : pending.has(doc.uuid) ? "waiting" : null;
+  if ( why ) {
+    if ( notify ) ui.notifications.info(loc({ off: "Request.Off", notYours: "Request.NoCharacter", acting: "Request.Acting", muted: "Request.MutedTip", waiting: "Request.WaitingTip" }[why], { name: doc?.name ?? "" }));
+    return why;
+  }
   pending.add(doc.uuid);
   game.socket.emit(CHANNEL, { type: "stageRequest", tokenUuid: doc.uuid });
   ui.notifications.info(loc("Request.Sent"));
   Hooks.callAll(REQUESTS_HOOK);
+  return "sent";
+}
+
+/**
+ * PAT-65j: the players' Request spotlight button in the token controls (the same theatre masks that open Backstage for
+ * the GM). Which character: the selected token if the player owns it; else their assigned character (its token on
+ * this scene if it has one, else the actor); else, if they own just one character that one, or a short list to pick from.
+ */
+export async function requestFromControls() {
+  if ( game.user.isGM ) return;
+  const token = canvas?.tokens?.controlled?.find(t => t.document?.isOwner)?.document;
+  let doc = token ?? null;
+  if ( !doc && game.user.character?.isOwner ) {
+    const a = game.user.character;
+    doc = canvas?.tokens?.placeables?.find(t => (t.document.actorId === a.id) && t.document.isOwner)?.document ?? a;
+  }
+  if ( !doc ) {
+    const mine = game.actors.filter(a => a.isOwner && a.hasPlayerOwner && (a.type === "character"));
+    const list = mine.length ? mine : game.actors.filter(a => a.isOwner);
+    if ( !list.length ) { ui.notifications.info(loc("Request.NoCharacter")); return; }
+    if ( list.length === 1 ) doc = list[0];
+    else {
+      const id = await foundry.applications.api.DialogV2.wait({
+        window: { title: loc("Request.Title") }, rejectClose: false,
+        content: `<p>${esc(loc("Request.Pick"))}</p>`,
+        buttons: list.slice(0, 8).map((a, i) => ({ action: a.id, label: a.name, default: i === 0 }))
+      });
+      doc = id ? game.actors.get(id) : null;
+      if ( !doc ) return;
+    }
+  }
+  return requestStage(doc, { notify: true });
 }
 
 /* ---------------- The GM's side ---------------- */
@@ -86,9 +129,9 @@ async function accept(tokenUuid) {
   const doc = fromUuidSync(tokenUuid);
   if ( !doc ) return;
   const s = getState();
-  const actorUuid = (doc.actorId && game.actors.get(doc.actorId)?.uuid) || null;
+  const actorUuid = actorUuidOf(doc);
   let p = Object.values(s.puppets).find(x => x.tokenUuid === tokenUuid) ?? (actorUuid ? Object.values(s.puppets).find(x => x.actorUuid === actorUuid) : null);
-  let id = p?.id ?? await addPuppet(sourceFromToken(doc));
+  let id = p?.id ?? await addPuppet(isActor(doc) ? sourceFromActor(doc) : sourceFromToken(doc));   // no token on the scene: from the actor
   if ( !id ) return;
   if ( !getState().puppets[id]?.eye ) await toggleEye(id);
   if ( isHiddenPuppet(getState(), getState().puppets[id]) ) await togglePuppetsHidden(false);   // accepting means "on stage now" (PAT-35g); NPCs hidden alone stay hidden
@@ -162,7 +205,7 @@ function showRequest({ userId, tokenUuid }) {
   const doc = fromUuidSync(tokenUuid);
   const user = game.users.get(userId);
   showCard({
-    userId, key: `stage|${tokenUuid}`, img: doc?.actor?.img || doc?.texture?.src || "",
+    userId, key: `stage|${tokenUuid}`, img: doc?.actor?.img || doc?.img || doc?.texture?.src || "",
     html: loc("Request.Asks", { player: esc(user?.name ?? "?"), name: esc(doc?.name ?? "?") }),
     onAccept: async () => { answer(userId, tokenUuid, "accepted"); await accept(tokenUuid); },
     onReject: () => answer(userId, tokenUuid, "rejected"),
@@ -182,7 +225,7 @@ export function registerStageRequests() {
       if ( !game.user.isGM || (game.users.activeGM !== game.user) || !userId ) return;
       const user = game.users.get(userId);
       const doc = fromUuidSync(msg.tokenUuid);
-      if ( !doc?.testUserPermission?.(user, "OWNER") ) return;             // only for their own token
+      if ( !doc?.testUserPermission?.(user, "OWNER") ) return;             // only for their own token (or character)
       if ( !allowed() || userMuted(userId) ) { answer(userId, msg.tokenUuid, "muted"); return; }
       showRequest({ userId, tokenUuid: msg.tokenUuid });
       return;
