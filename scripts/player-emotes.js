@@ -17,6 +17,7 @@ import { setEmotionTimed, setPuppet, toggleEmotion, warnEmotionsOff, warnStagePa
 import { ownedPuppetAt, puppetAt, puppetScreenRect } from "./stage-renderer.js";
 import { playEmotionOnce } from "./emotion-once.js";
 import { gmEmotionTurn, takeEmotionTurn } from "./cameos.js";
+import { closeSearch, openSearch, searchInUse } from "./menu-search.js";
 
 const CHANNEL = `module.${MOD}`;
 /** Allowed by the world setting, and not muted by the GM for this session (PAT-65i). */
@@ -39,11 +40,12 @@ function render() {
   if ( !root ) return;
   const p = shownFor && getState().puppets[shownFor];
   if ( !p || !canShow() ) { hide(); return; }
+  if ( !open ) closeSearch(root);                       // PAT-44d: a closed list forgets its search
   const cur = p.emotion || "";
   const top = cur ? `<button type="button" class="pat-emo-hide" data-off="${p.emotionOff ? "1" : ""}">
       <i class="fa-solid ${p.emotionOff ? "fa-eye" : "fa-eye-slash"} pat-emo-badge" inert></i> ${loc(p.emotionOff ? "PlayerEmotion.Show" : "PlayerEmotion.Hide")}</button>
       <div class="pat-fx-sep"></div>` : "";
-  const html = emotionMenuHTML(cur, { open, compact: true, top, off: !!p.emotionOff, modes: true });   // PAT-41b: pin / stopwatch / 1×
+  const html = emotionMenuHTML(cur, { open, compact: true, top, off: !!p.emotionOff, modes: true, search: "stage-emo" });   // PAT-41b: pin / stopwatch / 1×
   // A stage change that doesn't alter the menu (e.g. an emotion marked as played) keeps it as it is, so a scrolled
   // list doesn't jump back to the top under the mouse; a real change rebuilds it and keeps the scroll place.
   if ( html !== lastHTML ) {
@@ -137,6 +139,7 @@ export function registerPlayerEmotes() {
 
   root.addEventListener("pointerenter", () => { over = true; clearTimeout(hideTimer); });
   root.addEventListener("pointerleave", () => { over = false; scheduleHide(); });
+  root.addEventListener("pat-search", () => place());   // PAT-44d: fewer or more rows: place the list again
   root.addEventListener("pointerover", event => placeEmotionSub(event.target.closest?.(".pat-fx-row"), screenBox()));
   root.addEventListener("scroll", event => {
     if ( event.target.classList?.contains("pat-fx-list") ) placeEmotionSub(event.target.querySelector(".pat-fx-row:hover"), screenBox());
@@ -145,7 +148,7 @@ export function registerPlayerEmotes() {
     const id = shownFor;
     if ( !id ) return;
     if ( game.user.isGM ) Hooks.callAll(`${MOD}.selectPuppet`, id);   // PAT-34g: using its button selects it in Backstage too
-    if ( event.target.closest(".pat-emo-toggle") ) { open = !open; render(); return; }
+    if ( event.target.closest(".pat-emo-toggle") ) { open = !open; render(); if ( open ) openSearch(root); return; }
     if ( game.user.isGM ) {                              // PAT-44c: the GM's change is applied here, as in Backstage
       const modeBtn = event.target.closest(".pat-emo-mode");
       const pick = event.target.closest(".pat-emo-item");
@@ -169,6 +172,7 @@ export function registerPlayerEmotes() {
   window.addEventListener("pointermove", event => {
     if ( !canShow() ) { if ( shownFor ) hide(); return; }
     if ( over ) return;
+    if ( open && searchInUse(root) ) return;              // typing a search: stay on this puppet's menu
     const id = game.user.isGM ? puppetAt(event.clientX, event.clientY, event.target) : ownedPuppetAt(event.clientX, event.clientY);
     if ( id ) show(id);
     else scheduleHide();

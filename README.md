@@ -22,3 +22,11 @@ Not yet listed in Foundry's package browser. To try it, copy this folder into yo
 ## Credits
 
 Face and pose tracking uses Google's [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache License 2.0; see `lib/mediapipe/LICENSE`).
+
+The butterflies (`art/creatures/butterfly-*.webp`) are rendered from ["Animated Flying Fluttering Butterfly Loop"](https://skfb.ly/o9Bsw) by LasquetiSpice, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/). Changes: one wingbeat of its hover animation rendered from nine angles into sprite sheets, with motion blur; recoloured (blue, white and yellow copies); and a "fae" version rendered with a custom see-through, glowing material and bloom.
+
+The birds (`art/creatures/bird-stubby.webp`, `bird-long.webp`) are rendered from ["Updated Bird Alex"](https://skfb.ly/oDvRX) by ahitch3, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/). Changes: one wingbeat and a glide of its flight rendered from five angles into sprite sheets, as two greyscale layers (plumage and the rest) that are tinted in the game, with light motion blur; and a "long" version with a lengthened tail, wings and neck.
+
+The seagull (`art/creatures/seagull.webp`) is rendered from ["seagull v1"](https://skfb.ly/6SIsY) by Julian Johnson-Mortimer, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/). Changes: the model was given a wing rig and animated (a wingbeat and a glide, the motion taken from "Updated Bird Alex" by ahitch3), its legs hidden, and rendered from five angles into a sprite sheet with light motion blur.
+
+The phoenix (`art/creatures/phoenix.webp`) is rendered from ["phoenix bird"](https://skfb.ly/6vLBp) by NORBERTO-3D, licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/). Changes: one wingbeat of its flight rendered from nine angles into a sprite sheet (320 px frames), with light motion blur and a light bloom.

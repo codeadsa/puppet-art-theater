@@ -138,8 +138,11 @@ export class FacePlayer {
 
   /* ---------------- Face expression (PAT-47) ---------------- */
 
-  /** Show the emotion's face expression: popping in with its 3 plays (play) or straight away. */
-  async showExpression(emotion, { play = false } = {}) {
+  /**
+   * Show the emotion's face expression: popping in with its 3 plays (play) or straight away. Straight away is the
+   * pinned (held) pose, without the props that only show while it plays (PAT-47b).
+   */
+  async showExpression(emotion, { play = false, held = !play } = {}) {
     this.emotion = emotion || "";
     const gen = ++this.exprGen;
     this.#drop(this.expr);
@@ -148,7 +151,7 @@ export class FacePlayer {
     this.steam = [];
     this.#updateFlap();
     if ( !this.emotion || !this.face || !setting("faceExpression") ) { this.anim.kick(); return; }
-    const sprites = await this.#sprites(expressionParts(this.face, this.emotion));
+    const sprites = await this.#sprites(expressionParts(this.face, this.emotion, { held }));
     if ( (gen !== this.exprGen) || this.destroyed ) { this.#drop(sprites); return; }
     this.expr = sprites;
     for ( const s of sprites ) (s.part.mouth ? this.mouthLayer : this.exprLayer).addChild(s);
@@ -160,6 +163,15 @@ export class FacePlayer {
     if ( play && (this.emotion === "sigh") ) await this.#startLoop(gen, sighParts(this.face), BREATH);
     if ( play && (this.emotion === "bawling") ) await this.#startLoop(gen, bawlParts(this.face), DROPLETS);
     this.anim.kick();
+  }
+
+  /**
+   * PAT-47b: the emotion has played and settles into its pinned pose. Only when a part changes then ("go" props
+   * leave, "settle" ones rest) is the drawing redone; every other emotion's face stays exactly as it is.
+   */
+  toHeld() {
+    if ( !this.expr.some(s => s.part?.pin && (s.part.pin !== "stay")) ) return;
+    this.showExpression(this.emotion, { play: false, held: true });
   }
 
   /**

@@ -40,8 +40,9 @@ function bakeFill(tex) {
 
 /** One backdrop picture: a solid base (PAT-64: the map never shows through, even with transparent art), the blurred fill, then the whole picture (contain). */
 class BackdropPicture {
-  constructor(img) {
+  constructor(img, anim = null) {
     this.img = img;
+    this.anim = anim;
     this.root = new PIXI.Container();
     this.base = new PIXI.Graphics();
     this.fill = new PIXI.Sprite(PIXI.Texture.EMPTY);
@@ -66,6 +67,7 @@ class BackdropPicture {
       const tex = await foundry.canvas.loadTexture(this.img);
       if ( this.destroyed || !tex ) return;
       this.main.texture = tex;
+      this.#startVideo(tex);
       let baked = null;
       try { baked = bakeFill(tex); } catch(err) { console.warn(`${MOD} | Could not bake the backdrop fill`, err); }
       if ( baked ) {
@@ -77,6 +79,22 @@ class BackdropPicture {
     } catch(err) {
       console.warn(`${MOD} | Could not load backdrop ${this.img}`, err);
     }
+  }
+
+  /**
+   * PAT-60: a video backdrop plays, looping and muted. Foundry loads videos paused (its own tiles start them), and the
+   * stage only redraws when something changes, so while a video backdrop is on screen it's redrawn every frame.
+   */
+  #startVideo(tex) {
+    const video = game.video?.getVideoSource?.(tex) ?? tex?.baseTexture?.resource?.source;
+    if ( !(video instanceof HTMLVideoElement) ) return;
+    this.video = video;
+    video.loop = true;
+    video.muted = true;
+    try { if ( game.video?.play ) game.video.play(video, { loop: true, volume: 0 }); else video.play()?.catch?.(() => {}); }
+    catch(err) { video.play()?.catch?.(() => {}); }
+    // Each frame: the texture takes the video's current frame (without relying on PIXI's shared ticker), then a redraw.
+    if ( this.anim?.tween ) this.frames = this.anim.tween({ duration: Number.MAX_SAFE_INTEGER, ease: k => k, update: () => { if ( !video.paused ) tex.baseTexture?.resource?.update?.(); } });
   }
 
   #drawBase() {
@@ -102,6 +120,11 @@ class BackdropPicture {
   destroy() {
     if ( this.destroyed ) return;
     this.destroyed = true;
+    if ( this.frames ) this.anim?.untween?.(this.frames);   // no more redrawing for it
+    if ( this.video && !this.video.paused ) {              // pause it, unless something else still shows this video
+      const elsewhere = canvas?.ready && [...(canvas.tiles?.placeables ?? [])].some(t => t.document?.texture?.src === this.img);
+      if ( !elsewhere ) this.video.pause();
+    }
     this.root.destroy({ children: true });   // the picture's texture is Foundry's shared cache: kept
     this.bakedFill?.destroy(true);           // the baked fill is ours
   }
@@ -147,7 +170,7 @@ export class BackdropDirector {
     const from = this.current;
     let to = null;
     if ( img ) {
-      to = new BackdropPicture(img);
+      to = new BackdropPicture(img, this.anim);
       await to.ready;
       if ( gen !== this.gen ) { to.destroy(); return; }
       to.root.visible = false;

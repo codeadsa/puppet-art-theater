@@ -2,16 +2,33 @@
 // sortable dates, search, drag / ↑ ↓ to rearrange (only while sorted by # with no search), and the row actions.
 // Also the small dialogs Backstage's title bar shares: rename, copy, delete.
 import { MOD } from "./constants.js";
+import { PEEK_HOOK, endPeek, peekFor, peekInfo, peekStage } from "./stage-renderer.js";
 import { STAGE_HOOK, getState } from "./state.js";
 import {
-  checkName, copyPuppetsFrom, copyStage, currentStage, deleteStages, dropStage, hasRehearsal, listStages, liveStage, newStage,
+  checkName, copyPuppetsFrom, emptyStageIds, peekStateOf, stageCounts, copyStage, currentStage, deleteStages, dropStage, hasRehearsal, listStages, liveStage, newStage,
   promoteStage, renameStage, replaceStage, stageById, switchTo, variantName
 } from "./stages.js";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
 const loc = (k, data) => (data ? game.i18n.format(`PAT.${k}`, data) : game.i18n.localize(`PAT.${k}`));
 const esc = s => foundry.utils.escapeHTML?.(String(s ?? "")) ?? String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const when = t => (t ? new Date(t).toLocaleString(game.i18n.lang, { dateStyle: "short", timeStyle: "short" }) : "—");
+/**
+ * STG-05: a date as how long ago ("4 hours ago", "32 days ago"), with the full date and time on hover. Days are kept
+ * up to a year (no rounding into months); a year or more shows years.
+ */
+export function ago(t, now = Date.now()) {
+  if ( !t ) return "—";
+  const rtf = new Intl.RelativeTimeFormat(game.i18n.lang, { numeric: "always" });
+  const s = Math.round((t - now) / 1000);                // negative: in the past
+  const a = Math.abs(s);
+  if ( a < 45 ) return game.i18n.localize("PAT.Stages.JustNow");
+  if ( a < 3600 ) return rtf.format(Math.round(s / 60), "minute");
+  if ( a < 86400 ) return rtf.format(Math.round(s / 3600), "hour");
+  if ( a < 86400 * 365 ) return rtf.format(Math.round(s / 86400), "day");
+  return rtf.format(Math.round(s / (86400 * 365)), "year");
+}
+const fullDate = t => new Date(t).toLocaleString(game.i18n.lang, { dateStyle: "medium", timeStyle: "short" });
+const when = t => (t ? `<span class="pat-sm-when" data-tooltip="${foundry.utils.escapeHTML(fullDate(t))}">${foundry.utils.escapeHTML(ago(t))}</span>` : "—");
 
 /* -------------------------------------------- */
 /*  Dialogs                                     */
@@ -43,6 +60,18 @@ export async function promptCopy({ fromId = null } = {}) {
   });
   if ( result ) await copyStage(result.name, { asSub: result.asSub, fromId });
 }
+
+/** STG-13: the broom. Removes every empty stage (not the current one, the live one, or one with sub-stages), after asking. */
+export async function confirmRemoveEmpty() {
+  const ids = emptyStageIds();
+  if ( !ids.length ) return void ui.notifications.info(loc("Stages.NoEmpty"));
+  const names = ids.map(id => listStages().find(x => x.id === id)?.name).filter(Boolean).map(n => esc(n)).join(", ");
+  const ok = await DialogV2.confirm({ window: { title: loc("Stages.RemoveEmptyTitle") }, rejectClose: false, content: `<p>${loc("Stages.RemoveEmptyAsk", { n: ids.length, names })}</p>` });
+  if ( ok ) await deleteStages(ids);
+}
+
+/** The Backdrops column's header: a small theater curtain (two drapes under a valance), drawn here: Font Awesome's free set has none. */
+const CURTAIN = `<svg class="pat-sm-curtain" viewBox="0 0 20 16" width="1.2em" height="1em" aria-hidden="true"><rect x="0.5" y="0.5" width="19" height="3" rx="1" fill="currentColor"/><path d="M1.5 3.5 C2 8 3 12 1.5 15.5 H7 C6 11 7.5 7 9 3.5 Z M18.5 3.5 C18 8 17 12 18.5 15.5 H13 C14 11 12.5 7 11 3.5 Z" fill="currentColor" opacity=".8"/></svg>`;
 
 /** Delete (STG-15): asks first; a mother offers Delete all or Delete only it. */
 export async function confirmDelete(ids) {
@@ -80,7 +109,7 @@ export class StageManager extends ApplicationV2 {
     classes: ["pat-backstage", "pat-stagemgr"],
     tag: "div",
     window: { title: "PAT.Stages.ManagerTitle", icon: "fa-solid fa-list", resizable: true },
-    position: { width: 760, height: 520 }
+    position: { width: 880, height: 520 }
   };
 
   sortKey = "number";
@@ -99,13 +128,43 @@ export class StageManager extends ApplicationV2 {
   _replaceHTML(result, content) {
     const focused = document.activeElement?.name === "search";
     content.replaceChildren(result);
+    paintPeek(content);                                    // STG-28: a peek still running keeps its cooldown after a redraw
     if ( focused ) { const i = content.querySelector("input[name=search]"); i?.focus(); i?.setSelectionRange(i.value.length, i.value.length); }
+  }
+
+  _onClose(options) {
+    clearInterval(this._agoTimer);
+    super._onClose?.(options);
   }
 
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
+    this._agoTimer = setInterval(() => { if ( this.rendered ) this.render(); }, 60000);   // "4 minutes ago" keeps up
     const el = this.element.querySelector(".window-content") ?? this.element;
     el.addEventListener("click", event => this.#onClick(event));
+    // STG-28: the peek icon. A press starts the peek; let go quickly (a click) and it runs on for 5 s; hold and it lasts
+    // until you let go. Pressing it again during a click's peek of the same stage ends it.
+    el.addEventListener("pointerdown", event => {
+      const btn = event.target.closest?.('[data-act="peek"]');
+      if ( !btn || btn.disabled || (event.button !== 0) ) return;
+      event.preventDefault();
+      const id = btn.closest("tr[data-id]")?.dataset.id;
+      const was = peekInfo();
+      const again = was && (was.id === id) && !was.held;
+      if ( !again ) {
+        const state = peekStateOf(id);
+        if ( !state ) return;
+        peekStage(state, { id, name: listStages().find(x => x.id === id)?.name ?? "", held: true });
+      }
+      const down = performance.now();
+      const up = () => {
+        window.removeEventListener("pointerup", up, true); window.removeEventListener("pointercancel", up, true);
+        const quick = (performance.now() - down) < PEEK_CLICK_MS;
+        if ( again ) return void endPeek();                                              // a second press ends it
+        if ( quick ) peekFor(); else endPeek();                                          // click: 5 s · hold: until now
+      };
+      window.addEventListener("pointerup", up, true); window.addEventListener("pointercancel", up, true);
+    });
     el.addEventListener("input", event => { if ( event.target.name === "search" ) { this.search = event.target.value; this.render(); } });
     el.addEventListener("change", event => {
       const box = event.target.closest("input[data-select]");
@@ -144,11 +203,12 @@ export class StageManager extends ApplicationV2 {
       ...x,
       rehearsal: (x.id === s.stageId) ? hasRehearsal(s) : !!x.rehearsal,
       live: x.id === liveId, current: x.id === s.stageId,
-      kids: all.filter(c => c.parent === x.id).length, motherName: x.parent ? (mother.get(x.parent)?.name ?? "") : ""
+      kids: all.filter(c => c.parent === x.id).length, motherName: x.parent ? (mother.get(x.parent)?.name ?? "") : "",
+      counts: stageCounts(x.id, s)
     }));
     if ( q ) rows = rows.filter(x => x.name.toLowerCase().includes(q));
     if ( flat ) {
-      const key = { name: x => x.name.toLowerCase(), created: x => x.created ?? 0, played: x => x.played ?? 0, updated: x => x.updated ?? 0,
+      const key = { name: x => x.name.toLowerCase(), backdrops: x => x.counts.backdrops, puppets: x => x.counts.puppets, created: x => x.created ?? 0, played: x => x.played ?? 0, updated: x => x.updated ?? 0,
         number: x => all.findIndex(y => y.id === x.id) }[this.sortKey];
       rows.sort((a, b) => { const A = key(a), B = key(b); return ((A < B) ? -1 : (A > B) ? 1 : 0) * this.sortDir; });
     } else {
@@ -160,7 +220,7 @@ export class StageManager extends ApplicationV2 {
   #html() {
     const { rows, flat } = this.#rows();
     const drag = this.#canDrag;
-    const head = (key, label) => `<th data-sort="${key}" class="${this.sortKey === key ? "sorted" : ""}">${label}${this.sortKey === key ? (this.sortDir === 1 ? " ▲" : " ▼") : ""}</th>`;
+    const head = (key, label, tip = "") => `<th data-sort="${key}" class="${this.sortKey === key ? "sorted" : ""} pat-sm-th-${key}" ${tip ? `data-tooltip="${esc(tip)}" aria-label="${esc(tip)}"` : ""}>${label}${this.sortKey === key ? (this.sortDir === 1 ? " ▲" : " ▼") : ""}</th>`;
     const icon = (act, fa, tip, extra = "") => `<button type="button" class="pat-sm-act" data-act="${act}" data-tooltip="${esc(tip)}" aria-label="${esc(tip)}" ${extra}><i class="fa-solid ${fa}" inert></i></button>`;
     const body = rows.map(x => {
       const arrow = (!flat && !x.depth && x.kids) ? `<a class="pat-sm-collapse" data-collapse="${x.id}">${this.collapsed.has(x.id) ? "▸" : "▾"}</a>` : "";
@@ -173,19 +233,23 @@ export class StageManager extends ApplicationV2 {
         <td><input type="checkbox" data-select="${x.id}" ${this.selected.has(x.id) ? "checked" : ""}></td>
         <td class="pat-sm-num">${x.number}</td>
         <td class="pat-sm-namecell" style="padding-left:${x.depth ? 26 : 6}px">${name}</td>
+        ${(x.counts.backdrops || x.counts.puppets) ? `<td class="pat-sm-count" data-tooltip="${esc(loc("Stages.CountsTip", x.counts))}">${x.counts.backdrops}</td><td class="pat-sm-count" data-tooltip="${esc(loc("Stages.CountsTip", x.counts))}">${x.counts.puppets}</td>`
+          : `<td colspan="2" class="pat-sm-empty">${loc("Stages.Empty")}</td>`}
         <td>${when(x.created)}</td><td>${when(x.played)}</td><td>${when(x.updated)}</td>
         <td class="pat-sm-live">${x.live ? `<span class="pat-sm-livemark" data-tooltip="${esc(loc("Stages.LiveMark"))}"><span class="pat-sm-dot"></span>${loc("Stages.LiveLabel")}</span>` : ""}</td>
-        <td class="pat-sm-acts"><div class="pat-sm-actrow">${icon("live", "fa-play", loc("Stages.ActGoLive"))}${icon("load", "fa-download", loc("Stages.ActLoad"))}${replace}${icon("rename", "fa-pen", loc("Stages.ActRename"))}${icon("copy", "fa-clone", loc("Stages.ActCopy"))}${icon("copyIn", "fa-user-plus", loc("Stages.ActCopyIn"), x.current ? "disabled" : "")}${promote}${icon("delete", "fa-trash", loc("Stages.ActDelete"))}</div></td>
+        <td class="pat-sm-acts"><div class="pat-sm-actrow">${x.live ? `<span class="pat-sm-act pat-sm-act-empty" aria-hidden="true"></span>` : icon("live", "fa-play", loc("Stages.ActGoLive"))}${icon("load", "fa-download", loc("Stages.ActLoad"))}${replace}${icon("rename", "fa-pen", loc("Stages.ActRename"))}${icon("copy", "fa-clone", loc("Stages.ActCopy"))}${icon("copyIn", "fa-user-plus", loc("Stages.ActCopyIn"), x.current ? "disabled" : "")}${icon("peek", "fa-mask", loc(x.current ? "Stages.ActPeekCurrent" : "Stages.ActPeek"), x.current ? "disabled" : "")}${promote}${icon("delete", "fa-trash", loc("Stages.ActDelete"))}</div></td>
       </tr>`;
     }).join("");
     return `<div class="pat-sm-bar">
         <button type="button" data-act="new"><i class="fa-solid fa-plus" inert></i> ${loc("Stages.NewStage")}</button>
         <button type="button" data-act="deleteSelected" ${this.selected.size ? "" : "disabled"}><i class="fa-solid fa-trash" inert></i> ${loc("Stages.DeleteSelected")}</button>
-        <input type="search" name="search" placeholder="${esc(loc("Stages.Search"))}" value="${esc(this.search)}">
+        <button type="button" class="pat-sm-broom" data-act="removeEmpty" data-tooltip="${esc(loc("Stages.RemoveEmptyTip"))}" aria-label="${esc(loc("Stages.RemoveEmptyTip"))}"><i class="fa-solid fa-broom" inert></i> ${loc("Stages.RemoveEmpty")}</button>
+        <span class="pat-sm-search"><input type="search" name="search" placeholder="${esc(loc("Stages.Search"))}" value="${esc(this.search)}">
+          <button type="button" class="pat-sm-searchbtn" data-act="search" data-tooltip="${esc(loc("Stages.SearchTip"))}" aria-label="${esc(loc("Stages.SearchTip"))}"><i class="fa-solid fa-magnifying-glass" inert></i></button></span>
       </div>
       ${drag ? "" : `<p class="pat-hint pat-sm-hint">${loc("Stages.SortHint")}</p>`}
-      <table class="pat-sm-table"><thead><tr><th></th><th></th>${head("number", "#")}${head("name", loc("Stages.ColName"))}${head("created", loc("Stages.ColCreated"))}${head("played", loc("Stages.ColPlayed"))}${head("updated", loc("Stages.ColUpdated"))}<th></th><th></th></tr></thead>
-        <tbody>${body || `<tr><td colspan="9" class="pat-hint">${loc("Stages.NoStages")}</td></tr>`}</tbody></table>`;
+      <table class="pat-sm-table"><thead><tr><th></th><th></th>${head("number", "#")}${head("name", loc("Stages.ColName"))}${head("backdrops", CURTAIN, loc("Stages.ColBackdrops"))}${head("puppets", `<i class="fa-solid fa-user" inert></i>`, loc("Stages.ColPuppets"))}${head("created", loc("Stages.ColCreated"))}${head("played", loc("Stages.ColPlayed"))}${head("updated", loc("Stages.ColUpdated"))}<th></th><th></th></tr></thead>
+        <tbody>${body || `<tr><td colspan="11" class="pat-hint">${loc("Stages.NoStages")}</td></tr>`}</tbody></table>`;
   }
 
   async #onClick(event) {
@@ -203,6 +267,15 @@ export class StageManager extends ApplicationV2 {
     const id = btn.closest("tr[data-id]")?.dataset.id;
     switch ( btn.dataset.act ) {
       case "new": return newStage();
+      case "removeEmpty": return confirmRemoveEmpty();                    // STG-13: the broom
+      case "search": {                                                     // the spyglass: search for what's typed (it also filters as you type)
+        const input = this.element.querySelector("input[name=search]");
+        this.search = input?.value ?? "";
+        await this.render();
+        const i = this.element.querySelector("input[name=search]");
+        i?.focus(); i?.setSelectionRange(i.value.length, i.value.length);
+        return;
+      }
       case "deleteSelected": { const ids = [...this.selected]; this.selected.clear(); return confirmDelete(ids); }
       case "live": return switchTo(id, { live: true });
       case "load": return switchTo(id, { live: false });
@@ -215,6 +288,31 @@ export class StageManager extends ApplicationV2 {
     }
   }
 }
+
+/**
+ * STG-28: the peek icon shows its peek: lit while peeking; a click's 5 s as a radial cooldown, a gold wedge sweeping
+ * away clockwise as the time runs out (it carries on where it was after the list redraws). Held peeks just stay lit.
+ */
+function paintPeek(root) {
+  if ( !root ) return;
+  const info = peekInfo();
+  for ( const b of root.querySelectorAll('[data-act="peek"]') ) {
+    const on = !!info && (b.closest("tr[data-id]")?.dataset.id === info.id);
+    b.classList.toggle("pat-peeking", on);
+    b.classList.toggle("pat-peek-timed", on && !info.held && !!info.total);
+    if ( on && !info.held && info.total ) {
+      b.style.setProperty("--pat-cd-ms", `${info.total}ms`);
+      b.style.setProperty("--pat-cd-delay", `${-(info.total - info.left)}ms`);   // already part-way through
+    } else { b.style.removeProperty("--pat-cd-ms"); b.style.removeProperty("--pat-cd-delay"); }
+  }
+}
+Hooks.on(PEEK_HOOK, () => {
+  const sm = foundry.applications.instances.get(`${MOD}-stage-manager`);
+  if ( sm?.rendered ) paintPeek(sm.element);
+});
+
+/** A press shorter than this on the peek icon is a click (5 s); longer is a hold (until let go). */
+const PEEK_CLICK_MS = 350;
 
 export function openStageManager() {
   if ( !game.user.isGM ) return;

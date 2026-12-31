@@ -3,7 +3,7 @@
 // (state.stageId). Switching keeps each stage's unsaved changes as its rehearsal; going live saves (live is the new
 // baseline); loading another stage matches the characters both stages share, so they move instead of re-entering.
 import { MOD, SPOTS, SPOT_QUEUE } from "./constants.js";
-import { STAGE_HOOK, commit, effectiveLabel, getState, identityOf } from "./state.js";
+import { STAGE_HOOK, commit, effectiveLabel, emptyState, getState, identityOf } from "./state.js";
 import { discardChanges, setRemoveGuard } from "./stage.js";
 
 const FLAG = "stage";
@@ -221,6 +221,20 @@ function contentFrom(snap) {
   return { spots: normalSpots(snap.spots).map(a => a.filter(id => puppets[id])), puppets, ...sceneOf(snap) };
 }
 
+/**
+ * STG-28: a stage as it would show if it went live (its rehearsal if it has one, else its saved version), as a whole
+ * stage the renderer can draw for a peek: showing, nothing hidden, every emotion already played (held poses, no replays).
+ */
+export function peekStateOf(id) {
+  const st = stageById(id);
+  if ( !st ) return null;
+  const snap = parse(st.rehearsal) ?? parse(st.saved);
+  if ( !snap ) return null;
+  const content = contentFrom(snap);
+  for ( const p of Object.values(content.puppets) ) p.played = true;
+  return { ...emptyState(), ...content, stage: "showing", paused: false, live: null, puppetsHidden: false, stageId: id };
+}
+
 function stagePuppet(q, id) {
   const actor = q.actorUuid ? fromUuidSync(q.actorUuid, { strict: false }) : null;
   const img = (q.imgFromActor && actor?.img) ? actor.img : q.img;      // STG-21: the actor's current portrait
@@ -384,21 +398,39 @@ async function ensureCurrent() {
 /*  Switching: Go live and Load (STG-16)        */
 /* -------------------------------------------- */
 
-/** Leaving the current stage: keep its changes as its rehearsal (STG-09), or clean it up if abandoned (STG-12). */
+/** Leaving the current stage: keep its changes as its rehearsal (STG-09). Empty stages are kept (STG-12): the Stage Manager's broom removes them. */
 async function leaveCurrent(s) {
   const st = stageById(s.stageId);
   if ( !st ) return;
   const snap = snapshotOf(s);
-  if ( (st.autoName || st.branch) && isEmpty(snap) && !childrenOf(st.id).length ) {
-    await pageDoc(st.id)?.delete();
-    return;
-  }
   if ( isLive(s) ) return;                                                     // live: already saved as it happened
   const rehearsal = sameAs(snap, st.saved) ? null : JSON.stringify(snap);
   if ( rehearsal !== (st.rehearsal ?? null) ) await writeData(st.id, { rehearsal });
 }
 
 const childrenOf = id => listStages().filter(x => x.parent === id);
+
+/**
+ * STG-13: what a stage holds, as Go live would show it (the current stage as it is now; another stage's rehearsal if
+ * it has one, else its saved version): { backdrops, puppets, showing } (showing: puppets with their eye open).
+ */
+export function stageCounts(id, s = getState()) {
+  let snap;
+  if ( id === s.stageId ) snap = snapshotOf(s);
+  else { const st = stageById(id); snap = parse(st?.rehearsal) ?? parse(st?.saved) ?? emptySnapshot(); }
+  const puppets = Object.values(snap.puppets ?? {});
+  return { backdrops: (snap.backdrops ?? []).length, puppets: puppets.length, showing: puppets.filter(p => p.eye).length };
+}
+const countsEmpty = c => !c.backdrops && !c.puppets;
+
+/**
+ * STG-13: the stages the broom would remove: empty (no puppets, no backdrops, unsaved changes included), but never the
+ * current stage, the one players are seeing, or a stage with sub-stages.
+ */
+export function emptyStageIds(s = getState()) {
+  const liveId = liveStage()?.id ?? null;
+  return listStages().filter(x => (x.id !== s.stageId) && (x.id !== liveId) && !childrenOf(x.id).length && countsEmpty(stageCounts(x.id, s))).map(x => x.id);
+}
 
 /**
  * Make a stage the current backstage; `live`: put it in front of players now (Go live), else Load (STG-16).
@@ -449,6 +481,27 @@ export function nextStage(s = getState()) {
   return (i >= 0) ? (tops[i + 1] ?? null) : null;
 }
 
+/**
+ * STG-07c: the stage before the current one in the running order, skipping sub-stages, the mirror of Next: on a
+ * sub-stage it's the stage before its mother's group. Null at the start of the order.
+ */
+export function prevStage(s = getState()) {
+  const list = listStages();
+  const cur = list.find(x => x.id === s.stageId);
+  if ( !cur ) return null;
+  const mother = cur.depth ? cur.parent : cur.id;
+  const tops = list.filter(x => !x.depth);
+  const i = tops.findIndex(x => x.id === mother);
+  return (i > 0) ? tops[i - 1] : null;
+}
+
+/** ◀ Back: goes live with the previous stage (Stopped, Live) or loads it (Frozen), like Next. */
+export async function goBack() {
+  const prev = prevStage();
+  if ( !prev ) return null;
+  return switchTo(prev.id, { live: !isFrozen(getState()) });
+}
+
 /** Next stage ▶: goes live with it (Stopped, Live) or loads it (Frozen). */
 export async function goNext() {
   const next = nextStage();
@@ -456,7 +509,7 @@ export async function goNext() {
   return switchTo(next.id, { live: !isFrozen(getState()) });
 }
 
-/** STG-16a: Back to live keeps another stage's unsaved work as its rehearsal; the live stage's own changes are thrown away. */
+/** STG-16a: Return to frozen keeps another stage's unsaved work as its rehearsal; the live stage's own changes are thrown away. */
 export function backToLive() {
   return serial(async () => {
     const s = getState();
@@ -574,10 +627,7 @@ export function renameStage(id, raw, { confirmFn = null } = {}) {
 export async function newStage() {
   const id = await serial(async () => {
     await ensureCurrent();
-    const s = getState(), st = stageById(s.stageId);
-    // The current stage, if abandoned, is cleaned up on the way out (STG-12): its name is free for the new one.
-    const abandoned = st && (st.autoName || st.branch) && isEmpty(snapshotOf(s)) && !childrenOf(st.id).length;
-    return createPage(autoName(abandoned ? st.id : null), { autoName: true });
+    return createPage(autoName(), { autoName: true });   // STG-12: the stage left behind is kept, empty or not
   });
   return switchTo(id, { live: false, quiet: true });
 }

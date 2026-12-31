@@ -8,9 +8,9 @@ import { CRINGE as CR, CRINGE_BROWN, CRINGE_LINES } from "./face-cringe-art.js";
 const INK = "#2b1a10";
 
 /** Emotions whose face expression replaces the eyes (no blinking) or the mouth (no mouth flap) (PAT-49). */
-export const EYE_EMOTIONS = ["idea", "cringe", "annoyed", "disgust", "sigh", "woozy", "sick", "puke", "unamused", "monocle", "thinking", "confused", "emotional", "sidesplitting", "beaming", "admire", "starstruck", "rage", "love", "dizzy", "shock", "sleep", "tired", "laugh", "happy", "tease", "fear", "surprise", "smug"];
+export const EYE_EMOTIONS = ["idea", "cringe", "annoyed", "disgust", "sigh", "woozy", "sick", "puke", "unamused", "monocle", "thinking", "confused", "emotional", "sidesplitting", "beaming", "admire", "starstruck", "rage", "love", "dizzy", "shock", "sleep", "tired", "laugh", "happy", "tease", "fear", "surprise", "smug", "naughty"];
 /** Emotions that draw their own mouth (it hides while the puppet talks, so the talking mouth shows: PAT-49a). */
-export const MOUTH_EMOTIONS = ["idea", "cringe", "mad", "annoyed", "disgust", "sigh", "woozy", "unwell", "sick", "puke", "unamused", "sidesplitting", "beaming", "starstruck", "anger", "rage", "surprise", "shock", "fear", "tease", "laugh"];
+export const MOUTH_EMOTIONS = ["idea", "cringe", "mad", "annoyed", "disgust", "sigh", "woozy", "unwell", "sick", "puke", "unamused", "sidesplitting", "beaming", "starstruck", "anger", "rage", "surprise", "shock", "fear", "tease", "laugh", "naughty"];
 
 /** Eye distance (the unit every feature is sized by) and the face's tilt in radians. */
 export const eyeDist = f => Math.hypot(f.eyeR.x - f.eyeL.x, f.eyeR.y - f.eyeL.y);
@@ -36,6 +36,23 @@ function spiral(r, w) {
   return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round"/>`;
 }
 
+/** Beaming's big closed-teeth grin (also Naughty's), at eye distance d. */
+function beamGrin(d) {
+  const w = 0.5, h = 0.34;                               // big on purpose: small mouths don't cover the art's own
+  const g = `M${-w*d},${-0.08*d} Q0,${0.03*d} ${w*d},${-0.08*d} Q${w*0.8*d},${h*d} 0,${(h+0.06)*d} Q${-w*0.8*d},${h*d} ${-w*d},${-0.08*d} Z`;
+  const teeth = Array.from({ length: 5 }, (_, k) => { const x = (-0.42 + ((0.84 * (k + 1)) / 6)) * d; return `<path d="M${x},${-0.3*d} V${0.7*d}" stroke="${INK}" stroke-opacity=".55" stroke-width="${0.022*d}"/>`; }).join("");
+  return `<clipPath id="g"><path d="${g}"/></clipPath><path d="${g}" fill="#fff"/>
+    <g clip-path="url(#g)">${teeth}<path d="M${-w*0.94*d},${0.03*d} Q0,${0.22*d} ${w*0.94*d},${0.03*d}" stroke="${INK}" stroke-width="${0.035*d}" fill="none"/></g>
+    <path d="${g}" fill="none" stroke="${INK}" stroke-width="${0.055*d}" stroke-linejoin="round"/>`;
+}
+
+/** A little devil horn (Naughty), base at the bottom, curving up and outward (side -1 = left, 1 = right), at eye distance d. */
+function horn(side, d) {
+  return `<g transform="scale(${side},1)"><path d="M${-0.09*d},${0.2*d} C${-0.04*d},0 ${0.06*d},${-0.18*d} ${0.16*d},${-0.32*d} C${0.12*d},${-0.12*d} ${0.12*d},${0.04*d} ${0.09*d},${0.2*d} Z"
+    fill="#e53935" stroke="#7f0000" stroke-width="${0.03*d}" stroke-linejoin="round"/>
+    <path d="M${-0.02*d},${0.08*d} C0,${-0.04*d} ${0.05*d},${-0.14*d} ${0.11*d},${-0.24*d}" stroke="#fff" stroke-opacity=".5" stroke-width="${0.02*d}" stroke-linecap="round" fill="none"/></g>`;
+}
+
 function vein(s) {
   const piece = `M${-22*s},${-38*s} Q0,${-10*s} ${22*s},${-38*s}`;
   return [0, 90, 180, 270].map(a => `<path transform="rotate(${a + 12})" d="${piece}" stroke="#c62828" stroke-width="${10*s}" stroke-linecap="round" fill="none"/>`).join("");
@@ -51,8 +68,11 @@ function vein(s) {
  *   kind "feat" pops in; "tear" runs down from its top. x, y: the part's anchor in picture pixels.
  *   mouth: drawn at the mouth (the mouth itself and anything with it: puke, thermometer, puffed cheeks), so it
  *   hides while the puppet talks (PAT-49a).
+ *   pin (PAT-47b): what happens to the part once the emotion settles into its pinned (held) pose:
+ *     "stay" (the default: the expression itself, Monocle's monocle…) · "go" (a prop drawn only while the emotion
+ *     plays; the held icon by the head takes over) · "settle" (the case draws a resting version when `held`).
  */
-export function expressionParts(f, emotion) {
+export function expressionParts(f, emotion, { held = false } = {}) {
   const d = eyeDist(f);
   const ang = faceAngle(f);
   const parts = [];
@@ -292,14 +312,21 @@ export function expressionParts(f, emotion) {
     case "beaming": {                                    // arched happy eyes and a big grin, teeth closed (tooth lines the full height)
       both(side => `<ellipse rx="${0.33*d}" ry="${0.22*d}" fill="${skin(side)}" filter="url(#s)"/>
         <path d="M${-0.25*d},${0.06*d} Q0,${-0.28*d} ${0.25*d},${0.06*d}" stroke="${INK}" stroke-width="${0.065*d}" stroke-linecap="round" fill="none"/>`);
-      const w = 0.5, h = 0.34;                           // big on purpose: small mouths don't cover the art's own
-      const g = `M${-w*d},${-0.08*d} Q0,${0.03*d} ${w*d},${-0.08*d} Q${w*0.8*d},${h*d} 0,${(h+0.06)*d} Q${-w*0.8*d},${h*d} ${-w*d},${-0.08*d} Z`;
-      const teeth = Array.from({ length: 5 }, (_, k) => { const x = (-0.42 + ((0.84 * (k + 1)) / 6)) * d; return `<path d="M${x},${-0.3*d} V${0.7*d}" stroke="${INK}" stroke-opacity=".55" stroke-width="${0.022*d}"/>`; }).join("");
-      mouth(`<clipPath id="g"><path d="${g}"/></clipPath><path d="${g}" fill="#fff"/>
-        <g clip-path="url(#g)">${teeth}<path d="M${-w*0.94*d},${0.03*d} Q0,${0.22*d} ${w*0.94*d},${0.03*d}" stroke="${INK}" stroke-width="${0.035*d}" fill="none"/></g>
-        <path d="${g}" fill="none" stroke="${INK}" stroke-width="${0.055*d}" stroke-linejoin="round"/>`);
+      mouth(beamGrin(d));
       break;
     }
+    case "naughty":                                      // sly brows slanting down to the nose, narrowed eyes glancing aside, Beaming's big grin
+      both(side => `<ellipse rx="${0.33*d}" ry="${0.24*d}" fill="${skin(side)}" filter="url(#s)"/>
+        <path d="M${-0.25*d},${0.02*d} Q0,${-0.1*d} ${0.25*d},${0.02*d} Q0,${0.1*d} ${-0.25*d},${0.02*d} Z" fill="#fff" stroke="${INK}" stroke-width="${0.035*d}"/>
+        <circle cx="${0.1*d}" cy="${0.01*d}" r="${0.065*d}" fill="${INK}"/>
+        <path d="M${-0.27*d},${-0.02*d} Q0,${-0.12*d} ${0.27*d},${-0.02*d}" stroke="${INK}" stroke-width="${0.05*d}" stroke-linecap="round" fill="none"/>
+        <path d="M${side*0.38*d},${-0.46*d} L${-side*0.2*d},${-0.24*d}" stroke="${INK}" stroke-width="${0.075*d}" stroke-linecap="round"/>`);
+      for ( const side of [-1, 1] ) {                    // one devil horn above each brow, only while it plays (PAT-47b: the horns icon takes over when pinned)
+        add(shifted(side < 0 ? f.eyeL : f.eyeR, ang, side * 0.08 * d, -0.9 * d), horn(side, d), 0.45 * d);
+        parts.at(-1).pin = "go";
+      }
+      mouth(beamGrin(d));
+      break;
     case "happy":                                        // gentle closed eyes and blush
       both(side => lid(side) + `<path d="M${-0.22*d},${0.03*d} Q0,${-0.08*d} ${0.22*d},${0.03*d}" stroke="${INK}" stroke-width="${0.05*d}" stroke-linecap="round" fill="none"/>
         <ellipse cx="${side*0.12*d}" cy="${0.42*d}" rx="${0.2*d}" ry="${0.1*d}" fill="#f06292" fill-opacity=".35"/>`);
@@ -334,7 +361,7 @@ export function expressionParts(f, emotion) {
         <path d="M${-0.28*d},${0.05*d} Q0,0 ${0.28*d},${0.05*d}" stroke="${INK}" stroke-width="${0.055*d}" stroke-linecap="round" fill="none"/>`);
       break;
     case "cringe": {                                     // 😖: brows sagging out and ticking up at the bridge over dark half-eyes with a crease under each, a V furrow, nose wrinkles, a lopsided grimace of clenched teeth
-      const k = d / 180;                                 // the traced picture's eye distance is 180 px
+      const k = 0.9 * d / 180;                           // the traced picture's eye distance is 180 px; drawn 10% smaller
       const shape = (key, fill) => `<path d="${CR[key]}" fill="${fill}" fill-rule="evenodd"/>`;
       const darken = c => { const m = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(c ?? "") ?? (/^#[0-9a-f]{6}$/i.test(c ?? "") ? [0, ...[1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))] : null); return m ? `rgb(${[1, 2, 3].map(i => Math.round(m[i] * 0.62)).join(",")})` : CRINGE_LINES; };
       const wrinkle = f.skinDark || darken(skin(-1));    // wrinkle lines: a dark flesh tone sampled from the face, else the lid skin darkened
@@ -346,7 +373,7 @@ export function expressionParts(f, emotion) {
       add(mid, `<g transform="scale(${k}) translate(-255,-228)">${orange("furrow")}</g>`, 0.45 * d);
       const nose = { x: mid.x + ((f.mouth.x - mid.x) * 0.54), y: mid.y + ((f.mouth.y - mid.y) * 0.54) };
       add(shifted(nose, ang, 0.04 * d, 0), `<g transform="scale(${k}) translate(-268,-238)">${orange("noseSm")}</g>`, 0.3 * d);
-      const m = 0.0037 * d;                              // the mouth drawing is 0.37 of the picture's scale
+      const m = 0.9 * 0.0037 * d;                        // the mouth drawing is 0.37 of the picture's scale; 10% smaller too
       mouth(`<filter id="m" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="${(0.07*d).toFixed(2)}"/></filter>
         <ellipse cy="${0.06*d}" rx="${0.64*d}" ry="${0.38*d}" fill="${skin(-1)}" filter="url(#m)"/>
         <g transform="translate(0,${0.02*d}) scale(${m}) translate(-268,-380)">${brown("mouth")}<path d="${CR.teeth}" fill="#fff"/>${orange("cheekL")}${orange("cheekR")}${orange("chin")}</g>`);
@@ -437,7 +464,8 @@ export function expressionParts(f, emotion) {
     default:
       break;
   }
-  return parts;
+  for ( const p of parts ) p.pin ??= "stay";
+  return held ? parts.filter(p => p.pin !== "go") : parts;   // PAT-47b: the pinned pose leaves out the "go" props
 }
 
 /**

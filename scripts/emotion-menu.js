@@ -3,6 +3,7 @@
 // stronger versions of one another share a row, whose submenu (on hover) lists them mildest to strongest.
 import { MOD } from "./constants.js";
 import { emotionName, emotionsData, getEmotion } from "./emotions.js";
+import { searchBoxHTML } from "./menu-search.js";
 
 /** The groups: the row's emotion (the key) and its members, mildest to strongest. */
 export const EMOTION_GROUPS = {
@@ -30,8 +31,9 @@ export function emotionBadge(id, cls = "pat-emo-badge") {
  * @param {boolean} [opts.modes]    each emotion also gets its duration buttons (PAT-41b): 1× (play once, then back), a stopwatch
  *                                  (hold it for the set time, then <clear>) and a pin (keep it); clicking the text pins
  * @param {string}  [opts.timer]    extra HTML on the button (e.g. the time left on a stopwatch emotion)
+ * @param {string}  [opts.search]   PAT-44d: which list this is, for its type-ahead search box (its text is kept while it redraws)
  */
-export function emotionMenuHTML(cur, { open = false, compact = false, top = "", off = false, modes = false, timer = "" } = {}) {
+export function emotionMenuHTML(cur, { open = false, compact = false, top = "", off = false, modes = false, timer = "", search = "emo" } = {}) {
   const known = new Set(emotionsData().emotions.map(e => e.id));
   const inGroup = new Set(Object.values(EMOTION_GROUPS).flat());
   const rowsTop = [...Object.keys(EMOTION_GROUPS).filter(id => known.has(id)), ...[...known].filter(id => !inGroup.has(id))]
@@ -63,7 +65,7 @@ export function emotionMenuHTML(cur, { open = false, compact = false, top = "", 
   return `<div class="pat-emo-menu ${open ? "open" : ""} ${compact ? "compact" : ""} ${off ? "off" : ""}">
     <button type="button" class="pat-emo-toggle" aria-haspopup="menu" aria-expanded="${!!open}" ${compact ? `data-tooltip="${esc(emotionName(cur || "clear"))}"` : ""}>${emotionBadge(cur)}${label}${timer}
       <i class="fa-solid fa-caret-down pat-emo-caret" inert></i></button>
-    <div class="pat-fx-list pat-emo-list" role="menu">${top}${item("")}<div class="pat-fx-sep"></div>${rows}</div>
+    <div class="pat-fx-list pat-emo-list" role="menu">${searchBoxHTML(search)}${top}${item("")}<div class="pat-fx-sep"></div>${rows}</div>
   </div>`;
 }
 

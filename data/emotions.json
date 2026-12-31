@@ -32,7 +32,8 @@
     "fidget",
     "fume",
     "rage",
-    "sigh"
+    "sigh",
+    "shimmy"
   ],
   "emotions": [
     {
@@ -572,6 +573,21 @@
       "held": "modules/puppet-art-theater/art/emotions/smug-held.svg",
       "tint": null,
       "puppetMotion": "lean"
+    },
+    {
+      "id": "naughty",
+      "name": "PAT.Emotion.naughty",
+      "badge": "modules/puppet-art-theater/art/emotions/naughty-badge.svg",
+      "effect": {
+        "art": "modules/puppet-art-theater/art/emotions/naughty-effect.svg",
+        "motion": "pop",
+        "count": 1,
+        "duration": 1.0
+      },
+      "held": "modules/puppet-art-theater/art/emotions/naughty-held.svg",
+      "tint": null,
+      "puppetMotion": "shimmy",
+      "faceDrawsArt": "playing"
     },
     {
       "id": "unamused",

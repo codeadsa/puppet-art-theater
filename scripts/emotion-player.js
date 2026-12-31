@@ -78,6 +78,7 @@ const PUPPET_MOTIONS = {
   lean:    { ms: 800,  n: 1,  persist: true, f: ph => ({ r: -4 * ph }) },
   jolt:    { ms: 500,  n: 1,  f: ph => { const k = ph < 0.15 ? ph / 0.15 : Math.max(0, 1 - ((ph - 0.15) / 0.5)); return { y: -6 * k, r: -5 * k, s: 1 + (0.04 * k), b: 1 + k }; } },
   wiggle:  { ms: 500,  n: 3,  f: ph => ({ x: 6 * Math.sin(2 * Math.PI * ph), r: 4 * Math.sin(2 * Math.PI * ph) }) },
+  shimmy:  { ms: 700,  n: 3,  f: ph => ({ x: 3.5 * Math.sin(2 * Math.PI * ph), r: 2 * Math.sin(2 * Math.PI * ph) }) },   // Naughty: a sly little shimmy, smaller than Tease's wiggle
   slump:   { ms: 1600, n: 1,  persist: true, f: ph => ({ y: 12 * ph, r: 3 * ph, sy: 1 - (0.04 * ph) }) },
   fidget:  { ms: 400,  n: 4,  f: ph => ({ x: 3 * Math.sin(2 * Math.PI * ph), r: Math.sin(2 * Math.PI * ph) }) },
   fume:    { ms: 300,  n: 5,  f: ph => ({ x: 12 * Math.sin(2 * Math.PI * ph), r: 1.2 * Math.sin(2 * Math.PI * ph) }) },   // Anger: a harder shake
@@ -153,14 +154,26 @@ export class EmotionPlayer {
     this.view.face?.setTint(this.view.sprite.tint);      // face drawings share the picture's tint
     // Mad and Anger: their art (the vein) is already drawn on the face when the face expression shows, so the
     // copy by the head is left out (one vein, not two). Puppets with no face drawings still get it by the head.
+    // "playing" (Naughty, PAT-47b): the face draws it only while the emotion plays; pinned, the held icon takes over.
     const artOnFace = !!def.faceDrawsArt && !!this.view.face?.face && !!game.settings.get(MOD, "faceExpression");
+    const heldOnFace = artOnFace && (def.faceDrawsArt !== "playing");
     if ( !play ) {
       this.#persistentEnd(def);
-      if ( !artOnFace ) await this.#showHeld(def);
+      if ( !heldOnFace ) await this.#showHeld(def);
       return;
     }
     this.#puppetMotion(def);
     if ( !artOnFace ) await this.#playEffect(def);
+    else if ( !heldOnFace ) this.#holdAfterPlays(def);
+  }
+
+  /** The effect's length without drawing it (the face drew it), then the pinned pose: the face settles, the held icon shows. */
+  #holdAfterPlays(def) {
+    const plays = def.plays ?? emotionsData().plays ?? 3;
+    const total = (def.effect?.duration ?? 0.9) * 1000 * plays;
+    const t = this.anim.tween({ duration: total, ease: k => k, update: () => {},
+      done: () => { if ( t.cancelled || (this.def !== def) ) return; this.view.face?.toHeld?.(); this.#showHeld(def); } });
+    this.tweens.push(t);
   }
 
   async #texture(src) {
@@ -210,6 +223,7 @@ export class EmotionPlayer {
         if ( t.cancelled ) return;
         for ( const sp of this.sprites ) sp.destroy();
         this.sprites = [];
+        this.view.face?.toHeld?.();                      // PAT-47b: the face settles into its pinned pose too
         this.#showHeld(def);
       }
     });
