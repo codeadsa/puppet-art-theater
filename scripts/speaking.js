@@ -17,6 +17,12 @@ const playerTalk = new Map();   // GM: user id -> puppet id
 let remotePlayers = [];         // players: the players' speakers the GM sent
 let lastPlayers = "";
 let sentPlayerTalk = null;      // players: what this player last asked for
+// PAT-35e, 51a: who was talking when the stage froze. They keep talking for everyone until Go live; talk changes made
+// while frozen only show in the GM's Preview. The GM remembers it and sends it with every speaker message, so a
+// player who reloads or joins while frozen sees the same speaker as everyone else.
+let frozen = null;              // GM: the speakers at the freeze (null while not frozen)
+let remoteFrozen = null;        // players: the frozen speakers the GM sent
+let lastFrozen = "";
 // PAT-65i: the GM can mute players' talk signals and/or their emotion changes for this session (until the GM's
 // next reload; not saved). The GM's screen sends it to everyone, so players' screens stop offering them too.
 const mutes = { talk: false, emotions: false, requests: false, cameos: false };   // cameos: PAT-95
@@ -51,6 +57,12 @@ export function playerSpeakers() {
   return [...new Set(playerTalk.values())].filter(id => enabled(id));
 }
 
+/** While frozen: the puppets that were talking when the stage froze (they keep talking on the live stage). Null while not frozen. */
+export const frozenSpeakers = () => (game.user.isGM ? frozen : remoteFrozen);
+
+/** What the GM tells everyone: the speaker, the players' speakers and the frozen speakers. */
+const speakerMsg = () => ({ type: "speaker", id: currentSpeaker(), players: playerSpeakers(), frozen });
+
 /** Whether this puppet has the talk animation: the GM's speaker or a player's. */
 export const isSpeaking = id => !!id && ((currentSpeaker() === id) || playerSpeakers().includes(id));
 
@@ -69,11 +81,13 @@ function announce({ force = false } = {}) {
   const sp = currentSpeaker();
   const players = playerSpeakers();
   const key = players.join(",");
-  const changed = (sp !== last) || (key !== lastPlayers);
+  const fKey = frozen ? frozen.join(",") : "";
+  const changed = (sp !== last) || (key !== lastPlayers) || (fKey !== lastFrozen);
   if ( !changed && !force ) return;
   last = sp;
   lastPlayers = key;
-  if ( changed && game.user.isGM ) game.socket.emit(CHANNEL, { type: "speaker", id: sp, players });
+  lastFrozen = fKey;
+  if ( changed && game.user.isGM ) game.socket.emit(CHANNEL, speakerMsg());
   Hooks.callAll(SPEAKER_HOOK, sp);
 }
 
@@ -117,7 +131,7 @@ export function registerSpeaking() {
     // A player who just loaded asks who is talking (the speaker isn't saved); the active GM answers.
     if ( msg?.type === "askSpeaker" ) {
       if ( game.user.isGM && (game.users.activeGM === game.user) ) {
-        game.socket.emit(CHANNEL, { type: "speaker", id: currentSpeaker(), players: playerSpeakers() });
+        game.socket.emit(CHANNEL, speakerMsg());
         game.socket.emit(CHANNEL, { type: "playerMutes", mutes });
       }
       return;
@@ -141,6 +155,7 @@ export function registerSpeaking() {
     if ( (msg?.type !== "speaker") || game.user.isGM ) return;
     remote = msg.id ?? null;
     remotePlayers = Array.isArray(msg.players) ? msg.players : [];
+    remoteFrozen = Array.isArray(msg.frozen) ? msg.frozen : null;
     Hooks.callAll(SPEAKER_HOOK, remote);
   });
   // A player who leaves stops talking.
@@ -151,6 +166,9 @@ export function registerSpeaking() {
   // The hold ends when the puppet is disabled or removed (Hide stage doesn't end it, PAT-51).
   Hooks.on(STAGE_HOOK, s => {
     if ( !game.user.isGM ) return;
+    // The freeze takes a note of who is talking now (before any change made while frozen); Go live clears it.
+    if ( s.paused && !frozen ) frozen = [...new Set([currentSpeaker(), ...playerSpeakers()].filter(Boolean))];
+    else if ( !s.paused ) frozen = null;
     if ( held && !s.puppets[held]?.eye ) held = null;
     if ( hover && !s.puppets[hover]?.eye ) hover = null;
     for ( const [user, id] of playerTalk ) if ( !s.puppets[id]?.eye ) playerTalk.delete(user);

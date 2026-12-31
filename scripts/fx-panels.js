@@ -3,6 +3,8 @@
 // is one group of buttons in the panel; a part's values may depend on another part (Blur's option on its type).
 // A "multi" part is a set of toggles (any mix, at least one on), saved as its values run together: Birds' sizes "13".
 
+const BIRD_COLOURS = ["black", "blue", "red", "yellow", "white"];   // the little birds' colours (PAT-67d)
+
 export const PANELS = {
   // Blur: Type · Option (Motion: direction, Zoom: in / out; none for the others) · Strength
   blur: {
@@ -16,14 +18,19 @@ export const PANELS = {
     ]
   },
   // Birds: Colour · Shape (Stubby · Long; none for the Phoenix and the Seagull) · Size · Frequency
+  // Birds: Bird first (the little birds' two shapes, or a special bird), then its Colour (Stubby and Long only), so a
+  // click only ever changes what's below it.
   birds: {
-    default: "black.stubby.2.2",
-    upgrade: g => ((g.length === 3) && /^\d+$/.test(g[1]) ? [g[0], "", g[1], g[2]] : g),   // saved before Shape ("white.13.3"): the default shape
+    default: "stubby.black.2.2",
+    upgrade: g => {
+      if ( (g.length === 3) && /^\d*$/.test(g[1]) ) g = [g[0], "", g[1], g[2]];               // before Shape: "white.13.3", "phoenix.2.3"
+      if ( BIRD_COLOURS.includes(g[0]) ) return [g[1] || "stubby", g[0], g[2] ?? "", g[3] ?? ""];   // colour first: "black.stubby.2.2" → "stubby.black.2.2"
+      return g;                                                                                   // bird first ("seagull..2.2" reads the same both ways)
+    },
     parts: [
-      { key: "colour", cap: "colour", values: () => ["black", "blue", "red", "yellow", "white", "seagull", "phoenix"], label: v => `Colour.${v}`,
-        swatch: { black: "#2a2a30", blue: "#3d8fe0", red: "#d8342a", yellow: "#f2c81e", white: "#f5f5f5", phoenix: "conic-gradient(#1fa37a 0 35%, #ff5a1f 0 65%, #ffcf3a 0 85%, #9a5cff 0)",
-          seagull: "linear-gradient(180deg, #9aa3ad 0 45%, #f7f7f5 0)" } },
-      { key: "shape", cap: "shape", values: c => (["phoenix", "seagull"].includes(c.colour) ? [] : ["stubby", "long"]), label: v => `Shape.${v}` },
+      { key: "bird", cap: "bird", values: () => ["stubby", "long", "seagull", "phoenix"], label: v => `Bird.${v}` },
+      { key: "colour", cap: "colour", values: c => (["stubby", "long"].includes(c.bird) ? BIRD_COLOURS : []), label: v => `Colour.${v}`,
+        swatch: { black: "#2a2a30", blue: "#3d8fe0", red: "#d8342a", yellow: "#f2c81e", white: "#f5f5f5" } },
       { key: "size", cap: "size", values: () => [0, 1, 2, 3], label: v => `Size.${v}`, multi: true },   // any mix of distances; Frequency stays the total (X-small: 0, so 1 · 2 · 3 keep their meaning)
       { key: "freq", cap: "freq", values: () => [0, 1, 2, 3], label: v => `Freq.${v}` }   // One (0: a single bird at a time; saved as 0 so Few · Some · Many keep 1 · 2 · 3)
     ]

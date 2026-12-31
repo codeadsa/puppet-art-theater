@@ -206,10 +206,10 @@
       },
       "puppetEdge": {
         "Name": "Puppet edge on cut-out art",
-        "Hint": "Helps puppets with a transparent background stand out. Dark glow: a soft dark halo all the way round. Rim light: a warm rim along the top and left edges, fading out partway down, like a spotlight from the top left. Bokeh: the backdrop right around the figure goes out of focus, like a camera focusing on the puppet (over a backdrop only; none over the bare map). Default: Rim light.",
+        "Hint": "Helps puppets with a transparent background stand out. Dark outline: a soft dark halo all the way round. Rim light: a warm rim along the top and left edges, fading out partway down, like a spotlight from the top left. Bokeh: the backdrop right around the figure goes out of focus, like a camera focusing on the puppet (over a backdrop only; none over the bare map). Default: Rim light.",
         "Choices": {
           "none": "None",
-          "glow": "Dark glow",
+          "glow": "Dark outline",
           "rim": "Rim light",
           "bokeh": "Bokeh"
         }
@@ -483,9 +483,9 @@
           "Str": { "1": "Low", "2": "Medium", "3": "High" }
         },
         "birds": {
-          "Cap": { "colour": "Colour", "shape": "Shape", "size": "Size", "freq": "Frequency" },
-          "Colour": { "black": "Black", "blue": "Blue", "red": "Red", "yellow": "Yellow", "white": "White", "seagull": "Seagull", "phoenix": "Phoenix" },
-          "Shape": { "stubby": "Stubby", "long": "Long" },
+          "Cap": { "bird": "Bird", "colour": "Colour", "size": "Size", "freq": "Frequency" },
+          "Bird": { "stubby": "Stubby", "long": "Long", "seagull": "Seagull", "phoenix": "Phoenix" },
+          "Colour": { "black": "Black", "blue": "Blue", "red": "Red", "yellow": "Yellow", "white": "White" },
           "Size": { "0": "X-small", "1": "Small", "2": "Medium", "3": "Large" },
           "Freq": { "0": "One", "1": "Few", "2": "Some", "3": "Many" }
         },
@@ -685,6 +685,7 @@
       "blood": "Blood splatter",
       "Actions": "One-time",
       "Group": {
+        "OnNow": "On now",
         "Environment": "Environment",
         "Creatures": "Creatures",
         "Fx": "FX",

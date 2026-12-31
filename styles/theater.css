@@ -77,10 +77,12 @@
 .pat-backstage .pat-spot h3 { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: var(--font-size-12, 12px); font-weight: 600; border: none; opacity: 0.8; }
 /* The wrapper ignores the mouse, so it can never sit over the icons that stick out past the picture. */
 /* PAT-34h: the Add puppet tile at the top of a spot's queue (where the next puppet goes): only while the mouse is over
-   that spot, or keyboard focus is inside it, so there aren't six + tiles on show */
-.pat-backstage .pat-spot-add { align-self: center; width: 64px; height: 20px; margin-top: 8px; padding: 0; min-width: 0; display: flex; align-items: center; justify-content: center;
+   that spot, so there aren't six + tiles on show (keyboard focus inside the spot used to show it too: set aside for now). min-height 0: Foundry makes every button at least 28 px tall. Only the hover colours fade (Foundry fades
+   everything on a button, which kept the + on show for half a second after the mouse left its spot) */
+.pat-backstage .pat-spot-add { align-self: center; width: 64px; height: 20px; min-height: 0; transition: border-color 0.5s, color 0.5s, background-color 0.5s; margin-top: 8px; padding: 0; min-width: 0; display: flex; align-items: center; justify-content: center;
   border: 2px dashed rgba(255, 255, 255, 0.35); border-radius: 4px; background: rgba(255, 255, 255, 0.04); color: rgba(255, 255, 255, 0.75); visibility: hidden; }
-.pat-backstage .pat-spot:hover .pat-spot-add, .pat-backstage .pat-spot:focus-within .pat-spot-add { visibility: visible; }
+.pat-backstage .pat-spot:hover .pat-spot-add { visibility: visible; }
+/* Keyboard controls set aside for now: put back ", .pat-backstage .pat-spot:focus-within .pat-spot-add" in the rule above. */
 .pat-backstage .pat-spot-add:hover { border-color: var(--color-warm-1, #e2b552); color: var(--color-warm-1, #e2b552); background: rgba(226, 181, 82, 0.1); }
 .pat-backstage .pat-spots.pat-spots-empty { position: relative; }
 .pat-backstage .pat-spots.pat-spots-empty::after { content: attr(data-empty-hint); position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 0.85em; opacity: 0.6; pointer-events: none; }
@@ -290,7 +292,8 @@
 .pat-backstage .pat-bottom .pat-menu-items > button:last-child { min-height: 40px; }   /* PAT-35d: the last choice covers the (two-line) menu button exactly */
 .pat-backstage .pat-menu-items button i, .pat-backstage .pat-menu-toggle i:first-child { width: 1.2em; text-align: center; margin-right: 4px; }
 .pat-backstage .pat-sep { width: 1px; align-self: stretch; background: var(--color-border, #555); }
-.pat-backstage:not(.pat-stagemgr) .window-header .window-title { flex: 0 1 auto; }   /* Backstage only: room for the stage name and pill; the Stage Manager keeps the X at the far right */
+#puppet-art-theater-backstage > .window-header .window-title { flex: 0 1 auto; }   /* Backstage itself only (by its id): room for the stage name and pill, which pushes ⋮ and × to the far right.
+   Other windows that borrow Backstage's look (Stage Manager, Mark the face) keep Foundry's stretching title, so their ⋮ and × stay at the far right too. */
 .pat-backstage .window-header .pat-pill { flex: none; margin-left: auto; margin-right: 6px; padding: 1px 9px; border-radius: 10px; font-size: 11px; font-weight: 700; line-height: 1.6; background: #555; color: #fff; }
 .pat-backstage .window-header .pat-pill.showing { background: #4caf50; color: #000; }
 .pat-backstage .window-header .pat-pill.paused { background: #ffb74d; color: #000; }
@@ -507,5 +510,6 @@ body.pat-backdrop-up #token-hud, body.pat-backdrop-up #pf2e-hud-token, body.pat-
 .pat-backstage .pat-menu-more { margin-left: auto; padding-left: 8px; opacity: 0.6; }
 .pat-backstage .pat-menu-sub { display: none; position: absolute; left: calc(100% + 4px); top: -5px; z-index: 21; flex-direction: column; gap: 3px;
   padding: 4px; white-space: nowrap; border: 1px solid var(--color-border, #555); border-radius: 5px; background: var(--color-bg, #1e1e1e); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
-.pat-backstage .pat-menu-row:hover > .pat-menu-sub, .pat-backstage .pat-menu-row:focus-within > .pat-menu-sub { display: flex; }
+.pat-backstage .pat-menu-row:hover > .pat-menu-sub { display: flex; }
+/* Keyboard controls set aside for now: put back ", .pat-backstage .pat-menu-row:focus-within > .pat-menu-sub" in the rule above. */
 .pat-backstage .pat-menu-sub::before { content: ""; position: absolute; left: -8px; top: 0; bottom: 0; width: 8px; }   /* a bridge, so moving across the gap keeps it open */

@@ -1383,8 +1383,10 @@ function gullFrames() {
 class Birds extends Effect {
   constructor(ctx, v) {
     super();
-    const { colour, shape, size, freq } = parseChoice("birds", v);
-    Object.assign(this, { colour, shape: shape || null, sizes: [].concat(size), freq });
+    const { bird, colour: tint, size, freq } = parseChoice("birds", v);
+    const shape = ["stubby", "long"].includes(bird) ? bird : null;     // a little bird's shape; null for a special bird
+    const colour = shape ? tint : bird;                                // a special bird goes by its own name (no tint)
+    Object.assign(this, { colour, shape, sizes: [].concat(size), freq });
     this.size = this.sizes.length === 1 ? this.sizes[0] : this.sizes; // (for info)
     this.spans = { 0: [7, 11], 1: [14, 22], 2: [26, 40], 3: [48, 70] };   // a Stubby bird's length side-on, in px (at 1920 wide), per distance (X-small: half of Small)
     // One (0): a single bird on screen at a time, the next 2–5 s after it has gone · Few · Some · Many: flocks.

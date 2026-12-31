@@ -35,13 +35,18 @@ const BD_TRANSITIONS = ["crossfade", "fadeBlack", "slideLeft", "slideRight", "sl
 /** A picture's file name, for tooltips. */
 const fileName = path => { try { return decodeURIComponent(String(path).split("/").pop().split("?")[0]); } catch(err) { return String(path); } };
 
+// PAT-70: Backstage is never narrower than this (unless the screen itself is), so the bottom panel always fits on one
+// row. The widest case is Frozen with long stage names: Go live, Sneak Peek, Return to frozen, Back and Next (three of
+// them naming a stage), Hide, Remove and the settings need about 1,305 px of panel.
+export const BACKSTAGE_MIN_WIDTH = 1310;
+
 export class Backstage extends ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: `${MOD}-backstage`,
     classes: ["pat-backstage"],
     tag: "div",
     window: { title: "PAT.Backstage.Title", icon: "fa-solid fa-masks-theater", resizable: true },
-    position: { width: 1000, height: 710 },   // six spot columns of four (PAT-23, 32)
+    position: { width: BACKSTAGE_MIN_WIDTH, height: 710 },   // six spot columns of four (PAT-23, 32); the bottom panel on one row
     actions: {
       // Preview turns itself off on Show stage, after the stage is live, so the previewed puppets enter with animations (PAT-75a).
       showStage: async () => { await showStage(); setPreview(false); },
@@ -75,7 +80,7 @@ export class Backstage extends ApplicationV2 {
   constructor(options = {}) {
     // PAT-70: Foundry remembers Backstage's size and position (kept per GM, on this browser).
     const saved = { ...(game.settings.get(MOD, "backstagePosition") ?? {}) };
-    if ( saved.width && (saved.width < 900) ) saved.width = 1000;   // saved before there were six spots: widen once
+    if ( saved.width && (saved.width < BACKSTAGE_MIN_WIDTH) ) saved.width = BACKSTAGE_MIN_WIDTH;   // saved when Backstage was narrower: widen once
     super(foundry.utils.mergeObject(options, { position: saved }, { inplace: false }));
   }
 
@@ -650,7 +655,16 @@ export class Backstage extends ApplicationV2 {
     // The Filters and Effects dropdowns (PAT-67, 67a): one open at a time (`_fxOpen` = "filters", "effects" or null).
     // Ticking a filter or playing an effect keeps it open; a click anywhere else (or Esc) closes it.
     const setFxOpen = kind => {
+      const was = this._fxOpen;
       this._fxOpen = kind || null;
+      // PAT-67: "On now" at the top of Filters stays as it was when the list opened (nothing jumps under the mouse);
+      // closing it brings it up to date for next time.
+      if ( (this._fxOpen === "filters") && (was !== "filters") ) this._fxPinned = pinnedNow(getState());
+      else if ( (was === "filters") && (this._fxOpen !== "filters") ) {
+        const stale = this._fxPinned && (this._fxPinned.keys.join() !== pinnedNow(getState()).keys.join());
+        this._fxPinned = null;
+        if ( stale ) this.render();
+      }
       for ( const m of content.querySelectorAll(".pat-fx-menu") ) {
         const open = m.dataset.fxKind === this._fxOpen;
         m.classList.toggle("open", open);
@@ -714,7 +728,7 @@ export class Backstage extends ApplicationV2 {
       const row = event.target.closest?.(".pat-fx-row");
       placeSub(row);
       const pk = row?.querySelector(":scope > .pat-fx-item")?.dataset.fx;
-      if ( pk && isPanelFx(pk) ) this._panelHold = pk;               // PAT-67c/d: its panel survives the redraw a click causes
+      if ( pk && isPanelFx(pk) ) { this._panelHold = pk; this._panelHoldPin = row.classList.contains("pat-fx-pinrow"); }   // PAT-67c/d: its panel survives the redraw a click causes (the On now copy or the one in its group)
     });
     content.addEventListener("pointerout", event => {
       const row = event.target.closest?.(".pat-fx-row");
@@ -864,6 +878,13 @@ export class Backstage extends ApplicationV2 {
     };
     const items = Object.entries(GROUPS).map(([g, keys]) =>
       `<div class="pat-fx-sep">${loc(`Fx.Group.${g}`)}</div>${az(keys.filter(k => BACKDROP_FX.includes(k))).map(row).join("")}`).join("");
+    // PAT-67: "On now" first: the filters on this backdrop again (they stay ticked in their groups too), in the list's
+    // order. While the list is open it keeps the ones it opened with (one switched off stays, unticked, until next time).
+    if ( this._fxPinned && (this._fxPinned.bd !== state.activeBackdrop) ) this._fxPinned = pinnedNow(state);   // another backdrop: its filters
+    const pinSet = new Set(((this._fxOpen === "filters") && this._fxPinned ? this._fxPinned : pinnedNow(state)).keys);
+    const listOrder = Object.values(GROUPS).flatMap(keys => az(keys.filter(k => BACKDROP_FX.includes(k))));
+    const pinRows = listOrder.filter(k => pinSet.has(k)).map(k => row(k).replace(`<div class="pat-fx-row">`, `<div class="pat-fx-row pat-fx-pinrow">`)).join("");
+    const onNow = pinRows ? `<div class="pat-fx-sep pat-fx-onnow">${loc("Fx.Group.OnNow")}</div>${pinRows}` : "";
     // PAT-67a: one-time actions, no checkbox: click plays it once for everyone (middle degree), or hover for a degree.
     const AICONS = { earthquake: "fa-house-crack", jiggle: "fa-water", blood: "fa-droplet", flash: "fa-burst", lightning: "fa-bolt-lightning", shockwave: "fa-bullseye", spiritSwirl: "fa-hurricane" };
     const actions = az(BACKDROP_ACTIONS).map(k => {
@@ -890,7 +911,7 @@ export class Backstage extends ApplicationV2 {
       <circle cx="13" cy="8" r="6" fill="#8e24aa" clip-path="url(#pat-fx-filters-clip)"/></svg>`;
     return `<div class="pat-fx-btns">
       ${menu("filters", active, loc("Fx.NeedBackdrop"), FILTERS_ICON, `${loc("Fx.Button")}${count}`,
-        `${searchBoxHTML("bs-fx")}<button type="button" class="pat-fx-clear" ${Object.keys(on).length ? "" : "disabled"}><i class="fa-solid fa-broom" inert></i> ${loc("Fx.ClearAll")}</button>${items}`)}
+        `${searchBoxHTML("bs-fx")}<button type="button" class="pat-fx-clear" ${Object.keys(on).length ? "" : "disabled"}><i class="fa-solid fa-broom" inert></i> ${loc("Fx.ClearAll")}</button>${onNow}${items}`)}
       ${menu("effects", playable, loc("Fx.NeedLive"), `<i class="fa-solid fa-wand-magic-sparkles" inert></i>`, loc("Fx.EffectsButton"),
         `${searchBoxHTML("bs-act")}${actions}`)}
     </div>`;
@@ -1001,6 +1022,12 @@ export class Backstage extends ApplicationV2 {
     content.addEventListener("dragend", () => { dragId = null; clear(); });
   }
 
+  /** PAT-70: never narrower than the minimum (resizing stops there); Foundry still caps it at the screen's width. */
+  _updatePosition(position) {
+    if ( (typeof position.width === "number") && (position.width < BACKSTAGE_MIN_WIDTH) ) position.width = BACKSTAGE_MIN_WIDTH;
+    return super._updatePosition(position);
+  }
+
   /** Remember size and position (PAT-70). */
   _onPosition(position) {
     super._onPosition?.(position);
@@ -1072,7 +1099,12 @@ export class Backstage extends ApplicationV2 {
   /** STG-06, 07, 23: "– <stage name>*" after the title, with Save, New stage, Copy, Revert to saved and the Stage Manager. */
   #stageBar(after, state) {
     let bar = this.window.header.querySelector(".pat-stagebar");
-    if ( !bar ) { bar = document.createElement("span"); bar.className = "pat-stagebar"; after.insertAdjacentElement("afterend", bar); }
+    if ( !bar ) {
+      bar = document.createElement("span"); bar.className = "pat-stagebar"; after.insertAdjacentElement("afterend", bar);
+      // Like Foundry's own ⋮ and ×, the stage icons and name never start a window drag: Foundry's drag takes over the
+      // mouse on the first pixel of movement, which swallowed slightly shaky clicks. Drag Backstage by the rest of the bar.
+      bar.addEventListener("pointerdown", event => { if ( event.target.closest(".pat-stagebar-btn, .pat-stagebar-name") ) event.stopPropagation(); });
+    }
     const st = currentStage();
     if ( !st ) { bar.innerHTML = ""; return; }
     const live = (state.stage === "showing") && !state.paused;
@@ -1092,7 +1124,7 @@ export class Backstage extends ApplicationV2 {
     this.#restoreScroll();
     if ( this._emoOpen ) this._placeEmo?.();
     if ( this._fxOpen && this._panelHold ) {                  // PAT-67c/d: a panel stays open and in place after a click redraws the list
-      const row = this.element.querySelector(`.pat-fx-menu.open .pat-fx-list > .pat-fx-row > .pat-fx-item[data-fx="${this._panelHold}"]`)?.closest(".pat-fx-row");
+      const row = this.element.querySelector(`.pat-fx-menu.open .pat-fx-list > .pat-fx-row${this._panelHoldPin ? ".pat-fx-pinrow" : ":not(.pat-fx-pinrow)"} > .pat-fx-item[data-fx="${this._panelHold}"]`)?.closest(".pat-fx-row");
       if ( row ) { row.classList.add("pat-hold"); this._placeSub?.(row); }
     }
     // Stage status next to the "Backstage" title (Stopped / Showing).
@@ -1161,6 +1193,8 @@ function hideItems(hidden) {
 /* PAT-67c/d: panel filters (Blur, Birds). Resting on the row opens one small panel (instead of a submenu) with a group of
    buttons per part of the choice (fx-panels.js); a click applies at once and the panel stays open. The row itself turns
    the filter on with the last settings used here (remembered per computer), or off. */
+/** PAT-67: the filters on now (for the Filters list's "On now"), with the backdrop they belong to. */
+const pinnedNow = state => ({ bd: state.activeBackdrop ?? null, keys: Object.keys(backdropFx(state)).sort() });
 const lastChoice = key => { try { return localStorage.getItem(`puppet-art-theater.last.${key}`) || ((key === "blur") && localStorage.getItem("puppet-art-theater.lastBlur")) || PANELS[key].default; } catch { return PANELS[key].default; } };
 const rememberChoice = (key, v) => { try { localStorage.setItem(`puppet-art-theater.last.${key}`, v); } catch {} };
 function panelRow(key, value, icon) {

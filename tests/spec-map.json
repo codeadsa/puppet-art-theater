@@ -1,0 +1,161 @@
+{
+  "note": "IDs that automation can't fully judge. status: 'manual' (needs eyes or a setup the test world lacks) | 'partial' (automated checks cover the logic; the look is manual) | 'na' (explanatory, nothing to test). Everything else is classified from the results.",
+  "ids": {
+    "PAT-65b": {
+      "status": "na",
+      "note": "Explains why the lineup avoids sight-line questions; nothing to execute."
+    },
+    "PAT-74": {
+      "status": "manual",
+      "note": "Detached (pop-out) Backstage window: a real second browser window; not driven here."
+    },
+    "PAT-30a": {
+      "status": "na",
+      "note": "Wording ('spots', not 'slots'); the spec text still says 4 spots."
+    },
+    "PAT-5": {
+      "status": "partial",
+      "note": "Wording and code path checked; Theatre Inserts isn't installed in the test world, so the live notice wasn't shown."
+    },
+    "PAT-18": {
+      "status": "partial",
+      "note": "Foundry's own token HUD tested. The Axeom HUD row isn't testable here (module not installed in the test world)."
+    },
+    "PAT-95d": {
+      "status": "partial",
+      "note": "Foundry's own token HUD, the lineup, the macro and the API tested. Axeom HUD and pf2e-hud buttons are untested (not installed in the test world)."
+    },
+    "PAT-65i": {
+      "status": "partial",
+      "note": "The four mute boxes were tested; the Talk box doesn't update live (finding A5)."
+    },
+    "PAT-41": {
+      "status": "partial",
+      "note": "Each emotion runs without errors and settles; how the 3 plays LOOK is visual."
+    },
+    "PAT-45": {
+      "status": "partial",
+      "note": "Art files exist and are SVG; how each looks is visual."
+    },
+    "PAT-47": {
+      "status": "partial",
+      "note": "Each emotion draws without errors, parts appear, tint matches; whether each drawing looks right on a real face is visual."
+    },
+    "PAT-52": {
+      "status": "partial",
+      "note": "Bubble shows and hides correctly; its look (dots animation, position by the head) is visual."
+    },
+    "PAT-24a": {
+      "status": "partial",
+      "note": "Which edge effect is switched on, and where, is tested; how it looks is visual."
+    },
+    "PAT-62": {
+      "status": "partial",
+      "note": "Blurred fill appears exactly when the shape doesn't match; smoothness of the blur is visual."
+    },
+    "PAT-67": {
+      "status": "partial",
+      "note": "The Effects list (groups, names, order, degrees), stacking, saving per backdrop, sparkle and the screen setting are tested; what each of the 24 effects LOOKS like is visual."
+    },
+    "PAT-67a": {
+      "status": "partial",
+      "note": "All 7 actions x 3 degrees play without errors and leave nothing behind; how they look is visual."
+    },
+    "PAT-37": {
+      "status": "partial",
+      "note": "Each transition's motion signature and end state are tested at ~5 frames a second; smoothness is visual."
+    },
+    "PAT-53a": {
+      "status": "partial",
+      "note": "Dimming, 5 px shrink and several lit at once tested; 'emotion effects keep showing on dimmed puppets' is visual."
+    },
+    "PAT-65k": {
+      "status": "partial",
+      "note": "Foundry's token HUD hiding tested; the pf2e-hud / Axeom HUD parts aren't installed in the test world."
+    },
+    "PAT-41b": {
+      "status": "partial",
+      "note": "Behaviour, order and timing are tested; how the three small buttons look is visual."
+    },
+    "PAT-41d": {
+      "status": "partial",
+      "note": "The sizes, the single play, the one breath cloud and the hold are measured; how the breath cloud and the swell look is manual."
+    },
+    "PAT-41c": {
+      "status": "partial",
+      "note": "Pin, stopwatch, 1×, name click and the GM's and a player's cameos are checked; the wording of the warnings is manual."
+    },
+    "PAT-46c": {
+      "status": "partial",
+      "note": "The panel states, dragging, keys, the trial expression, saving and going back to automatic are tested; how the editor looks and feels (the markers, the magnifier) is manual."
+    },
+    "PAT-35e": {
+      "status": "partial",
+      "note": "The states, buttons, frozen live stage, queued stage, Resume, Preview and the talk freeze are tested; how the changeover looks (transitions) is manual."
+    },
+    "PAT-35f": {
+      "status": "partial",
+      "note": "Discard, Hide all, Hide puppets, Remove all, players while paused and saving both stages are tested."
+    },
+    "STG-06": {
+      "status": "partial",
+      "note": "The name, the * and the icons are tested; how the title bar looks with a long name is visual."
+    },
+    "STG-13": {
+      "status": "partial",
+      "note": "Sorting, search, drag rules and the live mark are tested; the window's look is visual."
+    },
+    "STG-25": {
+      "status": "na",
+      "note": "Backups use Foundry's own journal export; the Stage Manager export/import is backlog."
+    },
+    "STG-26": {
+      "status": "manual",
+      "note": "Later (Phase 5): the audio field isn't built."
+    },
+    "PAT-80": {
+      "status": "na",
+      "note": "Superseded by saved stages (docs/stages.md, STG rows); not built by design."
+    },
+    "PAT-81": {
+      "status": "na",
+      "note": "Superseded by saved stages (docs/stages.md, STG rows); not built by design."
+    },
+    "PAT-82": {
+      "status": "na",
+      "note": "Superseded by saved stages (docs/stages.md, STG rows); not built by design."
+    },
+    "PAT-82a": {
+      "status": "na",
+      "note": "Superseded by saved stages (docs/stages.md, STG rows); not built by design."
+    },
+    "PAT-83": {
+      "status": "na",
+      "note": "Superseded by saved stages (docs/stages.md, STG rows); not built by design."
+    },
+    "PAT-84": {
+      "status": "na",
+      "note": "Superseded by saved stages (docs/stages.md, STG rows); not built by design."
+    },
+    "PAT-85": {
+      "status": "na",
+      "note": "Superseded by saved stages (docs/stages.md, STG rows); not built by design."
+    },
+    "PAT-86": {
+      "status": "na",
+      "note": "Superseded by saved stages (docs/stages.md, STG rows); not built by design."
+    },
+    "PAT-87": {
+      "status": "na",
+      "note": "Superseded by saved stages (docs/stages.md, STG rows); not built by design."
+    },
+    "PAT-88": {
+      "status": "na",
+      "note": "Superseded by saved stages (docs/stages.md, STG rows); not built by design."
+    },
+    "PAT-44c": {
+      "status": "partial",
+      "note": "Button, real change, hide/show, frozen queueing and cameo exclusion automated; the look over the picture is manual."
+    }
+  }
+}

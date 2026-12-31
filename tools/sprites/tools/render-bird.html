@@ -1,0 +1,192 @@
+<!doctype html><html><body style="margin:0;background:transparent">
+<script type="importmap">{ "imports": { "three": "/tools/node_modules/three/build/three.module.js", "three/addons/": "/tools/node_modules/three/examples/jsm/" } }</script>
+<script type="module">
+// The general bird ("Updated Bird Alex" by ahitch3, CC BY 4.0) rendered as TWO greyscale layers the game tints:
+// the plumage (its blue and teal feathers) and the rest (belly and chest fur, beak, eyes, feet), so one sheet per shape
+// gives any colour. Shapes: "stubby" (the model as it is) and "long" (bones moved apart: a longer tail, longer wings,
+// a longer neck; moved, not scaled, so the feathers lengthen without thickening).
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.7));
+const sun = new THREE.DirectionalLight(0xffffff, 2.0); sun.position.set(-2, 4, 5); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(3, 1, -3); scene.add(fill);
+const under = new THREE.DirectionalLight(0xffffff, 0.9); under.position.set(0.5, -3, 2); scene.add(under);   // seen from a little below: light the underside too
+const gltf = await new GLTFLoader().loadAsync("/bird-model/source/bird_animations_alex%20(1).glb");
+const model = gltf.scene;
+
+// Its one material (alpha-blended feathers) made alpha-cut, so the feathers sort, with three outputs: 0 its colours,
+// 1 grey (lit brightness; the plumage brightened by uGain so a tint reads at full strength), 2 the plumage mask (unlit).
+const uMode = { value: 0 }, uGain = { value: 1.8 };
+let material = null;
+model.traverse(o => {
+  if ( !o.isMesh ) return;
+  o.frustumCulled = false;
+  if ( !material ) {
+    material = o.material;
+    material.transparent = false; material.alphaTest = 0.35; material.depthWrite = true;
+    material.onBeforeCompile = sh => {
+      sh.uniforms.uMode = uMode; sh.uniforms.uGain = uGain;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aPlume;\nvarying float vPlume;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPlume = aPlume;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+uniform int uMode; uniform float uGain; float plumeW; varying float vPlume;
+vec3 toHsv(vec3 c) { vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+  vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); float e = 1.0e-10;
+  return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x); }`)
+        .replace("#include <map_fragment>", `#include <map_fragment>
+  {
+    // The plumage: the wings and tail whole (their flight feathers are grey, black and buff in the texture), and elsewhere
+    // blue to teal (hue 165°–245°) with some colour in it, eased in at the edges; the buff and white fur,
+    // the orange chest, the dark beak and the feet are the rest.
+    vec3 hsv = toHsv(sampledDiffuseColor.rgb);
+    float hueIn = smoothstep(0.44, 0.48, hsv.x) * (1.0 - smoothstep(0.66, 0.70, hsv.x));
+    plumeW = max(vPlume, hueIn * smoothstep(0.10, 0.22, hsv.y) * smoothstep(0.06, 0.14, hsv.z));   // + all of the wings and tail
+  }`)
+        .replace("#include <dithering_fragment>", `#include <dithering_fragment>
+  if ( uMode == 1 ) { float g = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)) * mix(1.0, uGain, plumeW); gl_FragColor.rgb = vec3(min(1.0, g)); }
+  else if ( uMode == 2 ) gl_FragColor = vec4(vec3(plumeW), 1.0);`);
+    };
+    material.needsUpdate = true;
+  } else o.material = material;
+});
+// aPlume: how much a vertex follows the wing or tail bones (everything under a clavicle or the tail), from the skin.
+model.traverse(o => {
+  if ( !o.isSkinnedMesh ) return;
+  const under = new Set();
+  for ( const r of o.skeleton.bones.filter(b => /^CK_[LR]_Clavicle|^CK_Tail_049/.test(b.name)) ) r.traverse(b => under.add(b.name));
+  const names = o.skeleton.bones.map(b => b.name), idx = o.geometry.attributes.skinIndex, wt = o.geometry.attributes.skinWeight;
+  const plume = new Float32Array(idx.count);
+  for ( let i = 0; i < idx.count; i++ ) for ( let c = 0; c < 4; c++ ) if ( under.has(names[idx.getComponent(i, c)]) ) plume[i] += wt.getComponent(i, c);
+  o.geometry.setAttribute("aPlume", new THREE.BufferAttribute(plume, 1));
+});
+const pivot = new THREE.Group(); pivot.add(model); scene.add(pivot);
+const mixer = new THREE.AnimationMixer(model);
+// The clips are laid end to end on one timeline (each holds keys only for its own stretch): note where each starts.
+const startOf = clip => Math.min(...clip.tracks.map(t => t.times[0]));
+window.clips = gltf.animations.map(a => ({ name: a.name, start: +startOf(a).toFixed(3), end: +a.duration.toFixed(3) }));
+const bones = {}; model.traverse(o => { if ( o.isBone ) bones[o.name] = o; });
+const bone = re => Object.values(bones).find(b => re.test(b.name));
+const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 1000);
+
+// Long: chains whose joints are moved apart (each joint's offset from its parent × the factor).
+const LONG = [
+  { root: /^CK_Tail_049/, k: 2.2 },                  // the tail and its fan of feathers
+  { root: /^CK_L_Clavicle/, k: 1.45 }, { root: /^CK_R_Clavicle/, k: 1.45 },   // the wings, their feathers and coverts
+  { root: /^CK_Neck_0114/, k: 1.35, only: /^CK_Neck[123]_|^CK_Head_/ }        // the neck (the head itself keeps its size)
+];
+let shaped = [];                                      // [bone, position before shaping]
+function shape(kind) {
+  shaped = [];
+  if ( kind !== "long" ) return;
+  for ( const c of LONG ) {
+    const r = bone(c.root); if ( !r ) continue;
+    r.traverse(b => { if ( b === r || !b.isBone || (c.only && !c.only.test(b.name)) ) return; shaped.push([b, b.position.clone()]); b.position.multiplyScalar(c.k); });
+  }
+}
+const unshape = () => { for ( const [b, p] of shaped ) b.position.copy(p); shaped = []; };
+let action = null;
+function pose(clip, t, kind, yaw = 0, pitch = 0) {
+  if ( action?.getClip() !== clip ) { mixer.stopAllAction(); action = mixer.clipAction(clip); action.play(); }
+  unshape(); mixer.setTime(t); shape(kind);           // unshape first: joints the clip doesn't key would otherwise grow every frame
+  pivot.rotation.set(pitch, yaw, 0); pivot.updateMatrixWorld(true);
+}
+
+/** The left wingtip's height above the spine through a stretch of a clip (to find its wingbeats and glides). */
+window.wingTrack = (clipName, n = 240, t0 = null, t1 = null) => {
+  const clip = gltf.animations.find(a => a.name === clipName);
+  const a = t0 ?? startOf(clip), b = t1 ?? clip.duration;
+  const tip = bone(/^CK_L_Finger0Nub/), spine = bone(/^CK_Spine1/), v = new THREE.Vector3(), w = new THREE.Vector3(), ys = [];
+  for ( let i = 0; i < n; i++ ) { pose(clip, a + ((i / n) * (b - a)), "stubby"); tip.getWorldPosition(v); spine.getWorldPosition(w); ys.push(v.y - w.y); }
+  return { from: a, to: b, ys: ys.map(y => +y.toFixed(4)) };
+};
+
+/**
+ * The sheet: for each angle, `flap` frames of one wingbeat (beat0 → beat1 seconds) then `glide` frames of a glide
+ * (glide0 → glide1, played back and forth in the game); each frame drawn twice, the plumage layer and the rest.
+ * Packed: cell = ((layer × angles) + angle) × (flap + glide) + frame, `cols` to a row.
+ */
+window.renderSheet = async ({ clipName = "fly1_bird", kind = "stubby", yawsDeg = [45, 67.5, 90, 112.5, 135], flap = 24, glide = 8,
+  beat0, beat1, glide0, glide1, cell = 320, out = 160, cols = 18, elevDeg = -8, margin = 1.0, blur = 4, shutter = 0.25, gain = 1.8, preview = true }) => {
+  uGain.value = gain;
+  const clip = gltf.animations.find(a => a.name === clipName);
+  const nF = flap + glide;
+  const timeOf = ft => (ft < flap) ? beat0 + ((((ft / flap) % 1) + 1) % 1) * (beat1 - beat0)                 // the beat loops
+    : glide0 + (Math.min(glide - 1, Math.max(0, ft - flap)) / Math.max(1, glide - 1)) * (glide1 - glide0);  // the glide doesn't
+  const yaws = yawsDeg.map(d => THREE.MathUtils.degToRad(d));
+  // Bounds over every frame and angle, so every cell shares one scale and centre.
+  const box = new THREE.Box3(), bb = new THREE.Box3();
+  for ( const yaw of yaws ) for ( let f = 0; f < nF; f++ ) { pose(clip, timeOf(f), kind, yaw); bb.setFromObject(pivot, true); box.union(bb); }
+  const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(size.x, size.y, size.z) * 0.56 * margin;
+  const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2));
+  const elev = THREE.MathUtils.degToRad(elevDeg);
+  camera.position.set(centre.x, centre.y + Math.sin(elev) * dist, centre.z + Math.cos(elev) * dist);
+  camera.near = dist / 100; camera.far = dist * 4; camera.lookAt(centre); camera.updateProjectionMatrix();
+  renderer.setSize(cell, cell, false);
+  const cells = 2 * yaws.length * nF;
+  const atlas = document.createElement("canvas"); atlas.width = out * cols; atlas.height = out * Math.ceil(cells / cols);
+  const ctx = atlas.getContext("2d");
+  const tmp = document.createElement("canvas"); tmp.width = tmp.height = out;
+  const tctx = tmp.getContext("2d", { willReadFrequently: true }); tctx.imageSmoothingQuality = "high";
+  const grab = () => { tctx.clearRect(0, 0, out, out); tctx.drawImage(renderer.domElement, 0, 0, out, out); return tctx.getImageData(0, 0, out, out).data; };
+  const put = (acc, n, idx) => {                      // the averaged snapshots (premultiplied) into their cell
+    const img = tctx.createImageData(out, out), o = img.data;
+    for ( let i = 0; i < o.length; i += 4 ) { const a = acc[i + 3] / n; if ( a > 0.001 ) { const k = 1 / (a * n); o[i] = acc[i] * k; o[i + 1] = acc[i + 1] * k; o[i + 2] = acc[i + 2] * k; } o[i + 3] = a * 255; }
+    tctx.putImageData(img, 0, 0);
+    ctx.drawImage(tmp, (idx % cols) * out, Math.floor(idx / cols) * out);
+  };
+  // How long a frame lasts in clip time (for the motion blur): the beat's and the glide's own.
+  const frameDur = ft => (ft < flap) ? (beat1 - beat0) / flap : (glide1 - glide0) / Math.max(1, glide - 1);
+  yaws.forEach((yaw, r) => { for ( let f = 0; f < nF; f++ ) {
+    const accP = new Float32Array(out * out * 4), accR = new Float32Array(out * out * 4);
+    const n = Math.max(1, blur);
+    for ( let j = 0; j < n; j++ ) {
+      const off = n > 1 ? ((j / (n - 1)) - 0.5) * shutter : 0;
+      const t = (f < flap) ? timeOf(f + off) : Math.min(Math.max(glide0, glide1), Math.max(Math.min(glide0, glide1), timeOf(f) + (off * frameDur(f))));
+      pose(clip, t, kind, yaw);
+      uMode.value = 1; renderer.render(scene, camera); const g = grab().slice();
+      uMode.value = 2; renderer.render(scene, camera); const m = grab();
+      for ( let i = 0; i < g.length; i += 4 ) {
+        const a = g[i + 3] / 255, w = (m[i + 3] > 0 ? m[i] / 255 : 0), ap = a * w, ar = a * (1 - w), v = g[i];
+        accP[i] += v * ap; accP[i + 1] += v * ap; accP[i + 2] += v * ap; accP[i + 3] += ap;
+        accR[i] += v * ar; accR[i + 1] += v * ar; accR[i + 2] += v * ar; accR[i + 3] += ar;
+      }
+    }
+    put(accP, n, (r * nF) + f);                                   // layer 0: the plumage
+    put(accR, n, ((yaws.length + r) * nF) + f);                   // layer 1: the rest
+  } });
+  // A check picture: each colour (plumage tint · rest tint) at a few frames of the side view, over a sky.
+  let previewUrl = null;
+  if ( preview ) {
+    const TINTS = { black: ["#34343a", "#4a4a52"], blue: ["#3d8fe0", "#f2e6d2"], red: ["#d8342a", "#f6cdbd"], yellow: ["#f2c81e", "#fff0b8"], white: ["#ffffff", "#ffffff"] };
+    const side = yawsDeg.indexOf(90) >= 0 ? yawsDeg.indexOf(90) : 0;
+    const picks = [0, Math.round(flap * 0.25), Math.round(flap * 0.5), Math.round(flap * 0.75), flap, flap + glide - 1];
+    const pv = document.createElement("canvas"); pv.width = out * (picks.length + 2); pv.height = out * Object.keys(TINTS).length;
+    const pc = pv.getContext("2d");
+    const grad = pc.createLinearGradient(0, 0, 0, pv.height); grad.addColorStop(0, "#9cc8ee"); grad.addColorStop(1, "#dfeefa"); pc.fillStyle = grad; pc.fillRect(0, 0, pv.width, pv.height);
+    const layer = document.createElement("canvas"); layer.width = layer.height = out; const lc = layer.getContext("2d");
+    const drawTinted = (idx, tint, x, y, angle = side) => {      // multiply the grey by the tint, keep the alpha
+      lc.globalCompositeOperation = "source-over"; lc.clearRect(0, 0, out, out);
+      lc.drawImage(atlas, ((idx(angle)) % cols) * out, Math.floor(idx(angle) / cols) * out, out, out, 0, 0, out, out);
+      lc.globalCompositeOperation = "multiply"; lc.fillStyle = tint; lc.fillRect(0, 0, out, out);
+      lc.globalCompositeOperation = "destination-in"; lc.drawImage(atlas, ((idx(angle)) % cols) * out, Math.floor(idx(angle) / cols) * out, out, out, 0, 0, out, out);
+      pc.drawImage(layer, x, y);
+    };
+    Object.values(TINTS).forEach(([pt, rt], row) => {
+      const cellsAt = [...picks.map(f => [f, side]), [0, 0], [0, yaws.length - 1]];   // + the most towards and the most away
+      cellsAt.forEach(([f, ang], col) => {
+        drawTinted(a => ((yaws.length + a) * nF) + f, rt, col * out, row * out, ang);
+        drawTinted(a => (a * nF) + f, pt, col * out, row * out, ang);
+      });
+    });
+    previewUrl = pv.toDataURL("image/png");
+  }
+  return { url: atlas.toDataURL("image/png"), webp: atlas.toDataURL("image/webp", 0.86), preview: previewUrl,
+    box: { size: size.toArray().map(v => +v.toFixed(3)), centre: centre.toArray().map(v => +v.toFixed(3)) }, sheet: { w: atlas.width, h: atlas.height, cells } };
+};
+window.ready = true;
+</script></body></html>

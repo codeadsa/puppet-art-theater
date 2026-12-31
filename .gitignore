@@ -10,3 +10,9 @@ desktop.ini
 # Logs and temporary files
 *.log
 *.tmp
+
+# Tests (tests/): run results, logs and screenshots are made fresh on every run
+tests/out/
+
+# Sprite tools (tools/sprites/): the tools, the 3D models and the renders are committed; three.js comes from npm install.
+tools/sprites/tools/node_modules/

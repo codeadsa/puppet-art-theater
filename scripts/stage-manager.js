@@ -222,12 +222,17 @@ export class StageManager extends ApplicationV2 {
     const drag = this.#canDrag;
     const head = (key, label, tip = "") => `<th data-sort="${key}" class="${this.sortKey === key ? "sorted" : ""} pat-sm-th-${key}" ${tip ? `data-tooltip="${esc(tip)}" aria-label="${esc(tip)}"` : ""}>${label}${this.sortKey === key ? (this.sortDir === 1 ? " ▲" : " ▼") : ""}</th>`;
     const icon = (act, fa, tip, extra = "") => `<button type="button" class="pat-sm-act" data-act="${act}" data-tooltip="${esc(tip)}" aria-label="${esc(tip)}" ${extra}><i class="fa-solid ${fa}" inert></i></button>`;
+    // STG-13: every row has the same icon slots, so each icon sits in one column down the list: what a row
+    // doesn't offer is a blank (Go live and Replace on the live row; Make a stage on stage rows, only when the
+    // list shows any sub-stages).
+    const blank = `<span class="pat-sm-act pat-sm-act-empty" aria-hidden="true"></span>`;
+    const anySub = rows.some(r => r.depth);
     const body = rows.map(x => {
       const arrow = (!flat && !x.depth && x.kids) ? `<a class="pat-sm-collapse" data-collapse="${x.id}">${this.collapsed.has(x.id) ? "▸" : "▾"}</a>` : "";
       const from = (flat && x.depth) ? ` <span class="pat-sm-from">${esc(loc("Stages.From", { name: x.motherName }))}</span>` : "";
       const name = `${arrow}<span class="pat-sm-name ${x.current ? "current" : ""}">${esc(x.name)}${x.rehearsal ? `<span class="pat-sm-star" data-tooltip="${esc(loc("Stages.RehearsalTip"))}">*</span>` : ""}</span>${from}`;
-      const replace = x.live ? "" : icon("replace", "fa-file-import", loc("Stages.ActReplace"));
-      const promote = x.depth ? icon("promote", "fa-arrow-up-right-from-square", loc("Stages.ActPromote")) : "";
+      const replace = x.live ? blank : icon("replace", "fa-file-import", loc("Stages.ActReplace"));
+      const promote = x.depth ? icon("promote", "fa-arrow-up-right-from-square", loc("Stages.ActPromote")) : (anySub ? blank : "");
       return `<tr data-id="${x.id}" class="${x.depth ? "sub" : ""} ${x.current ? "current" : ""}" ${drag ? "draggable=\"true\"" : ""}>
         <td class="pat-sm-gripcell">${drag ? `<i class="fa-solid fa-grip-vertical pat-sm-grip" inert></i>` : ""}</td>
         <td><input type="checkbox" data-select="${x.id}" ${this.selected.has(x.id) ? "checked" : ""}></td>
@@ -237,7 +242,7 @@ export class StageManager extends ApplicationV2 {
           : `<td colspan="2" class="pat-sm-empty">${loc("Stages.Empty")}</td>`}
         <td>${when(x.created)}</td><td>${when(x.played)}</td><td>${when(x.updated)}</td>
         <td class="pat-sm-live">${x.live ? `<span class="pat-sm-livemark" data-tooltip="${esc(loc("Stages.LiveMark"))}"><span class="pat-sm-dot"></span>${loc("Stages.LiveLabel")}</span>` : ""}</td>
-        <td class="pat-sm-acts"><div class="pat-sm-actrow">${x.live ? `<span class="pat-sm-act pat-sm-act-empty" aria-hidden="true"></span>` : icon("live", "fa-play", loc("Stages.ActGoLive"))}${icon("load", "fa-download", loc("Stages.ActLoad"))}${replace}${icon("rename", "fa-pen", loc("Stages.ActRename"))}${icon("copy", "fa-clone", loc("Stages.ActCopy"))}${icon("copyIn", "fa-user-plus", loc("Stages.ActCopyIn"), x.current ? "disabled" : "")}${icon("peek", "fa-mask", loc(x.current ? "Stages.ActPeekCurrent" : "Stages.ActPeek"), x.current ? "disabled" : "")}${promote}${icon("delete", "fa-trash", loc("Stages.ActDelete"))}</div></td>
+        <td class="pat-sm-acts"><div class="pat-sm-actrow">${x.live ? blank : icon("live", "fa-play", loc("Stages.ActGoLive"))}${icon("load", "fa-download", loc("Stages.ActLoad"))}${replace}${icon("rename", "fa-pen", loc("Stages.ActRename"))}${icon("copy", "fa-clone", loc("Stages.ActCopy"))}${icon("copyIn", "fa-user-plus", loc("Stages.ActCopyIn"), x.current ? "disabled" : "")}${icon("peek", "fa-mask", loc(x.current ? "Stages.ActPeekCurrent" : "Stages.ActPeek"), x.current ? "disabled" : "")}${promote}${icon("delete", "fa-trash", loc("Stages.ActDelete"))}</div></td>
       </tr>`;
     }).join("");
     return `<div class="pat-sm-bar">

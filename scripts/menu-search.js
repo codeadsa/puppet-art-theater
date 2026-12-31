@@ -83,7 +83,7 @@ export function applySearch(input) {
       if ( inSub ) groups.add(b.closest(".pat-fx-row"));
     }
   } else {
-    for ( const row of list.querySelectorAll(":scope > .pat-fx-row") ) {
+    for ( const row of list.querySelectorAll(":scope > .pat-fx-row:not(.pat-fx-pinrow)") ) {   // Filters' "On now" copies aren't searched twice
       const el = row.querySelector("[data-fx], [data-action-fx]");
       const key = el?.dataset.fx ?? el?.dataset.actionFx;
       if ( !key ) continue;

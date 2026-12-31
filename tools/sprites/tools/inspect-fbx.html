@@ -1,0 +1,17 @@
+<!doctype html><html><body>
+<script type="importmap">{ "imports": { "three": "/tools/node_modules/three/build/three.module.js", "three/addons/": "/tools/node_modules/three/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+const obj = await new FBXLoader().loadAsync(new URLSearchParams(location.search).get("model") ?? "/phoenix-model/source/fly.fbx");   // ?model=/seagull-model/source/base.fbx
+const info = { animations: obj.animations.map(a => ({ name: a.name, duration: +a.duration.toFixed(3), tracks: a.tracks.length })), meshes: [], bones: 0 };
+obj.traverse(o => {
+  if ( o.isBone ) info.bones++;
+  if ( o.isMesh ) info.meshes.push({ name: o.name, skinned: !!o.isSkinnedMesh, verts: o.geometry.attributes.position.count,
+    materials: [].concat(o.material).map(m => ({ name: m.name, type: m.type, map: m.map?.name ?? m.map?.image?.src ?? null, emissiveMap: !!m.emissiveMap, transparent: m.transparent })) });
+});
+const box = new THREE.Box3().setFromObject(obj);
+info.size = box.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(2));
+info.boneNames = []; obj.traverse(o => { if ( o.isBone && info.boneNames.length < 40 ) info.boneNames.push(o.name); });
+window.info = info; window.ready = true;
+</script></body></html>

@@ -1,0 +1,47 @@
+<!doctype html><html><body style="margin:0;background:transparent">
+<script type="importmap">{ "imports": { "three": "/tools/node_modules/three/build/three.module.js", "three/addons/": "/tools/node_modules/three/examples/jsm/" } }</script>
+<script type="module">
+// A first look at "seagull v1" (Julian Johnson-Mortimer, CC BY 4.0): stills from a few angles, its textures put on by
+// material name (the FBX points at files it doesn't carry). Used through render.mjs (PAGE=preview-gull.html).
+import * as THREE from "three";
+import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.7));
+const sun = new THREE.DirectionalLight(0xffffff, 2.0); sun.position.set(-2, 4, 5); scene.add(sun);
+const obj = await new FBXLoader().loadAsync("/seagull-model/source/base.fbx");
+const tl = new THREE.TextureLoader();
+const tex = async (f, srgb = true) => { const t = await tl.loadAsync(`/seagull-model/textures/${f}`); if ( srgb ) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const MAPS = { head: "HeadColBa.jpg", wing: "WingColV2a.jpg", body: "BodyColV2.jpg", feeathers: "FeatherColB.jpg", eye1: "GullEyeB.jpg", feet1: "FootCol.jpg" };
+const ALPHA = { wing: "WingAlhpaMapV2.jpg", body: "bodyAlhpaMapV1.jpg" };
+const info = [];
+for ( const o of (() => { const a = []; obj.traverse(x => { if ( x.isMesh ) a.push(x); }); return a; })() ) {
+  const mats = [];
+  for ( const m of [].concat(o.material) ) {
+    const n = new THREE.MeshStandardMaterial({ map: MAPS[m.name] ? await tex(MAPS[m.name]) : null, roughness: 0.8, side: THREE.DoubleSide });
+    if ( ALPHA[m.name] ) { n.alphaMap = await tex(ALPHA[m.name], false); n.alphaTest = 0.4; }
+    mats.push(n);
+  }
+  o.material = Array.isArray(o.material) ? mats : mats[0];
+  info.push({ name: o.name, mats: mats.length });
+}
+const pivot = new THREE.Group(); pivot.add(obj); scene.add(pivot);
+const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 10000);
+window.renderSheet = async ({ cell = 400, views = [[0, 0], [90, 0], [45, 15], [0, 89], [90, -20], [180, 0]] } = {}) => {
+  const box = new THREE.Box3().setFromObject(pivot), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const dist = (Math.max(size.x, size.y, size.z) * 0.6) / Math.sin(THREE.MathUtils.degToRad(14));
+  renderer.setSize(cell, cell, false);
+  const atlas = document.createElement("canvas"); atlas.width = cell * views.length; atlas.height = cell;
+  const ctx = atlas.getContext("2d");
+  views.forEach(([yaw, elev], i) => {
+    const y = THREE.MathUtils.degToRad(yaw), e = THREE.MathUtils.degToRad(elev);
+    camera.position.set(c.x + (Math.sin(y) * Math.cos(e) * dist), c.y + (Math.sin(e) * dist), c.z + (Math.cos(y) * Math.cos(e) * dist));
+    camera.near = dist / 100; camera.far = dist * 4; camera.lookAt(c); camera.updateProjectionMatrix();
+    renderer.render(scene, camera); ctx.drawImage(renderer.domElement, i * cell, 0);
+  });
+  return { url: atlas.toDataURL("image/png"), webp: atlas.toDataURL("image/webp", 0.8), box: { size: size.toArray().map(v => +v.toFixed(2)), centre: c.toArray().map(v => +v.toFixed(2)), meshes: info } };
+};
+window.clips = [];
+window.ready = true;
+</script></body></html>

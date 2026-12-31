@@ -8,7 +8,7 @@ import { EmotionPlayer } from "./emotion-player.js";
 import { FacePlayer } from "./face-player.js";
 import { FACE_HOOK, facesOn, getFace, getHead } from "./face-data.js";
 import { emotionsData, getEmotion } from "./emotions.js";
-import { SPEAKER_HOOK, currentSpeaker, hoverSpeaker, isSpeaking, ownsPuppet, playerMutes, playerSpeakers, setHover, setPlayerTalk } from "./speaking.js";
+import { SPEAKER_HOOK, currentSpeaker, frozenSpeakers, hoverSpeaker, isSpeaking, ownsPuppet, playerMutes, playerSpeakers, setHover, setPlayerTalk } from "./speaking.js";
 import { getStageLayer } from "./stage-layer.js";
 import { BackdropDirector } from "./backdrop-view.js";
 import { BACKDROP_FX, activeBackdropImg, backdropFxShown, shownEmotion } from "./stage.js";
@@ -299,7 +299,7 @@ class PuppetView {
     this.rimFade = new PIXI.Sprite(rimFadeTexture());
     this.rimFade.visible = false;
     this.rim.mask = this.rimFade;
-    // Dark glow (PAT-24a, the other choice): a blurred, strengthened black copy all the way round, no offset.
+    // Dark outline (PAT-24a, the other choice): a blurred, strengthened black copy all the way round, no offset.
     this.glow = new PIXI.Sprite(PIXI.Texture.EMPTY);
     this.glow.anchor.set(0.5, 1);
     this.glow.visible = false;
@@ -755,7 +755,7 @@ function bokehBandFilters(spread) {
   return list.length ? list : null;
 }
 
-/** The dark glow: a black silhouette with its alpha strengthened, then blurred into a soft halo. */
+/** The dark outline: a black silhouette with its alpha strengthened, then blurred into a soft halo. */
 function glowFilters() {
   const list = [];
   if ( ColorMatrix ) {
@@ -818,12 +818,13 @@ function isCutout(tex, src) {
 
 /** Who talks and who is spotlit right now: bubbles on the speaker, the rest dimmed (PAT-53). */
 let drawnState = null;            // the stage the drawing follows now (while paused and not previewing: the frozen live copy)
-let frozenSpeakers = null;        // while paused, who was talking when it paused: talk changes only show in Preview (PAT-35e, 51a)
 
 function updateSpeech() {
   const s = drawnState ?? getState();
   // The GM's speaker and any players' (PAT-51c) all talk, and all stay lit while the others dim.
-  const speakers = new Set((frozenSpeakers && (mode === "live") ? [...frozenSpeakers] : [currentSpeaker(), ...playerSpeakers()]).filter(id => id && views.has(id)));
+  // While frozen, the live stage keeps the speakers from the moment it froze; talk changes only show in Preview (PAT-35e, 51a).
+  const frozen = (drawnState && (mode === "live") && getState().paused) ? frozenSpeakers() : null;
+  const speakers = new Set((frozen ?? [currentSpeaker(), ...playerSpeakers()]).filter(id => id && views.has(id)));
   const lit = new Set();
   for ( const [id, v] of views ) if ( s.puppets[id]?.spotlight ) lit.add(id);
   for ( const c of cameos.values() ) if ( views.has(c.data.id) ) lit.add(c.data.id);   // a cameo is never dimmed (PAT-95)
@@ -1032,9 +1033,7 @@ export function syncStage({ instant = false } = {}) {
   const next = peek ? "preview" : modeFor(base);                             // STG-28: a peek is drawn like Sneak Peek
   const s = (base.paused && (next === "live")) ? liveView(base) : base;      // paused: players (and the GM, unless previewing) see the frozen live stage
   drawnState = s;
-  if ( !base.paused ) frozenSpeakers = null;
   if ( next ) { heightExample = null; clearTimeout(heightExampleTimer); }   // PAT-30d: a stage is on screen now: the real one shows the height
-  else if ( !frozenSpeakers && (next === "live") ) frozenSpeakers = new Set([currentSpeaker(), ...playerSpeakers()].filter(Boolean));
   const prevMode = mode;
   if ( next !== mode ) {
     // Preview → live: everything set up starts live, with its animations (PAT-75a).

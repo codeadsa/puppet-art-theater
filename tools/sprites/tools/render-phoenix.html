@@ -1,0 +1,143 @@
+<!doctype html><html><body style="margin:0;background:transparent">
+<script type="importmap">{ "imports": { "three": "/tools/node_modules/three/build/three.module.js", "three/addons/": "/tools/node_modules/three/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-2, 4, 5); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(3, 1, -3); scene.add(fill);
+// The phoenix ("phoenix bird" by NORBERTO-3D, CC BY 4.0): an FBX; its textures are named .tga but come as .tga.png, so they
+// are put on by hand: each of its two materials gets its colour (with transparency) and its glow (emissive) map.
+const fbx = await new FBXLoader().loadAsync("/phoenix-model/source/fly.fbx");
+const gltf = { scene: fbx, animations: fbx.animations };
+const model = fbx;
+const tl = new THREE.TextureLoader();
+const tex = async (url, srgb) => { const t = await tl.loadAsync(url); t.flipY = window.FLIPY ?? true; if ( srgb ) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const T = { a: { map: await tex("/phoenix-model/textures/Tex_Ride_FengHuang_01a_D_A.tga.png", true), glow: await tex("/phoenix-model/textures/Tex_Ride_FengHuang_01a_E.tga.png", true) },
+  b: { map: await tex("/phoenix-model/textures/Tex_Ride_FengHuang_01b_D_A.tga.png", true), glow: await tex("/phoenix-model/textures/Tex_Ride_FengHuang_01b_E.tga.png", true) } };
+const standardFor = m => { const k = /01b/.test(m.name) ? "b" : "a"; return new THREE.MeshStandardMaterial({ map: T[k].map, emissiveMap: T[k].glow, emissive: 0xffffff, emissiveIntensity: window.GLOW ?? 1.3, roughness: 0.7, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.35 }); };
+const mats = new Map();
+model.traverse(o => { if ( o.isMesh ) { o.frustumCulled = false; o.material = [].concat(o.material).map(m => { if ( !mats.has(m.name) ) mats.set(m.name, standardFor(m)); return mats.get(m.name); }); if ( o.material.length === 1 ) o.material = o.material[0]; } });
+const fitMaterials = () => {};
+const pivot = new THREE.Group(); pivot.add(model); scene.add(pivot);
+const mixer = new THREE.AnimationMixer(model);
+window.clips = gltf.animations.map(a => ({ name: a.name, duration: a.duration }));
+const camera = new THREE.PerspectiveCamera(28, 1, 0.01, 1000);
+/** Bounds over every frame and angle, so every cell uses the same scale and centre. */
+function measure(clip, yaws, pitch, frames) {
+  const box = new THREE.Box3(), b = new THREE.Box3();
+  const action = mixer.clipAction(clip); action.play();
+  for ( const yaw of yaws ) for ( let f = 0; f < frames; f++ ) {
+    mixer.setTime((f / frames) * clip.duration);
+    pivot.rotation.set(pitch, yaw, 0); pivot.updateMatrixWorld(true);
+    b.setFromObject(pivot, true); box.union(b);
+  }
+  return box;
+}
+window.renderSheet = async ({ clipName = "hover", yawsDeg = [0, 90, 180, 270], frames = 4, cell = 256, out = 128, pitchDeg = 0, elevDeg = 12, margin = 1.06, cols = 0, blur = 1, shutter = 0.5, from = 0, to = 1, look = "standard", bloom = 0, variants: wantVariants = true, pack = false }) => {
+  // pack: frames run on across the sheet (cell = angle × frames + frame, cols to a row), for big cells that must fit 4096.
+  fitMaterials(look);
+  // from / to: the stretch of the clip to render, as shares of it (one wingbeat of the hover loop, which holds five).
+  const span = to - from;
+  const clipT = ft => (from + (((((ft / frames) % 1) + 1) % 1) * span)) * clip.duration;
+  // blur: snapshots averaged per frame (motion blur, like a camera shutter); shutter: the share of a frame's time they span.
+  cols ||= frames;                                                     // frames per sheet row (an angle takes frames / cols rows)
+  const clip = gltf.animations.find(a => a.name === clipName);
+  const yaws = yawsDeg.map(d => THREE.MathUtils.degToRad(d)), pitch = THREE.MathUtils.degToRad(pitchDeg);
+  const box = measure(clip, yaws, pitch, frames);
+  const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(size.x, size.y, size.z) * 0.56 * margin;   // fill the cell, whatever the angle
+  const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2));
+  const elev = THREE.MathUtils.degToRad(elevDeg);
+  camera.position.set(centre.x, centre.y + Math.sin(elev) * dist, centre.z + Math.cos(elev) * dist);
+  camera.near = dist / 100; camera.far = dist * 4;                     // follow the model's scale (the phoenix is ~10,000× the butterfly)
+  camera.lookAt(centre); camera.updateProjectionMatrix();
+  renderer.setSize(cell, cell, false);
+  const perAngle = Math.ceil(frames / cols);
+  const atlas = document.createElement("canvas"); atlas.width = out * cols; atlas.height = out * (pack ? Math.ceil((yaws.length * frames) / cols) : yaws.length * perAngle);
+  const ctx = atlas.getContext("2d"); ctx.imageSmoothingQuality = "high";
+  const tmp = document.createElement("canvas"); tmp.width = tmp.height = out;
+  // Bloom: the bright parts, blurred and added back (a tight glow and a soft wide one) around the cell's own lines.
+  const bright = document.createElement("canvas"); bright.width = bright.height = out;
+  const bctx = bright.getContext("2d", { willReadFrequently: true });
+  const glow = document.createElement("canvas"); glow.width = glow.height = out;
+  const gctx = glow.getContext("2d");
+  function addBloom(c, n, k) {
+    const d = c.getImageData(0, 0, n, n), b = bctx.createImageData(n, n);
+    for ( let i = 0; i < d.data.length; i += 4 ) { const l = ((d.data[i] * 0.299) + (d.data[i + 1] * 0.587) + (d.data[i + 2] * 0.114)) / 255; if ( l > 0.55 && d.data[i + 3] > 160 ) { b.data[i] = d.data[i]; b.data[i + 1] = d.data[i + 1]; b.data[i + 2] = d.data[i + 2]; b.data[i + 3] = 255; } }
+    bctx.putImageData(b, 0, 0);
+    c.save(); c.globalCompositeOperation = "lighter";
+    for ( const [r, a] of [[2, 0.55 * k], [6, 0.4 * k]] ) { gctx.clearRect(0, 0, n, n); gctx.filter = `blur(${r}px)`; gctx.drawImage(bright, 0, 0); gctx.filter = "none"; c.globalAlpha = Math.min(1, a); c.drawImage(glow, 0, 0); }
+    c.restore();
+  }
+  const tctx = tmp.getContext("2d", { willReadFrequently: true }); tctx.imageSmoothingQuality = "high";
+  yaws.forEach((yaw, r) => { for ( let f = 0; f < frames; f++ ) {
+    const idx = (r * frames) + f;
+    const dx = (pack ? idx % cols : f % cols) * out, dy = (pack ? Math.floor(idx / cols) : (r * perAngle) + Math.floor(f / cols)) * out;
+    pivot.rotation.set(pitch, yaw, 0);
+    if ( blur <= 1 ) {
+      mixer.setTime(clipT(f)); pivot.updateMatrixWorld(true);
+      renderer.render(scene, camera);
+      if ( bloom > 0 ) {                                                // sharp frames get the bloom too
+        tctx.clearRect(0, 0, out, out); tctx.drawImage(renderer.domElement, 0, 0, out, out);
+        addBloom(tctx, out, bloom);
+        ctx.drawImage(tmp, dx, dy);
+      } else ctx.drawImage(renderer.domElement, dx, dy, out, out);
+    } else {
+      // Average `blur` snapshots spread across `shutter` of this frame's time, centred on it (premultiplied, so the
+      // transparent edges average cleanly): wingtips moving fast smear, the slow body stays sharp.
+      const acc = new Float32Array(out * out * 4);
+      for ( let j = 0; j < blur; j++ ) {
+        const ft = f + ((j / (blur - 1)) - 0.5) * shutter;
+        mixer.setTime(clipT(ft)); pivot.updateMatrixWorld(true);
+        renderer.render(scene, camera);
+        tctx.clearRect(0, 0, out, out); tctx.drawImage(renderer.domElement, 0, 0, out, out);
+        const d = tctx.getImageData(0, 0, out, out).data;
+        for ( let i = 0; i < d.length; i += 4 ) { const a = d[i + 3] / 255; acc[i] += d[i] * a; acc[i + 1] += d[i + 1] * a; acc[i + 2] += d[i + 2] * a; acc[i + 3] += a; }
+      }
+      const img = tctx.createImageData(out, out), o = img.data;
+      for ( let i = 0; i < o.length; i += 4 ) { const a = acc[i + 3] / blur; if ( a > 0.001 ) { const k = 1 / (a * blur); o[i] = acc[i] * k; o[i + 1] = acc[i + 1] * k; o[i + 2] = acc[i + 2] * k; } o[i + 3] = a * 255; }
+      tctx.putImageData(img, 0, 0);
+      if ( bloom > 0 ) addBloom(tctx, out, bloom);
+      ctx.drawImage(tmp, dx, dy);
+    }
+  } });
+  // Recoloured copies: only the wing colour moves (saturated pixels); the black veins and borders, white dots and the
+  // body stay as they are. Blue and yellow shift the hue; white drains the colour and brightens it.
+  const variants = {};
+  const src = ctx.getImageData(0, 0, atlas.width, atlas.height);
+  const hsl = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; if ( mx === mn ) return [0, 0, l]; const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); const h = mx === r ? ((g - b) / d) + (g < b ? 6 : 0) : mx === g ? ((b - r) / d) + 2 : ((r - g) / d) + 4; return [h / 6, s, l]; };
+  const rgb = (h, s, l) => { if ( !s ) return [l, l, l]; const q = l < 0.5 ? l * (1 + s) : l + s - (l * s), p = (2 * l) - q; const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + ((q - p) * 6 * t) : t < 1 / 2 ? q : t < 2 / 3 ? p + ((q - p) * ((2 / 3) - t) * 6) : p; }; return [f(h + (1 / 3)), f(h), f(h - (1 / 3))]; };
+  const recolour = { blue: (h, s, l) => [0.585, Math.min(1, s * 1.05), l * 0.92], yellow: (h, s, l) => [0.145, s, Math.min(0.95, l * 1.12)], white: (h, s, l) => [h, 0.05, Math.min(0.97, 0.42 + (l * 0.62))] };
+  for ( const [name, fn] of Object.entries(wantVariants ? recolour : {}) ) {
+    const img = new ImageData(new Uint8ClampedArray(src.data), src.width, src.height);
+    const d = img.data;
+    for ( let i = 0; i < d.length; i += 4 ) {
+      if ( d[i + 3] < 8 ) continue;
+      const [h, s, l] = hsl(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255);
+      if ( s < 0.28 || l < 0.12 ) continue;                          // veins, borders, dots and body: left alone
+      const k = Math.min(1, (s - 0.28) / 0.2);                         // eased in, so the edges of the colour blend
+      const [r2, g2, b2] = rgb(...fn(h, s, l));
+      d[i] = (d[i] * (1 - k)) + (r2 * 255 * k); d[i + 1] = (d[i + 1] * (1 - k)) + (g2 * 255 * k); d[i + 2] = (d[i + 2] * (1 - k)) + (b2 * 255 * k);
+    }
+    const c2 = document.createElement("canvas"); c2.width = atlas.width; c2.height = atlas.height; c2.getContext("2d").putImageData(img, 0, 0);
+    variants[name] = c2.toDataURL("image/webp", 0.86);
+  }
+  return { url: atlas.toDataURL("image/png"), webp: atlas.toDataURL("image/webp", 0.86), variants, box: { size: size.toArray().map(v => +v.toFixed(3)), centre: centre.toArray().map(v => +v.toFixed(3)) } };
+};
+/** The forewing tip's height through a clip (to count its wingbeats). */
+window.wingTrack = (clipName = "hover", n = 240) => {
+  const clip = gltf.animations.find(a => a.name === clipName);
+  const action = mixer.clipAction(clip); action.play();
+  let tip = null; model.traverse(o => { if ( o.name === (window.TIP ?? "B_Left_Wing_8") ) tip = o; });
+  const v = new THREE.Vector3(), ys = [];
+  pivot.rotation.set(0, 0, 0);
+  for ( let i = 0; i < n; i++ ) { mixer.setTime((i / n) * clip.duration); pivot.updateMatrixWorld(true); tip.getWorldPosition(v); ys.push(v.y); }
+  return { duration: clip.duration, ys: ys.map(y => +y.toFixed(4)) };
+};
+window.ready = true;
+</script></body></html>
