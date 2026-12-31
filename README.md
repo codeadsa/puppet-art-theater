@@ -31,7 +31,10 @@ A Foundry VTT (v14) module that turns character art into a live stage over your 
 ## Features
 
 ### Puppets and the stage
-- Any **actor, token or image** becomes a puppet, in one of **six spots** along the bottom of the screen; drag to arrange.
+- Any **actor, token or image** becomes a puppet, standing in one of **six spots** along the bottom of the screen.
+- **Six spots, each with a queue of up to four:** line up to 24 puppets in Backstage before the scene starts, all in view at once. Only **one puppet per spot is visible** on stage at a time.
+- **Swap in a click:** open another puppet's eye in the same spot and it swaps in, so you can cycle a crowd of speakers through one place.
+- **Puppets place themselves:** the first two take the corners, the rest fill in, and new ones wait hidden until you show them. Drag any puppet to another spot or position, or add one straight into a spot with its **+**.
 - **Labels**, mirroring, half-body framing, and a **cut-out edge** (dark outline, rim light or bokeh) for art with a transparent background.
 - Puppets **enter, move and leave with transitions** (slide, fade, rise…) at the speed you choose.
 
@@ -46,11 +49,15 @@ A Foundry VTT (v14) module that turns character art into a live stage over your 
 
 ### Backdrops, Filters and Effects
 - A row of up to **10 backdrops** (pictures or videos; browse Foundry's files or upload), one click to change.
-- **Filters** set the mood and stack: weather (rain, snow, thunderstorm, fog, wind, sunbeams, falling leaves…), **creatures** (birds, crows, a seagull, a phoenix, butterflies, fairies), FX (fire, smoke, embers, bloom, vignette, blur, flashback) and colour (warm, cool, tints, darken, saturation, contrast). **On now** keeps the active ones at the top of the list.
-- **Filter sounds:** a Thunderstorm's lightning comes with thunder, close cracks at once, distant peals a moment later, varied each time and the same for everyone; switch a filter's sound off in its menu.
+- **Filters** set the mood and stack: weather (rain, snow, thunderstorm, fog, wind, sunbeams, falling leaves…), **creatures** (birds, crows, a seagull, a phoenix, butterflies, fairies, fireflies), FX (fire, smoke, embers, bloom, vignette, blur, flashback) and colour (warm, cool, tints, darken, saturation, contrast). **On now** keeps the active ones at the top of the list.
 - One-time **Effects** for dramatic moments: earthquake, shockwave, lightning, flash, blood, jiggle, spirit swirl.
-- **Ambience:** give a backdrop its own looping sound (any playlist sound, or a file of your own): it plays for everyone while that backdrop is live, crossfades when the backdrop changes, and fades the map's own ambient sounds down meanwhile. A speaker icon on the thumbnail silences it.
 - No backdrop? The stage, filters and effects play **over your map** instead.
+
+### Sound
+- **Ambience:** give each backdrop its own looping sound, either a playlist sound or a file of your own, with its own volume. It plays for everyone while that backdrop is live and crossfades when the backdrop changes. It keeps playing while the stage is frozen, and it's saved with your stages. A speaker icon on the thumbnail silences it.
+- **Filter sounds:** a Thunderstorm's lightning comes with thunder. Close strikes crack at once and distant ones roll in a moment later. Every strike sounds a little different but is the same for everyone. Switch a filter's sound off in its menu.
+- **Plays well with your mix:** the map's ambient sounds fade down while the stage has sound and come back after. Your playlists (music) are left alone. Thunder briefly lowers the ambience so it cuts through.
+- Players can turn the backdrop's sound off for themselves. Foundry's Ambient volume sets how loud it is.
 
 ### Stages
 - **Save whole scenes** as stages and keep a **running order** (with sub-stages for variants); **Back** and **Next** step through it.
@@ -64,7 +71,7 @@ A Foundry VTT (v14) module that turns character art into a live stage over your 
 
 ## Controls and settings
 - **B** opens and closes Backstage (Configure Controls → Puppet Art Theater; GMs only; change it there).
-- Everything else is under **Configure Settings → Puppet Art Theater**. Players can switch the backdrop filters, and the backdrop's sound (ambience and filter sounds), off for themselves (Foundry's Ambient volume sets how loud) and raise the stage on their own screen.
+- Everything else is under **Configure Settings → Puppet Art Theater**. Players can switch the backdrop filters and the backdrop's sound (see **Sound**) off for themselves, and raise the stage on their own screen.
 
 ## Requirements
 - **Foundry VTT v14.**
