@@ -4,7 +4,7 @@
 // stage, or adds it and turns it on, and spotlights it; the stage itself is left as it is. World setting "Players can request to be on stage" (default on), and the
 // GM's session mute in Backstage (PAT-65i). The cards themselves are shared with cameo requests (PAT-95).
 import { MOD } from "./constants.js";
-import { STAGE_HOOK, getState } from "./state.js";
+import { STAGE_HOOK, getState, isHiddenPuppet } from "./state.js";
 import { addPuppet, toggleEye, togglePuppetsHidden, toggleSpotlight } from "./stage.js";
 import { sourceFromToken } from "./entry-points.js";
 import { MUTES_HOOK, playerMutes } from "./speaking.js";
@@ -32,9 +32,9 @@ export function noteMuted(until) {
 /** This token's character is already acting: the stage is showing and a puppet made from it (or its actor) is turned on. */
 function alreadyOn(doc) {
   const s = getState();
-  if ( (s.stage !== "showing") || s.puppetsHidden ) return false;   // hidden puppets aren't acting (PAT-35g)
+  if ( s.stage !== "showing" ) return false;
   const actorUuid = (doc.actorId && game.actors.get(doc.actorId)?.uuid) || null;
-  return Object.values(s.puppets).some(p => p.eye && ((p.tokenUuid === doc.uuid) || (actorUuid && (p.actorUuid === actorUuid))));
+  return Object.values(s.puppets).some(p => p.eye && !isHiddenPuppet(s, p) && ((p.tokenUuid === doc.uuid) || (actorUuid && (p.actorUuid === actorUuid))));
 }
 
 export const REQUEST_ICON = "fa-solid fa-lightbulb";
@@ -91,7 +91,7 @@ async function accept(tokenUuid) {
   let id = p?.id ?? await addPuppet(sourceFromToken(doc));
   if ( !id ) return;
   if ( !getState().puppets[id]?.eye ) await toggleEye(id);
-  if ( getState().puppetsHidden ) await togglePuppetsHidden(false);   // accepting means "on stage now" (PAT-35g)
+  if ( isHiddenPuppet(getState(), getState().puppets[id]) ) await togglePuppetsHidden(false);   // accepting means "on stage now" (PAT-35g); NPCs hidden alone stay hidden
   if ( !getState().puppets[id]?.spotlight ) await toggleSpotlight(id);   // they asked for the spotlight
 }
 

@@ -10,7 +10,7 @@
 // Where from: the token HUD (core, Axeom HUD, pf2e-hud), the Actor Lineup, and the "Show Emotion" macro (the API).
 // The token HUDs also carry the players' Request spotlight (PAT-65j) beside Show emotion.
 import { MOD } from "./constants.js";
-import { getState, spotOf } from "./state.js";
+import { getState, hiddenScope, isHiddenPuppet, spotOf } from "./state.js";
 import { warnEmotionsOff, warnStagePaused } from "./stage.js";
 import { emotionName, getEmotion } from "./emotions.js";
 import { emotionMenuHTML, placeEmotionList, placeEmotionSub } from "./emotion-menu.js";
@@ -21,6 +21,7 @@ import { sourceFromActor, sourceFromToken } from "./entry-points.js";
 import { requestFaces } from "./face-data.js";
 import { addToStage } from "./actions.js";
 import { onEscape } from "./escape-first.js";
+import { closeSearch, openSearch } from "./menu-search.js";
 
 const CHANNEL = `module.${MOD}`;
 const COOLDOWN_MS = 10 * 1000;
@@ -59,11 +60,12 @@ function puppetOf(src, s = getState()) {
 
 /** Its puppet is acting: the live stage shows it (no approval needed then). */
 function acting(src, s = getState()) {
-  if ( (s.stage !== "showing") || s.puppetsHidden ) return false;
-  return !!puppetOf(src, s)?.eye;
+  if ( s.stage !== "showing" ) return false;
+  const p = puppetOf(src, s);
+  return !!p?.eye && !isHiddenPuppet(s, p);   // a hidden puppet isn't acting (PAT-35g)
 }
 
-const stageLive = s => (s.stage === "showing") && !s.puppetsHidden;
+const stageLive = s => (s.stage === "showing") && (hiddenScope(s) !== "all");   // with only the NPCs hidden, the players' puppets are still on
 
 /**
  * What this user's Show emotion does for this subject now: "act" (a player's character is acting: the emotion is set
@@ -176,6 +178,7 @@ let picker = null;
 const screenBox = () => ({ top: 0, bottom: window.innerHeight });
 
 function closePicker() {
+  closeSearch(picker);
   picker?.remove();
   picker = null;
 }
@@ -196,12 +199,14 @@ export function openCameoPicker(src, { x = window.innerWidth / 2, y = window.inn
   picker = document.createElement("div");
   picker.className = `pat-backstage pat-cameo-picker ${p ? "acting" : ""}`;
   picker.innerHTML = `<div class="pat-cameo-head"><i class="${ICON}" inert></i> ${loc("Cameo.Title")}: <b>${esc(src.label || "")}</b></div>
-    ${emotionMenuHTML(cur, { open: true, compact: true, top, off: !!p?.emotionOff, modes: !!p })}`;   // acting: pin / stopwatch / 1× (PAT-41b); a cameo is already a one-off
+    ${emotionMenuHTML(cur, { open: true, compact: true, top, off: !!p?.emotionOff, modes: !!p, search: "cameo" })}`;   // acting: pin / stopwatch / 1× (PAT-41b); a cameo is already a one-off
   document.body.append(picker);
   picker.style.left = `${Math.max(4, Math.min(x, window.innerWidth - 220))}px`;
   picker.style.top = `${Math.max(4, Math.min(y, window.innerHeight - 120))}px`;
   const head = picker.querySelector(".pat-cameo-head");
   placeEmotionList(picker.querySelector(".pat-emo-menu"), screenBox(), head);
+  picker.addEventListener("pat-search", () => placeEmotionList(picker.querySelector(".pat-emo-menu"), screenBox(), head));   // PAT-44d
+  openSearch(picker);
   picker.addEventListener("pointerover", event => placeEmotionSub(event.target.closest?.(".pat-fx-row"), screenBox()));
   picker.addEventListener("scroll", event => {
     if ( event.target.classList?.contains("pat-fx-list") ) placeEmotionSub(event.target.querySelector(".pat-fx-row:hover"), screenBox());

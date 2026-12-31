@@ -3,6 +3,7 @@
 // ones keep the stage redrawing every frame while they're on (a per-player setting can switch them off).
 // Effects: Red tint, Darken, Bloom, Fog, Ghost fog, Smoke, Rain, Fire, Ash, Fireflies, each at a degree
 // (1 light · 2 middle · 3 strong) that scales whatever fits it: strength, thickness, how many.
+import { PANELS, choiceValue, parseChoice } from "./fx-panels.js";
 
 const easeInOut = p => (p < 0.5 ? 4 * (p ** 3) : 1 - (((-2 * p) + 2) ** 3) / 2);
 const rand = (a, b) => a + (Math.random() * (b - a));
@@ -804,6 +805,100 @@ class Sunbeams extends Effect {
   }
 }
 
+/**
+ * Dust motes (PAT-67): fine specks drifting on a slow, swirling current (eddies, with areas that gently rise and
+ * others that sink), lit by a few barely visible light shafts: inside a shaft a speck glints, outside it's almost
+ * invisible, so the light is what shows the dust. With Sunbeams on, it draws no shafts of its own: its specks glint
+ * in the Sunbeams shafts instead (never two sets of rays). Windy carries it along.
+ */
+class DustMotes extends Effect {
+  constructor(ctx, d) {
+    super();
+    this.d = d;
+    // A few motes · Dust motes · Dusty air (each a step up from the first try: the lightest was too hard to see)
+    this.n = lvl(d, 160, 320, 520);
+    this.rayStrength = lvl(d, 0.07, 0.1, 0.14);            // still faint
+    this.nRays = lvl(d, 2, 3, 3);
+    this.flow = lvl(d, 9, 13, 17);                         // px/s of the current (a step slower than the counts: drifting, not blowing)
+    this.eddy = lvl(d, 1, 1.35, 1.7);                      // how strongly it curls
+    this.rays = new PIXI.Container();
+    this.specks = new PIXI.Container();
+    this.root.addChild(this.rays, this.specks);
+    this.seed = rand(0, 100);
+  }
+  get moving() { return true; }
+  layout(W, H) {
+    this.W = W; this.H = H;
+    this.rays.removeChildren().forEach(c => c.destroy());
+    for ( let i = 0; i < this.nRays; i++ ) {
+      const b = new PIXI.Sprite(moreTex().beam);
+      b.anchor.set(0.5, 0);
+      b.blendMode = PIXI.BLEND_MODES.ADD;
+      b.rotation = -0.42;                                  // the same light as Sunbeams: from the top left
+      b.width = rand(160, 320) * Math.max(0.6, W / 1920) * lvl(this.d, 1, 1.2, 1.35);
+      b.height = H * 1.6;
+      b.position.set((((i + 0.5) / this.nRays) * W * 0.95) - (W * 0.15) + rand(-80, 80), -40);
+      b.p = { ph: rand(0, Math.PI * 2), f: rand(0.08, 0.16) };
+      this.rays.addChild(b);
+    }
+    const want = Math.round(this.n * Math.max(0.6, W / 1920));
+    while ( this.specks.children.length > want ) this.specks.removeChildAt(this.specks.children.length - 1).destroy();
+    while ( this.specks.children.length < want ) {
+      const m = new PIXI.Sprite(tex().ash);
+      m.anchor.set(0.5);
+      m.blendMode = PIXI.BLEND_MODES.ADD;
+      m.tint = 0xfff1d6;
+      const z = Math.random();                             // depth: nearer specks are bigger, softer and a little faster
+      m.width = m.height = 1.4 + (z * 3.2);
+      m.p = { x: rand(0, W), y: rand(0, H), z, ph: rand(0, Math.PI * 2), vy: 0 };
+      this.specks.addChild(m);
+    }
+  }
+  /** The light shafts that show the dust: Sunbeams' when it's on, else its own. */
+  #shafts() {
+    const sun = [...(this.peers?.values() ?? [])].find(e => (e.key === "sunbeams") && !e.leaving)?.fx;
+    this.ownRays = !sun;
+    return (sun ? sun.beams.children : this.rays.children).map(b => {
+      const dx = -Math.sin(b.rotation), dy = Math.cos(b.rotation);   // the shaft's direction (down the sprite)
+      return { x: b.position.x, y: b.position.y, dx, dy, half: Math.max(20, b.width / 2) };
+    });
+  }
+  tick(dt, t) {
+    const shafts = this.#shafts();
+    for ( const b of this.rays.children ) b.alpha = this.ownRays ? this.rayStrength * (0.65 + (0.35 * Math.sin((t * b.p.f) + b.p.ph))) : 0;
+    const W = this.W, H = this.H, s = this.seed, k = 6 / H, tt = t * 0.06;
+    const wind = (this.windX ?? 0) * 45;
+    let up = 0, down = 0;
+    for ( const m of this.specks.children ) {
+      const p = m.p;
+      const x = p.x * k, y = p.y * k;
+      // A smooth swirling current: the curl of a slowly changing field (eddies), plus wide bands that rise or sink.
+      const vx = this.eddy * ((Math.cos(y + tt + s) * Math.sin(x * 0.7 - tt)) + (0.5 * Math.cos((x + y) * 0.9 + (tt * 1.7) + s)));
+      const vy = -this.eddy * ((Math.sin(y + tt + s) * 0.7 * Math.cos(x * 0.7 - tt)) + (0.5 * Math.cos((x + y) * 0.9 + (tt * 1.7) + s)))
+        + (0.8 * Math.sin((x * 0.35) + (tt * 0.8) + (s * 2)));
+      const sp = this.flow * (0.6 + (0.6 * p.z));
+      p.x += ((vx * sp) + wind) * dt;
+      p.vy = vy * sp;
+      p.y += p.vy * dt;
+      if ( p.vy < -1 ) up++; else if ( p.vy > 1 ) down++;
+      if ( p.x < -10 ) p.x += W + 20; else if ( p.x > W + 10 ) p.x -= W + 20;
+      if ( p.y < -10 ) p.y += H + 20; else if ( p.y > H + 10 ) p.y -= H + 20;
+      // In a shaft it glints; outside it's barely there.
+      let lit = 0;
+      for ( const r of shafts ) {
+        const ox = p.x - r.x, oy = p.y - r.y;
+        const dist = Math.abs((ox * r.dy) - (oy * r.dx));
+        if ( dist < r.half ) lit = Math.max(lit, (1 - (dist / r.half)) ** 0.8);
+      }
+      const twinkle = 0.75 + (0.25 * Math.sin((t * (1.2 + p.z)) + p.ph));
+      m.position.set(p.x, p.y);
+      m.alpha = (0.05 + (0.05 * p.z) + (lit * (0.55 + (0.35 * p.z)))) * twinkle;
+    }
+    this.stats = { specks: this.specks.children.length, up, down, ownRays: !!this.ownRays, shafts: shafts.length };
+  }
+  info() { return this.stats ?? null; }
+}
+
 // Underwater caustics: bright, wobbling ridges of light, as on a pool floor.
 const CAUSTIC_FRAG = FOG_FRAG.replace(/void main\(\) \{[\s\S]*$/, `void main() {
   // The classic water-caustics web: a few rounds of wobbling sine waves bending each other.
@@ -1078,13 +1173,911 @@ class Flurry extends Effect {
   }
 }
 
-const EFFECTS = { windy: Windy, flurry: Flurry, tintRed: TintRed, tintWarm: TintWarm, tintCool: TintCool, tintBlue: TintBlue, tintGreen: TintGreen, darken: Darken, flashback: Flashback, bloom: Bloom,
-  underwater: Underwater, sunbeams: Sunbeams, fog: Fog, ghostFog: GhostFog, smoke: Smoke, rain: Rain, snow: Snow, petals: Petals, leaves: Leaves, fire: Fire, ash: Ash, fireflies: Fireflies,
+/**
+ * A colour adjustment over the scenery (the backdrop and its effects; puppets keep their own colours), easing in and
+ * out with the effect's fade. `matrixAt(k)` gives the colour matrix at strength k (0 = no change, 1 = full).
+ */
+class SceneryColour extends Effect {
+  constructor(ctx, matrixAt) {
+    super();
+    this.ctx = ctx;
+    this.matrixAt = matrixAt;
+    const CM = PIXI.ColorMatrixFilter ?? PIXI.filters?.ColorMatrixFilter;
+    this.cm = CM ? new CM() : null;
+    this.filterKey = `colour-${foundry.utils.randomID()}`;   // its own key: a copy fading out never removes the new one's filter
+    if ( this.cm ) { this.cm.matrix = matrixAt(0); ctx.sceneryFilter?.(this.filterKey, this.cm); }
+  }
+  get moving() { return true; }                          // follows the fade
+  tick() { if ( this.cm ) this.cm.matrix = this.matrixAt(this.root.alpha); }
+  info() { return { scenery: !!this.cm, matrix: this.cm ? [...this.cm.matrix].map(v => Math.round(v * 1000) / 1000) : null }; }
+  destroy() { this.ctx.sceneryFilter?.(this.filterKey, null); super.destroy(); }
+}
+const mixTo = (a, k) => a.map((v, i) => { const I = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0][i]; return I + ((v - I) * k); });
+
+/** (De)Saturate (PAT-67): one of six, from drained to vivid: Grey · Muted · Faded · Rich · Vivid · Hyper. */
+class Saturate extends SceneryColour {
+  constructor(ctx, d) {
+    const s = [0.08, 0.4, 0.72, 1.25, 1.6, 2.1][Math.max(1, Math.min(6, d || 2)) - 1];
+    const a = 1 - s, r = a * 0.3086, g = a * 0.6094, b = a * 0.082;   // keeps each colour's brightness
+    const full = [r + s, g, b, 0, 0, r, g + s, b, 0, 0, r, g, b + s, 0, 0, 0, 0, 0, 1, 0];
+    super(ctx, k => mixTo(full, k));
+  }
+}
+
+/** Contrast (PAT-67): one of four, both ways: Soft · Flat (lower) · Crisp · Stark (higher), around mid-grey. */
+class Contrast extends SceneryColour {
+  constructor(ctx, d) {
+    const c = [0.6, 0.8, 1.25, 1.6][Math.max(1, Math.min(4, d || 3)) - 1];
+    const o = 0.5 * (1 - c);
+    const full = [c, 0, 0, 0, o, 0, c, 0, 0, o, 0, 0, c, 0, o, 0, 0, 0, 1, 0];
+    super(ctx, k => mixTo(full, k));
+  }
+}
+
+/*
+ * Blur (PAT-67c): its choice is three things saved together as "type.option.strength", e.g. "zoom.out.3":
+ * a type (Soft · Tilt-shift · Edges · Motion · Zoom), an option for the types that have one (Motion: right · left ·
+ * up · down; Zoom: in · out) and a strength (1 Low · 2 Medium · 3 High). Scenery only: the puppets stay sharp.
+ */
+export const BLUR_DEFAULT = PANELS.blur.default;
+/** A Blur choice taken apart: { type, opt, str } (anything unknown falls back to Soft, Medium). */
+export const parseBlur = v => parseChoice("blur", v);
+export const blurValue = c => choiceValue("blur", c);
+
+const BLUR_FRAG = `
+varying vec2 vTextureCoord;
+uniform sampler2D uSampler;
+uniform vec4 inputSize;
+uniform vec4 outputFrame;
+uniform vec4 inputClamp;
+uniform float uMode;      // 0 soft · 1 tilt-shift · 2 edges · 3 motion · 4 zoom
+uniform float uAmount;    // soft/tilt/edges/motion: pixels · zoom: a share of the distance to the centre
+uniform vec2 uDir;        // motion: the direction
+uniform float uSign;      // zoom: 1 in · -1 out
+vec4 at(vec2 c) { return texture2D(uSampler, clamp(c, inputClamp.xy, inputClamp.zw)); }
+void main() {
+  vec2 uv = vTextureCoord * inputSize.xy / outputFrame.zw;          // 0..1 across the screen
+  vec4 acc = vec4(0.0);
+  if ( uMode < 2.5 ) {
+    float r = 1.0;
+    if ( uMode > 0.5 && uMode < 1.5 ) r = smoothstep(0.1, 0.42, abs(uv.y - 0.5));                       // sharp middle band
+    else if ( uMode > 1.5 ) r = smoothstep(0.22, 0.72, length((uv - 0.5) * vec2(outputFrame.z / outputFrame.w, 1.0)));   // sharp centre
+    float rad = r * uAmount;
+    for ( int i = 0; i < 24; i++ ) {                                  // a golden-angle spiral of samples
+      float fi = float(i);
+      float a = fi * 2.39996;
+      vec2 o = vec2(cos(a), sin(a)) * sqrt((fi + 0.5) / 24.0) * rad * inputSize.zw;
+      acc += at(vTextureCoord + o);
+    }
+    gl_FragColor = acc / 24.0;
+  } else if ( uMode < 3.5 ) {
+    for ( int i = 0; i < 16; i++ ) {
+      float t = (float(i) / 15.0) - 0.5;
+      acc += at(vTextureCoord + (uDir * t * uAmount * inputSize.zw));
+    }
+    gl_FragColor = acc / 16.0;
+  } else {
+    vec2 out_ = (uv - 0.5) * outputFrame.zw * inputSize.zw;            // towards the edge, in texture units
+    for ( int i = 0; i < 16; i++ ) {
+      float t = float(i) / 15.0;
+      acc += at(vTextureCoord - (out_ * t * uAmount * uSign));
+    }
+    gl_FragColor = acc / 16.0;
+  }
+}`;
+
+/** Blur (PAT-67c): one filter over the scenery, drawn at half resolution (it looks the same blurred, and costs a quarter). */
+class Blur extends Effect {
+  constructor(ctx, v) {
+    super();
+    this.ctx = ctx;
+    const { type, opt, str } = parseBlur(v);
+    Object.assign(this, { type, opt, str });
+    const modes = { soft: 0, tilt: 1, edges: 2, motion: 3, zoom: 4 };
+    this.base = { soft: [3, 6, 11], tilt: [4, 8, 14], edges: [4, 8, 14], motion: [12, 24, 40], zoom: [0.03, 0.06, 0.1] }[type][str - 1];
+    const dir = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] }[opt] ?? [1, 0];
+    this.filter = new PIXI.Filter(undefined, BLUR_FRAG, { uMode: modes[type], uAmount: 0, uDir: new Float32Array(dir), uSign: opt === "out" ? -1 : 1 });
+    this.filter.resolution = 0.5;
+    this.filter.padding = 0;
+    this.filterKey = `blur-${foundry.utils.randomID()}`;   // its own key: a copy fading out never removes the new one's filter
+    ctx.sceneryFilter?.(this.filterKey, this.filter);
+  }
+  get moving() { return true; }                          // follows the fade; Motion and Zoom breathe gently
+  tick(dt, t) {
+    const breathe = (this.type === "motion") ? 1 + (0.12 * Math.sin(t * 0.6)) : (this.type === "zoom") ? 1 + (0.15 * Math.sin(t * 0.8)) : 1;
+    this.filter.uniforms.uAmount = this.base * breathe * this.root.alpha;
+  }
+  info() { return { type: this.type, opt: this.opt, str: this.str, amount: Math.round(this.filter.uniforms.uAmount * 1000) / 1000, scenery: true }; }
+  destroy() { this.ctx.sceneryFilter?.(this.filterKey, null); super.destroy(); }
+}
+
+/**
+ * Birds (PAT-67d): birds crossing the backdrop, alone or in loose little flocks (sometimes a rough V), either way across,
+ * in gentle arcs; they flap, then glide. Drawn from sprite sheets rendered from a 3D model ("Updated Bird Alex" by
+ * ahitch3, CC BY 4.0, credited in the README): one wingbeat (24 frames) and a glide (8 frames, played back and forth)
+ * from five angles (45° three-quarter towards you · 67.5 · 90 side, facing right · 112.5 · 135 three-quarter away),
+ * 160 px frames with the faintest motion blur; the other way is the same mirrored. Each frame is two GREYSCALE layers
+ * the game tints: the plumage (wings, tail, back, cap) in the chosen colour and the rest (belly, chest, face) in a paler
+ * shade of it; the beak and eyes stay dark whatever the tint. Shape: Stubby (the model as it is) or Long (a longer tail,
+ * longer wings and neck: its joints moved apart when rendered), a sheet each. Colour (Black · Blue · Red · Yellow ·
+ * White · Phoenix · Seagull), Shape, Size (X-small very far off · Small · Medium · Large close; toggles) and Frequency (One · Few · Some · Many) come
+ * from the panel; sizes and speeds vary a little inside each choice. Behind the puppets, like every filter; Windy
+ * carries them. Each screen draws its own (ambience: no need to match).
+ */
+// Packed: cell = ((layer × 5) + angle) × 32 + frame (frames 0–23 the wingbeat, 24–31 the glide), 18 to a row (a 2880 ×
+// 2880 sheet). fill: the side view's width as a share of a cell, for the Stubby body; Long's sheet is framed smaller (its
+// longer tail and wings need the room), so its fill is scaled to match: both shapes keep the same body, Long is longer.
+const BIRD_SHEET = { cell: 160, angles: 5, flap: 24, glide: 8, cols: 18, fill: { stubby: 0.51, long: 0.376 } };
+// Tints: [plumage, the rest]. White keeps its grey shading; Black is a dark grey, so the shading still shows.
+const BIRD_TINTS = {
+  black: [0x34343a, 0x4a4a52], blue: [0x3d8fe0, 0xf2e6d2], red: [0xd8342a, 0xf6cdbd], yellow: [0xf2c81e, 0xfff0b8], white: [0xffffff, 0xffffff]
+};
+const birdFramesCache = {};
+/** A shape's sheet cut into frames: [layer: 0 plumage · 1 the rest][angle][frame] (loaded once; null until it's in). */
+function birdFrames(shape) {
+  if ( shape in birdFramesCache ) return birdFramesCache[shape] || null;
+  birdFramesCache[shape] = false;
+  const base = PIXI.BaseTexture.from(`modules/puppet-art-theater/art/creatures/bird-${shape}.webp`);
+  const cut = () => {
+    const { cell, angles, flap, glide, cols } = BIRD_SHEET, n = flap + glide;
+    birdFramesCache[shape] = [0, 1].map(layer => Array.from({ length: angles }, (_, r) => Array.from({ length: n }, (_, f) => {
+      const idx = (((layer * angles) + r) * n) + f;
+      return new PIXI.Texture(base, new PIXI.Rectangle((idx % cols) * cell, Math.floor(idx / cols) * cell, cell, cell));
+    })));
+  };
+  if ( base.valid ) cut(); else base.once("loaded", cut);
+  return birdFramesCache[shape] || null;
+}
+/*
+ * The Phoenix (PAT-67d): a sprite sheet rendered from a 3D model ("phoenix bird" by NORBERTO-3D, CC BY 4.0, credited in
+ * the README): one wingbeat of its flight from nine angles (every 22.5°: front 0 · side, facing right, 90 · back 180),
+ * 16 frames each at 320 px, with the faintest motion blur (4 snapshots across a quarter of a frame's time), packed 12 to a row (cell = angle × 16 +
+ * frame; a 3840 × 3840 sheet), framed tight; the other side mirrored. Glowing (its own glow maps,
+ * a light bloom), with a halo and a trail of embers in the game.
+ */
+const PHOENIX_SHEET = { cell: 320, angles: 9, step: 22.5, frames: 16, cols: 12, fill: 0.62, maxScale: 1.2 };   // fill: its width's share of a cell (side view); maxScale: never enlarged more than this
+let phoenixFramesCache = null;
+function phoenixFrames() {
+  if ( phoenixFramesCache !== null ) return phoenixFramesCache || null;
+  phoenixFramesCache = false;
+  const base = PIXI.BaseTexture.from("modules/puppet-art-theater/art/creatures/phoenix.webp");
+  const cut = () => {
+    const { cell, angles, frames, cols } = PHOENIX_SHEET;
+    phoenixFramesCache = Array.from({ length: angles }, (_, r) => Array.from({ length: frames }, (_, f) => {
+      const idx = (r * frames) + f;                                       // packed: frames run on across the sheet
+      return new PIXI.Texture(base, new PIXI.Rectangle((idx % cols) * cell, Math.floor(idx / cols) * cell, cell, cell));
+    }));
+  };
+  if ( base.valid ) cut(); else base.once("loaded", cut);
+  return phoenixFramesCache || null;
+}
+/*
+ * The Seagull (PAT-67d): a sprite sheet rendered from a 3D model ("seagull v1" by Julian Johnson-Mortimer, CC BY 4.0,
+ * credited in the README). The model has no animation: it was given a wing rig and moved by the general bird's motion,
+ * measured from its shape (the arm's lift and sweep, the wrist's bend), with a shallower sweep for a gull's long wings
+ * and a glide with a gull's M-shaped arch. One wingbeat (24 frames) and a glide (16 frames, played slowly back and
+ * forth) from the same five angles as the birds, then 8 settle frames easing the wings from the wingbeat's frame nearest
+ * the glide's pose into it; 240 px frames, the faintest motion blur, its own colours (no tint). Packed: cell = angle ×
+ * 48 + frame, 16 to a row (a 3840 × 3600 sheet).
+ */
+// settle: in-between frames (after the glide's) easing the wings from wingbeat frame `match` (the nearest to the glide's
+// pose) into the glide's first; settleFor: seconds they take (in or out).
+const GULL_SHEET = { cell: 240, angles: 5, flap: 24, glide: 16, settle: 8, match: 18, settleFor: 0.55, cols: 16, fill: 0.38 };   // fill: the side view's width as a share of a cell
+let gullFramesCache = null;
+/** The seagull's sheet cut into frames: [angle][frame] (loaded once; null until it's in). */
+function gullFrames() {
+  if ( gullFramesCache !== null ) return gullFramesCache || null;
+  gullFramesCache = false;
+  const base = PIXI.BaseTexture.from("modules/puppet-art-theater/art/creatures/seagull.webp");
+  const cut = () => {
+    const { cell, angles, flap, glide, settle, cols } = GULL_SHEET, n = flap + glide + settle;
+    gullFramesCache = Array.from({ length: angles }, (_, r) => Array.from({ length: n }, (_, f) => {
+      const idx = (r * n) + f;
+      return new PIXI.Texture(base, new PIXI.Rectangle((idx % cols) * cell, Math.floor(idx / cols) * cell, cell, cell));
+    }));
+  };
+  if ( base.valid ) cut(); else base.once("loaded", cut);
+  return gullFramesCache || null;
+}
+
+class Birds extends Effect {
+  constructor(ctx, v) {
+    super();
+    const { colour, shape, size, freq } = parseChoice("birds", v);
+    Object.assign(this, { colour, shape: shape || null, sizes: [].concat(size), freq });
+    this.size = this.sizes.length === 1 ? this.sizes[0] : this.sizes; // (for info)
+    this.spans = { 0: [7, 11], 1: [14, 22], 2: [26, 40], 3: [48, 70] };   // a Stubby bird's length side-on, in px (at 1920 wide), per distance (X-small: half of Small)
+    // One (0): a single bird on screen at a time, the next 2–5 s after it has gone · Few · Some · Many: flocks.
+    this.every = { 0: [2, 5], 1: [6, 12], 2: [3, 6], 3: [1, 2.5] }[freq];   // seconds between flocks (One: the pause after it leaves)
+    this.flock = { 0: [1, 1], 1: [1, 2], 2: [2, 5], 3: [3, 8] }[freq];      // birds per flock
+    this.phoenix = colour === "phoenix";
+    if ( this.phoenix ) {                                              // one majestic bird, bigger, not a flock
+      this.spans = { 0: [20, 28], 1: [40, 56], 2: [80, 110], 3: [150, 200] };
+      this.flock = [1, 1];                                             // one bird each time
+      this.every = { 0: [2, 5], 1: [10, 18], 2: [6, 11], 3: [3.5, 6] }[freq];   // the pause after one leaves, before the next
+      this.embers = new PIXI.Container();
+      this.root.addChild(this.embers);
+      phoenixFrames();
+    }
+    this.seagull = colour === "seagull";
+    if ( this.seagull ) {                                              // one big gull at a time, gliding most of the way
+      this.spans = { 0: [13, 20], 1: [25, 40], 2: [47, 72], 3: [86, 126] };   // about 1.8× the little birds
+      this.flock = [1, 1];
+      this.every = { 0: [2, 5], 1: [10, 18], 2: [6, 11], 3: [3.5, 6] }[freq];   // the pause after one leaves, as the Phoenix
+      gullFrames();
+    }
+    if ( !this.phoenix && !this.seagull ) birdFrames(this.shape);
+    this.special = this.phoenix || this.seagull;
+    this.single = this.special || (freq === 0);                       // one at a time, not flocks on a timer
+    this.birds = [];
+    this.spawned = 0;
+    this.rowsSeen = new Set();
+    this.next = 0.4;                                                   // the first flock comes soon after it's switched on
+  }
+  get moving() { return true; }
+  layout(W, H) { this.W = W; this.H = H; this.k = Math.max(0.6, W / 1920); }
+  /** One bird: its sheet's frames (the current and the next, blended), the rest under the plumage, each tinted. */
+  #bird() {
+    const fr = birdFrames(this.shape);
+    const [plumage, rest] = BIRD_TINTS[this.colour] ?? BIRD_TINTS.black;
+    const g = new PIXI.Container();
+    g.ra = new PIXI.Sprite(fr[1][2][0]); g.rb = new PIXI.Sprite(fr[1][2][1]);
+    g.pa = new PIXI.Sprite(fr[0][2][0]); g.pb = new PIXI.Sprite(fr[0][2][1]);
+    for ( const s of [g.ra, g.rb] ) s.tint = rest;
+    for ( const s of [g.pa, g.pb] ) s.tint = plumage;
+    for ( const s of [g.ra, g.rb, g.pa, g.pb] ) { s.anchor.set(0.5); g.addChild(s); }
+    return g;
+  }
+  /** A phoenix: its sheet's frames (the current and the next, blended), over a soft glow. */
+  #phoenixBird() {
+    const fr = phoenixFrames();
+    const g = new PIXI.Container();
+    g.halo = new PIXI.Sprite(glowTexture().halo);
+    g.halo.anchor.set(0.5); g.halo.blendMode = PIXI.BLEND_MODES.ADD; g.halo.tint = 0xffa040;
+    g.halo.width = g.halo.height = PHOENIX_SHEET.cell * 0.75;
+    g.a = new PIXI.Sprite(fr[4][0]); g.b = new PIXI.Sprite(fr[4][1]);
+    for ( const s of [g.halo, g.a, g.b] ) { s.anchor.set(0.5); g.addChild(s); }
+    g.isPhoenix = true;
+    return g;
+  }
+  /** A seagull: its sheet's frames (the current and the next, blended), in its own colours. */
+  #gullBird() {
+    const fr = gullFrames();
+    const g = new PIXI.Container();
+    g.pa = new PIXI.Sprite(fr[2][0]); g.pb = new PIXI.Sprite(fr[2][1]);
+    for ( const s of [g.pa, g.pb] ) { s.anchor.set(0.5); g.addChild(s); }
+    g.isGull = true;
+    return g;
+  }
+  /** A bird's size on screen: its sheet cell scaled so the bird is its span long (mirrored when it flies left). */
+  #scale(g) {
+    const p = g.p;
+    const sc = g.isPhoenix ? Math.min(PHOENIX_SHEET.maxScale, (p.big * p.f) / (PHOENIX_SHEET.cell * PHOENIX_SHEET.fill))   // never stretched much (it would go soft)
+      : g.isGull ? (p.big * p.f) / (GULL_SHEET.cell * GULL_SHEET.fill)
+      : (p.big * p.f) / (BIRD_SHEET.cell * BIRD_SHEET.fill[this.shape]);
+    g.scale.set(p.dir * sc, sc);
+  }
+
+  /**
+   * A flock: at one of the chosen distances, or (with two or more sizes on, about half the time) travelling in depth,
+   * growing from one chosen size to another as it crosses (flying towards you) or shrinking (flying away). Depth flocks
+   * keep perspective: slower while far, faster while near, drifting a little lower as they come closer (higher as they go),
+   * and are seen three-quarter on: turned further the more their size changes.
+   */
+  #spawnFlock() {
+    const W = this.W, H = this.H, k = this.k;
+    if ( this.phoenix ? !phoenixFrames() : this.seagull ? !gullFrames() : !birdFrames(this.shape) ) return false;   // its sheet is still loading: try again shortly
+    const n = Math.round(rand(this.flock[0], this.flock[1] + 0.49));
+    const dir = Math.random() < 0.5 ? 1 : -1;                          // 1: left to right
+    const y0 = rand(0.1, 0.55) * H;
+    const vee = (n >= 3) && (Math.random() < 0.4);
+    const spanOf = d => rand(this.spans[d][0], this.spans[d][1]) * k;
+    const depth = (this.sizes.length >= 2) && (Math.random() < 0.5);
+    let from = this.sizes[Math.floor(Math.random() * this.sizes.length)], to = from;
+    if ( depth ) { const others = this.sizes.filter(x => x !== from); to = others[Math.floor(Math.random() * others.length)]; }
+    for ( const d of [from, to] ) (this.seen ??= new Set()).add(d);
+    const spanFrom = spanOf(from), spanTo = depth ? spanOf(to) : spanFrom;
+    const big = Math.max(spanFrom, spanTo);                             // sized at its biggest, then scaled
+    const vBase = (70 + (big * 1.6)) * rand(0.85, 1.15);               // bigger (closer) birds cross faster
+    const dy = depth ? (to > from ? 1 : -1) * rand(0.06, 0.14) * H : 0; // coming closer: lower · going away: higher
+    if ( depth ) this.depthSpawned = (this.depthSpawned ?? 0) + 1;
+    // The angle (sheet row): side-on across; towards you 67.5° (45° when it grows more than twofold); away 112.5° (135°).
+    const ratio = spanTo / spanFrom;
+    const row = this.phoenix ? ((to > from) ? 2 : (to < from) ? 6 : 4)   // the phoenix's nine: three-quarter front · back · side
+      : (ratio > 2) ? 0 : (ratio > 1) ? 1 : (ratio < 0.5) ? 4 : (ratio < 1) ? 3 : 2;
+    for ( let i = 0; i < n; i++ ) {
+      const jit = rand(0.85, 1.15);
+      const g = this.phoenix ? this.#phoenixBird() : this.seagull ? this.#gullBird() : this.#bird();
+      const back = vee ? Math.ceil(i / 2) : i * rand(0.6, 1.4);         // place in the flock: a rough V, or a loose string
+      const side = vee ? ((i % 2) ? 1 : -1) * Math.ceil(i / 2) : rand(-1.2, 1.2);
+      const startX = (dir > 0 ? -big * 2 : W + (big * 2)) - (dir * back * big * 1.6);
+      g.p = {
+        x: startX, xs: startX, xe: dir > 0 ? W + (big * 2) : -big * 2, dir, row,
+        y: y0 + (side * big * 0.7), vBase: vBase * rand(0.95, 1.05), v: vBase * dir,
+        s0: spanFrom / big, s1: spanTo / big, f: spanFrom / big, big: big * jit, span: spanFrom * jit, dy,
+        arcA: rand(6, 22) * k, arcF: rand(0.15, 0.4), ph: rand(0, 6.28),
+        flap: rand(3, 4.6) * (big > 40 * k ? 0.8 : 1), glideEvery: rand(2.2, 3.6), glideFor: rand(0.7, 1.3), t0: rand(0, 3)   // wingbeats a second (big birds beat slower)
+      };
+      if ( this.phoenix ) {                                            // a slow, powerful beat; slower than the little birds
+        g.p.vBase *= 0.55; g.p.v = g.p.vBase * dir; g.p.beat = rand(0.75, 1.0); g.p.emberIn = 0;
+      }
+      if ( this.seagull ) {                                            // a slow, deep beat, a few strokes, then a long glide
+        g.p.vBase *= 0.7; g.p.v = g.p.vBase * dir;
+        g.p.flap = rand(1.5, 2);                                       // wingbeats a second
+        g.p.glideFor = rand(3, 7);                                     // seconds gliding (drawn again for each glide)
+        g.p.flapFor = Math.round(rand(2, 4.49)) / g.p.flap;            // 2–4 wingbeats before each glide
+        g.p.mode = "flap"; g.p.phase = Math.random(); g.p.modeT = rand(0, g.p.flapFor);
+      }
+      this.rowsSeen.add(row);
+      this.#scale(g);
+      g.dist = from;
+      this.root.addChild(g);
+      this.birds.push(g);
+      this.spawned++;
+    }
+    this.#layer();
+  }
+  /** An ember shed behind a phoenix (from its tail end), drifting down and fading. */
+  #ember(g, p) {
+    const s = new PIXI.Sprite(glowTexture().speck);
+    s.anchor.set(0.5); s.blendMode = PIXI.BLEND_MODES.ADD;
+    s.tint = [0xffd27a, 0xff9a3c, 0xff5a1f][Math.floor(Math.random() * 3)];
+    const span = p.big * p.f;
+    s.position.set(g.x - (p.dir * span * rand(0.2, 0.5)), g.y + rand(-span * 0.08, span * 0.12));
+    s.width = s.height = span * rand(0.04, 0.09);
+    s.p = { life: 0, max: rand(0.6, 1.3), vx: -p.dir * rand(5, 25) * this.k, vy: rand(10, 35) * this.k };
+    this.embers.addChild(s);
+  }
+
+  /**
+   * The seagull's wings, frame by frame: [frame, next frame, blend]. A few wingbeats, then into the glide only as the
+   * beat reaches the frame nearest the glide's pose (GULL_SHEET.match), through the settle frames (slowing as it
+   * settles); the glide rises and falls slowly once, starting and ending on its first pose; then out the same way
+   * backwards (gathering speed), the wingbeat carrying on from the match frame. No two poses far apart are ever blended.
+   */
+  #gullWings(p, dt) {
+    const { flap: nFl, glide: nGl, settle: nS, match, settleFor } = GULL_SHEET;
+    const mPh = match / nFl;
+    p.modeT += dt;
+    if ( p.mode === "flap" ) {
+      const before = p.phase;
+      p.phase = (p.phase + (dt * p.flap)) % 1;
+      const wrapped = p.phase < before;
+      const crossed = wrapped ? ((mPh > before) || (mPh <= p.phase)) : ((before < mPh) && (mPh <= p.phase));
+      if ( (p.modeT >= p.flapFor) && crossed ) { p.mode = "in"; p.modeT = 0; p.phase = mPh; }
+    } else if ( (p.mode === "in") && (p.modeT >= settleFor) ) { p.mode = "glide"; p.modeT = 0; p.glideFor = rand(3, 7); }
+    else if ( (p.mode === "glide") && (p.modeT >= p.glideFor) ) { p.mode = "out"; p.modeT = 0; }
+    else if ( (p.mode === "out") && (p.modeT >= settleFor) ) { p.mode = "flap"; p.modeT = 0; p.phase = mPh; p.flapFor = Math.round(rand(2, 4.49)) / p.flap; }
+    (this.gullModes ??= new Set()).add(p.mode);
+    if ( p.mode === "flap" ) { const at = p.phase * nFl, i = Math.floor(at) % nFl; return [i, (i + 1) % nFl, at - Math.floor(at)]; }
+    if ( p.mode === "glide" ) {
+      const x = Math.min(1, p.modeT / p.glideFor), gAt = (1 - Math.abs((2 * x) - 1)) * (nGl - 1), gi = Math.floor(gAt);
+      return [nFl + gi, nFl + Math.min(nGl - 1, gi + 1), gAt - gi];
+    }
+    // Settling: the match frame → the settle frames → the glide's first (in: easing to a stop), or backwards (out: easing off).
+    const seq = [match, ...Array.from({ length: nS }, (_, k) => nFl + nGl + k), nFl], L = seq.length - 1;
+    const x = Math.min(1, p.modeT / settleFor);
+    const pos = (p.mode === "in") ? L * (1 - ((1 - x) ** 2)) : L * (1 - (x * x));
+    const i = Math.min(L - 1, Math.floor(pos));
+    return [seq[i], seq[i + 1], pos - i];
+  }
+
+  /** Farther (smaller) birds behind nearer ones; depth flocks change size, so this is redone now and then. */
+  #layer() { this.root.children.sort((a, b) => (a === this.embers ? -1 : b === this.embers ? 1 : (a.p?.span ?? 0) - (b.p?.span ?? 0))); }
+  tick(dt, t) {
+    if ( !this.W ) return;
+    this.next -= dt;
+    if ( this.single ) {                                               // truly one at a time (the phoenix and seagull: two at most on Many): the next comes a while after the last has gone
+      const most = (this.special && (this.freq === 3)) ? 2 : 1;
+      if ( (this.birds.length < most) && (t >= (this.nextSingle ?? 0)) && (this.next <= 0) ) {
+        if ( this.#spawnFlock() === false ) this.next = 0.3;
+        else this.nextSingle = (this.birds.length < most) ? t + rand(this.every[0], this.every[1]) : Infinity;   // a second one (Many) after a pause
+      }
+    } else if ( this.next <= 0 ) this.next = (this.#spawnFlock() === false) ? 0.3 : rand(this.every[0], this.every[1]);
+    const wind = (this.windX ?? 0) * 40;
+    const smooth = x => x * x * (3 - (2 * x));
+    for ( const g of [...this.birds] ) {
+      const p = g.p;
+      const prog = Math.max(0, Math.min(1, (p.x - p.xs) / (p.xe - p.xs)));
+      const e = smooth(prog);
+      if ( p.s0 !== p.s1 ) p.f = p.s0 + ((p.s1 - p.s0) * e);           // in depth: size, speed and height follow the crossing
+      p.span = p.big * p.f;
+      p.v = p.vBase * p.f * p.dir;                                      // perspective: slower while far, faster while near
+      p.x += (p.v + wind) * dt;
+      const y = p.y + (p.dy * e) + (Math.sin((t * p.arcF * 6.28) + p.ph) * p.arcA * p.f);
+      g.position.set(p.x, y);
+      this.#scale(g);
+      if ( g.isPhoenix ) {                                             // the sheet: its angle, its wingbeat blended frame to frame
+        const fr = phoenixFrames(), { frames: nF } = PHOENIX_SHEET;
+        const at = (((t * p.beat) + p.ph) % 1) * nF, i = Math.floor(at) % nF;
+        g.a.texture = fr[p.row][i]; g.b.texture = fr[p.row][(i + 1) % nF]; g.b.alpha = at - Math.floor(at);
+        g.halo.alpha = 0.35 + (Math.sin((t * 1.3) + p.ph) * 0.1);
+        p.emberIn -= dt;
+        if ( p.emberIn <= 0 ) { this.#ember(g, p); p.emberIn = 0.035; }
+        const gone = (p.dir > 0) ? (p.x > this.W + (p.big * 3)) : (p.x < -(p.big * 3));
+        if ( gone ) { g.destroy({ children: true }); this.birds.splice(this.birds.indexOf(g), 1); this.nextSingle = t + rand(this.every[0], this.every[1]); }
+        continue;
+      }
+      // Flap, then glide: the wingbeat's frames loop; the glide's play slowly back and forth (the wings drift a little);
+      // between the two, the wingbeat's frame fades into the glide's over a quarter of a second, and back. Two layers
+      // (plumage and the rest, tinted).
+      const { flap: nFl, glide: nGl } = BIRD_SHEET;
+      if ( g.isGull ) {                                                // the seagull: matched, settled transitions (above)
+        const rows = gullFrames()[p.row], [a, b, mix] = this.#gullWings(p, dt);
+        g.pa.texture = rows[a]; g.pb.texture = rows[b]; g.pb.alpha = mix;
+        g.frame = a; g.flapping = p.mode === "flap";
+        const goneG = (p.dir > 0) ? (p.x > this.W + (p.big * 6)) : (p.x < -(p.big * 6));
+        if ( goneG ) { g.destroy({ children: true }); this.birds.splice(this.birds.indexOf(g), 1); this.nextSingle = t + rand(this.every[0], this.every[1]); }
+        continue;
+      }
+      const fr = birdFrames(this.shape), rows = fr[0][p.row], rowsR = fr[1][p.row];
+      const cyc = (t + p.t0) % p.glideEvery;
+      const glideStart = p.glideEvery - p.glideFor;
+      const gliding = cyc > glideStart;
+      const into = Math.min(1, Math.max(0, (cyc - glideStart) / 0.25), Math.max(0, (p.glideEvery - cyc) / 0.25));
+      const blend = gliding ? into * into * (3 - (2 * into)) : 0;
+      const at = (((t + p.t0) * p.flap) % 1) * nFl, i = Math.floor(at) % nFl;
+      const gAt = (1 - Math.abs((((t + p.t0) * 0.45) % 2) - 1)) * (nGl - 1), gi = Math.floor(gAt);
+      let a, b, mix;
+      if ( blend <= 0 ) { a = i; b = (i + 1) % nFl; mix = at - Math.floor(at); }
+      else if ( blend >= 1 ) { a = nFl + gi; b = nFl + Math.min(nGl - 1, gi + 1); mix = gAt - gi; }
+      else { a = i; b = nFl + Math.round(gAt); mix = blend; }
+      g.pa.texture = rows[a]; g.pb.texture = rows[b]; g.pb.alpha = mix;
+      g.ra.texture = rowsR[a]; g.rb.texture = rowsR[b]; g.rb.alpha = mix;
+      g.frame = a;
+      g.flapping = !gliding;
+      const gone = (p.dir > 0) ? (p.x > this.W + (p.big * 6)) : (p.x < -(p.big * 6));
+      if ( gone ) { g.destroy({ children: true }); this.birds.splice(this.birds.indexOf(g), 1); if ( this.single ) this.nextSingle = t + rand(this.every[0], this.every[1]); }
+    }
+    if ( this.embers ) for ( const s of [...this.embers.children] ) {   // the phoenix's embers drift down, flicker and fade
+      s.p.life += dt;
+      const f = s.p.life / s.p.max;
+      if ( f >= 1 ) { s.destroy(); continue; }
+      s.x += s.p.vx * dt; s.y += s.p.vy * dt;
+      s.alpha = (1 - f) * (0.55 + (Math.random() * 0.45));
+    }
+    this.layerIn = (this.layerIn ?? 0) - dt;
+    if ( this.layerIn <= 0 ) { this.#layer(); this.layerIn = 0.5; }
+  }
+  info() {
+    const deep = this.birds.filter(g => g.p.s0 !== g.p.s1), little = this.birds.filter(g => !g.isPhoenix);
+    const hex = n => `#${n.toString(16).padStart(6, "0")}`;
+    return { colour: this.colour, shape: this.shape, size: this.size, sizes: this.sizes, freq: this.freq, flying: this.birds.length, spawned: this.spawned, span: this.birds[0]?.p.span ?? null,
+      single: this.single, distsSeen: [...(this.seen ??= new Set())].sort(), depthSpawned: this.depthSpawned ?? 0, rowsSeen: [...this.rowsSeen].sort(),
+      loaded: this.phoenix ? !!phoenixFrames() : this.seagull ? !!gullFrames() : !!birdFrames(this.shape), seagulls: this.birds.filter(g => g.isGull).length,
+      sheet: little[0]?.pa.texture.baseTexture.resource?.url?.split("/").pop() ?? null,
+      frames: little.slice(0, 3).map(g => `${g.pa.texture.frame.x},${g.pa.texture.frame.y}`),
+      gliding: little.filter(g => !g.flapping).length, flappingNow: little.filter(g => g.flapping).length,
+      tints: little.filter(g => g.ra).slice(0, 1).map(g => [hex(g.pa.tint), hex(g.ra.tint)])[0] ?? null,
+      cellPx: little[0] ? Math.round(Math.abs(little[0].scale.y) * (little[0].isGull ? GULL_SHEET.cell : BIRD_SHEET.cell)) : null,
+      glideFor: little.filter(g => g.isGull).slice(0, 2).map(g => Math.round(g.p.glideFor * 10) / 10), flapRate: little.filter(g => g.isGull).slice(0, 2).map(g => Math.round(g.p.flap * 100) / 100),
+      gullModes: [...(this.gullModes ?? [])].sort(), gullMode: little.find(g => g.isGull)?.p.mode ?? null,
+      phoenixes: this.birds.filter(g => g.isPhoenix).length, embers: this.embers?.children.length ?? 0,
+      phoenixFrames: this.birds.filter(g => g.isPhoenix).slice(0, 2).map(g => `${g.a.texture.frame.x},${g.a.texture.frame.y}`),
+      depthBirds: deep.slice(0, 3).map(g => ({ f: Math.round(g.p.f * 100) / 100, s0: Math.round(g.p.s0 * 100) / 100, s1: Math.round(g.p.s1 * 100) / 100 })),
+      dirs: [...new Set(this.birds.map(g => Math.sign(g.p.v)))] };
+  }
+}
+
+/**
+ * Butterflies (PAT-67e): sprite sheets rendered from a 3D model (README: "Animated Flying Fluttering Butterfly Loop" by
+ * LasquetiSpice, CC BY 4.0): one wingbeat of its hover animation (the loop holds five) from nine angles, every 22.5°
+ * from the front (0) round to the side, facing right (90), to the back (180), 32 frames each, with motion blur baked in
+ * (each frame the average of 10 snapshots across about 2.5 frames' time: fast wingtips smear, the body stays sharp), laid out 16 to a row (two rows an angle, so a sheet
+ * stays 2048 × 2304); the other side is the same mirrored. Each butterfly has a heading
+ * in 3D that drifts as it wanders: mostly side-on, crossing, but swinging towards you or away at times, which picks the
+ * row and gently changes its size and height (nearer: bigger and a little lower). It lifts a little on each downstroke.
+ * Colour (Orange, the model's own · Blue · White · Yellow: recoloured sheets · Mixed · Fae: its own render, see-through
+ * with glowing veins and rims and a bloom, plus a faint pulsing halo), Size (toggles) and Frequency (how
+ * many about) come from the panel. Behind the puppets; Windy carries them; each screen draws its own.
+ */
+const BUTTERFLY_SHEET = { cell: 128, angles: 9, step: 22.5, frames: 32, cols: 16, fill: 0.7 };   // fill: how much of a cell's width the wings span (side view)
+const BUTTERFLY_COLOURS = ["orange", "blue", "white", "yellow"];        // the natural ones (Mixed picks among these)
+const BUTTERFLY_SHEETS = [...BUTTERFLY_COLOURS, "fae"];                // Fae: its own render (see-through, glowing), not in Mixed
+let butterflyFrames = null;
+/** The four sheets cut into frames: frames[colour][row][frame] (loaded once; empty until the pictures are in). */
+function butterflySheets() {
+  if ( butterflyFrames ) return butterflyFrames;
+  butterflyFrames = {};
+  for ( const c of BUTTERFLY_SHEETS ) {
+    const base = PIXI.BaseTexture.from(`modules/puppet-art-theater/art/creatures/butterfly-${c}.webp`);
+    const cut = () => {
+      const { cell, angles, frames, cols } = BUTTERFLY_SHEET;
+      const perAngle = Math.ceil(frames / cols);
+      butterflyFrames[c] = Array.from({ length: angles }, (_, r) => Array.from({ length: frames }, (_, f) =>
+        new PIXI.Texture(base, new PIXI.Rectangle((f % cols) * cell, ((r * perAngle) + Math.floor(f / cols)) * cell, cell, cell))));
+    };
+    if ( base.valid ) cut(); else base.once("loaded", cut);
+  }
+  return butterflyFrames;
+}
+class Butterflies extends Effect {
+  constructor(ctx, v) {
+    super();
+    const { colour, size, freq, beat } = parseChoice("butterflies", v);
+    Object.assign(this, { colour, sizes: [].concat(size), freq, wing: beat });
+    this.beats = { 1: [2.75, 4], 2: [5.5, 8], 3: [11, 16] }[beat] ?? [2.75, 4];   // wingbeats a second: Slow · Medium · Fast
+    this.spans = { 1: [12, 18], 2: [22, 32], 3: [40, 56] };            // wingspan range in px (at 1920 wide), per distance
+    this.want = [3, 7, 14][freq - 1];                                  // about this many on screen
+    this.flies = [];
+    this.spawned = 0;
+    this.next = 0;
+    this.rowsSeen = new Set();
+    butterflySheets();
+  }
+  get moving() { return true; }
+  layout(W, H) { this.W = W; this.H = H; this.k = Math.max(0.6, W / 1920); }
+  #spawn() {
+    const W = this.W, H = this.H, k = this.k;
+    const colour = this.colour === "mixed" ? BUTTERFLY_COLOURS[Math.floor(Math.random() * 4)] : this.colour;
+    const frames = butterflySheets()[colour];
+    if ( !frames ) return false;                                       // its sheet is still loading
+    const dist = this.sizes[Math.floor(Math.random() * this.sizes.length)];
+    const span = rand(this.spans[dist][0], this.spans[dist][1]) * k;
+    // Two frames at once: the current one, and the next laid over it, faded in by how far the wingbeat is between them,
+    // so the flap glides between poses at any speed and screen rate (no uneven stepping).
+    const s = new PIXI.Container();
+    if ( colour === "fae" ) {                                         // Fae: a faint halo behind it, pulsing
+      s.halo = new PIXI.Sprite(glowTexture().halo);
+      s.halo.anchor.set(0.5); s.halo.blendMode = PIXI.BLEND_MODES.ADD; s.halo.tint = 0xb38cff;
+      s.halo.width = s.halo.height = BUTTERFLY_SHEET.cell * 0.9;
+      s.addChild(s.halo);
+    }
+    s.a = new PIXI.Sprite(frames[4][0]); s.b = new PIXI.Sprite(frames[4][1]);
+    for ( const sp of [s.a, s.b] ) { sp.anchor.set(0.5); s.addChild(sp); }
+    const fromLeft = Math.random() < 0.5;
+    s.p = {
+      x: fromLeft ? -span * 2 : W + (span * 2), y: rand(0.25, 0.85) * H, base: fromLeft ? 90 : 270, theta: fromLeft ? 90 : 270, z: 0,
+      v: rand(18, 38) * k * (0.6 + (span / (40 * k))), swing: rand(0.15, 0.35), ph: rand(0, 6.28), beat: rand(this.beats[0], this.beats[1]),   // wingbeats a second (the sheet holds one beat), from Wing speed
+     
+      span, colour, frames
+    };
+    s.colourName = colour;
+    this.root.addChild(s);
+    this.flies.push(s);
+    this.spawned++;
+    return true;
+  }
+  tick(dt, t) {
+    if ( !this.W ) return;
+    this.next -= dt;
+    if ( (this.next <= 0) && (this.flies.length < this.want) ) { this.next = this.#spawn() ? rand(0.4, 1.6) : 0.3; }   // keep about `want` about
+    const wind = (this.windX ?? 0) * 35;
+    const { angles, step, frames: nF, fill } = BUTTERFLY_SHEET;
+    for ( const s of [...this.flies] ) {
+      const p = s.p;
+      // The heading in 3D (0 towards you · 90 right · 180 away · 270 left): side-on, crossing, with swings towards or away.
+      p.theta = p.base + (Math.sin((t * p.swing) + p.ph) * 55) + (Math.sin((t * p.swing * 2.7) + (p.ph * 1.3)) * 20);
+      const rad = p.theta * Math.PI / 180;
+      p.z = Math.max(-1, Math.min(1, p.z + (Math.cos(rad) * dt * 0.35)));   // heading towards you brings it nearer (z → 1)
+      const flap = ((t * p.beat) + p.ph) % 1;                          // one wingbeat, 0..1 (the sheet's 16 frames)
+      const lift = Math.max(0, Math.sin(flap * Math.PI * 2)) * 0.9;     // each downstroke lifts it a little
+      p.x += ((Math.sin(rad) * p.v) + wind) * dt;
+      p.y += ((Math.sin((t * 0.7) + p.ph) * p.v * 0.35) - (lift * p.v * 0.5) + (p.v * 0.22)) * dt;   // and it sinks between beats
+      p.y = Math.max(this.H * 0.12, Math.min(this.H * 0.9, p.y));
+      // The row for its heading (0–180 as drawn; 180–360 the same, mirrored), the frame for its wingbeat.
+      const a = ((p.theta % 360) + 360) % 360;
+      const mirror = a > 180;
+      const row = Math.min(angles - 1, Math.round((mirror ? 360 - a : a) / step));
+      const at = flap * nF, i = Math.floor(at) % nF;
+      s.a.texture = p.frames[row][i];
+      s.b.texture = p.frames[row][(i + 1) % nF];
+      s.b.alpha = at - Math.floor(at);                                  // the blend towards the next frame
+      if ( s.halo ) s.halo.alpha = 0.28 + (Math.sin((t * 1.6) + p.ph) * 0.1);
+      this.rowsSeen.add(row);
+      const near = 1 + (p.z * 0.25);
+      const px = (p.span / fill) * near;                               // the cell's size on screen for this wingspan
+      const sc = px / BUTTERFLY_SHEET.cell;
+      s.scale.set(mirror ? -sc : sc, sc);
+      s.position.set(p.x, p.y + (p.z * this.H * 0.04));
+      s.zIndexValue = p.span * near;
+      const gone = (p.x > this.W + (px * 2)) || (p.x < -(px * 2));
+      if ( gone ) { s.destroy({ children: true }); this.flies.splice(this.flies.indexOf(s), 1); }
+    }
+    this.root.children.sort((x, y) => (x.zIndexValue ?? 0) - (y.zIndexValue ?? 0));   // farther behind nearer
+  }
+  info() {
+    return { colour: this.colour, sizes: this.sizes, freq: this.freq, wing: this.wing, beats: this.flies.map(s => Math.round(s.p.beat * 100) / 100), flying: this.flies.length, want: this.want, spawned: this.spawned,
+      colours: [...new Set(this.flies.map(s => s.colourName))].sort(), rowsSeen: [...this.rowsSeen].sort(), spans: this.flies.map(s => Math.round(s.p.span)),
+      frames: this.flies.slice(0, 3).map(s => (s.a?.texture?.frame ? `${s.a.texture.frame.x},${s.a.texture.frame.y}` : null)),
+      blends: this.flies.slice(0, 3).map(s => Math.round((s.b?.alpha ?? 0) * 100) / 100), loaded: BUTTERFLY_SHEETS.filter(c => butterflySheets()[c]), halos: this.flies.filter(s => s.halo).length };
+  }
+}
+
+/**
+ * Fairies (PAT-67f): tiny glowing fairies that dart: a quick zip to a new spot, a pause hovering (bobbing), another zip,
+ * leaving a short trail of glittering specks in their colour (brightest while darting); after a while they dart away.
+ * Medium and Large are little figures seen from the side, with two pairs of thin see-through wings that buzz too fast to
+ * see clearly (a shimmer); Small is just a glowing orb with wings (a figure would be too tiny to read). Glow (Gold ·
+ * Pink · Blue · Green · Mixed), Size (toggles) and Frequency (about 2, 5 or 10 about) come from the panel. They glow,
+ * so they show best on darker scenes. Behind the puppets; Windy nudges them; each screen draws its own.
+ */
+const FAIRY_GLOWS = { gold: 0xffd54f, pink: 0xff7ac8, blue: 0x6ec6ff, green: 0x7dff9a };
+let fairyTex = null;
+const glowTexture = () => (fairyTex ??= {
+  halo: dotTexture(64, [[0, "rgba(255,255,255,0.9)"], [0.25, "rgba(255,255,255,0.45)"], [0.6, "rgba(255,255,255,0.12)"], [1, "rgba(255,255,255,0)"]]),
+  speck: dotTexture(16, [[0, "rgba(255,255,255,1)"], [0.35, "rgba(255,255,255,0.7)"], [1, "rgba(255,255,255,0)"]])
+});
+class Fairies extends Effect {
+  constructor(ctx, v) {
+    super();
+    const { glow, size, freq } = parseChoice("fairies", v);
+    Object.assign(this, { glow, sizes: [].concat(size), freq });
+    this.heights = { 1: [8, 11], 2: [18, 24], 3: [32, 42] };          // figure height (or orb size) in px at 1920 wide
+    this.want = [2, 5, 10][freq - 1];
+    this.fairies = [];
+    this.trail = new PIXI.Container();
+    this.root.addChild(this.trail);
+    this.spawned = 0;
+    this.next = 0;
+  }
+  get moving() { return true; }
+  layout(W, H) { this.W = W; this.H = H; this.k = Math.max(0.6, W / 1920); }
+  #fairy(h, colour, figure) {
+    const T = glowTexture();
+    const g = new PIXI.Container();
+    const halo = new PIXI.Sprite(T.halo);
+    halo.anchor.set(0.5); halo.tint = colour; halo.blendMode = PIXI.BLEND_MODES.ADD;
+    halo.width = halo.height = h * (figure ? 2.4 : 3.2);
+    const wings = new PIXI.Container();
+    const wing = (len, wid, rot) => { const w = new PIXI.Graphics().beginFill(0xffffff, 0.38).drawEllipse(len / 2, 0, len / 2, wid).endFill(); w.rotation = rot; w.tint = colour; w.blendMode = PIXI.BLEND_MODES.ADD; return w; };
+    if ( figure ) {                                                    // two pairs of thin wings at the back, swept up and back
+      wings.position.set(-h * 0.06, -h * 0.12);
+      wings.addChild(wing(h * 0.62, h * 0.09, -2.1), wing(h * 0.5, h * 0.08, -2.6), wing(h * 0.46, h * 0.07, -1.7), wing(h * 0.38, h * 0.06, -2.9));
+    } else {
+      wings.addChild(wing(h * 0.8, h * 0.16, -2.3), wing(h * 0.7, h * 0.14, -0.85));
+    }
+    const body = new PIXI.Graphics();
+    if ( figure ) {                                                    // seen from the side, facing right: head, a little dress, legs trailing
+      const skin = 0xfff6e8;
+      body.beginFill(skin, 1).drawCircle(h * 0.08, -h * 0.34, h * 0.11).endFill();
+      body.beginFill(colour, 1).moveTo(h * 0.02, -h * 0.24).quadraticCurveTo(h * 0.16, -h * 0.05, h * 0.12, h * 0.12)
+        .lineTo(-h * 0.14, h * 0.14).quadraticCurveTo(-h * 0.06, -h * 0.06, h * 0.02, -h * 0.24).closePath().endFill();
+      body.lineStyle({ width: Math.max(1, h * 0.045), color: skin }).moveTo(-h * 0.02, h * 0.12).lineTo(-h * 0.12, h * 0.34)
+        .moveTo(h * 0.06, h * 0.12).lineTo(h * 0.0, h * 0.32);
+      body.lineStyle(0).beginFill(0xffffff, 0.9).drawCircle(h * 0.08, -h * 0.34, h * 0.04).endFill();   // a bright glint
+    } else {
+      body.beginFill(0xffffff, 1).drawCircle(0, 0, h * 0.18).endFill();
+      body.beginFill(colour, 0.9).drawCircle(0, 0, h * 0.28).endFill();
+      body.beginFill(0xffffff, 1).drawCircle(0, 0, h * 0.14).endFill();
+    }
+    g.addChild(halo, wings, body);
+    Object.assign(g, { halo, wings, body, figure });
+    return g;
+  }
+  #target(p) {                                                         // somewhere new to dart to (a fair way off, inside the scene)
+    const W = this.W, H = this.H;
+    for ( let i = 0; i < 6; i++ ) {
+      const x = rand(0.06, 0.94) * W, y = rand(0.15, 0.82) * H;
+      if ( Math.hypot(x - p.x, y - p.y) > W * 0.12 ) return [x, y];
+    }
+    return [rand(0.06, 0.94) * W, rand(0.15, 0.82) * H];
+  }
+  #spawn() {
+    const W = this.W, H = this.H, k = this.k;
+    const dist = this.sizes[Math.floor(Math.random() * this.sizes.length)];
+    const h = rand(this.heights[dist][0], this.heights[dist][1]) * k;
+    const name = this.glow === "mixed" ? Object.keys(FAIRY_GLOWS)[Math.floor(Math.random() * 4)] : this.glow;
+    const g = this.#fairy(h, FAIRY_GLOWS[name], dist > 1);
+    const fromLeft = Math.random() < 0.5;
+    g.p = { x: fromLeft ? -h * 2 : W + (h * 2), y: rand(0.2, 0.75) * H, h, colour: FAIRY_GLOWS[name], name, mode: "dart", life: 0, stay: rand(10, 22),
+      speed: rand(320, 560) * k * (0.7 + (dist * 0.2)), hover: 0, ph: rand(0, 6.28), sparkleIn: 0 };
+    [g.p.tx, g.p.ty] = this.#target(g.p);
+    this.root.addChild(g);
+    this.fairies.push(g);
+    this.spawned++;
+    this.root.children.sort((a, b) => (a === this.trail ? -1 : b === this.trail ? 1 : (a.p?.h ?? 0) - (b.p?.h ?? 0)));   // trail at the back; farther behind nearer
+  }
+  #sparkle(p, darting) {
+    const s = new PIXI.Sprite(glowTexture().speck);
+    s.anchor.set(0.5); s.tint = p.colour; s.blendMode = PIXI.BLEND_MODES.ADD;
+    s.position.set(p.x + rand(-p.h * 0.2, p.h * 0.2), p.y + rand(-p.h * 0.1, p.h * 0.3));
+    s.width = s.height = p.h * rand(0.12, 0.26) * (darting ? 1.2 : 0.8);
+    s.p = { life: 0, max: rand(0.5, 0.9), vy: rand(8, 22) * this.k, a: darting ? 1 : 0.6 };
+    this.trail.addChild(s);
+  }
+  tick(dt, t) {
+    if ( !this.W ) return;
+    this.next -= dt;
+    if ( (this.next <= 0) && (this.fairies.filter(f => f.p.mode !== "leave").length < this.want) ) { this.#spawn(); this.next = rand(0.5, 1.8); }
+    const wind = (this.windX ?? 0) * 25;
+    for ( const g of [...this.fairies] ) {
+      const p = g.p;
+      p.life += dt;
+      if ( (p.life > p.stay) && (p.mode !== "leave") ) { p.mode = "leave"; p.tx = p.x < this.W / 2 ? -p.h * 4 : this.W + (p.h * 4); p.ty = p.y + rand(-0.1, 0.1) * this.H; }
+      let darting = false;
+      if ( p.mode === "hover" ) {                                      // hovering in place, bobbing; then off to a new spot
+        p.hover -= dt;
+        p.x += wind * dt;
+        g.position.set(p.x + (Math.sin((t * 2.2) + p.ph) * p.h * 0.15), p.y + (Math.sin((t * 3.1) + p.ph) * p.h * 0.25));
+        if ( p.hover <= 0 ) { p.mode = "dart"; [p.tx, p.ty] = this.#target(p); }
+      } else {                                                         // a quick zip towards the target (or away, when leaving)
+        darting = true;
+        const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
+        const step = Math.min(d, p.speed * dt * Math.min(1, 0.35 + (d / (this.W * 0.2))));   // eases off near the end
+        if ( d > 0.5 ) { p.x += (dx / d) * step; p.y += (dy / d) * step; g.scale.x = dx >= 0 ? 1 : -1; }
+        g.position.set(p.x, p.y);
+        if ( (p.mode === "dart") && (d < p.h * 0.5) ) { p.mode = "hover"; p.hover = rand(0.6, 2.2); }
+      }
+      g.wings.scale.y = rand(0.35, 1);                                 // a buzz too fast to see: a shimmer
+      g.wings.alpha = rand(0.55, 1);
+      g.halo.alpha = 0.75 + (Math.sin((t * 4) + p.ph) * 0.2);
+      p.sparkleIn -= dt;
+      if ( p.sparkleIn <= 0 ) { this.#sparkle(p, darting); p.sparkleIn = darting ? 0.025 : 0.12; }
+      const gone = (p.mode === "leave") && ((p.x < -p.h * 3) || (p.x > this.W + (p.h * 3)));
+      if ( gone ) { g.destroy({ children: true }); this.fairies.splice(this.fairies.indexOf(g), 1); }
+    }
+    for ( const s of [...this.trail.children] ) {                      // the glitter fades and drifts down
+      s.p.life += dt;
+      const f = s.p.life / s.p.max;
+      if ( f >= 1 ) { s.destroy(); continue; }
+      s.y += s.p.vy * dt;
+      s.alpha = s.p.a * (1 - f) * (0.6 + (Math.random() * 0.4));       // a twinkle
+    }
+  }
+  info() {
+    return { glow: this.glow, sizes: this.sizes, freq: this.freq, flying: this.fairies.length, want: this.want, spawned: this.spawned, sparkles: this.trail.children.length,
+      colours: [...new Set(this.fairies.map(g => g.p.name))].sort(), modes: [...new Set(this.fairies.map(g => g.p.mode))].sort(),
+      figures: this.fairies.filter(g => g.figure).length, orbs: this.fairies.filter(g => !g.figure).length };
+  }
+}
+
+/** A small seeded random generator: the same seed gives the same numbers on every screen. */
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/**
+ * Thunderstorm (PAT-67): a storm sky (cold blue-grey darkening), slanted rain, and lightning at irregular intervals.
+ * The lightning follows a schedule worked out from the server clock, so every screen sees each flash (and the same
+ * bolts) at the same moment, late joiners too, with nothing sent. Time is cut into windows; each window has one
+ * strike at a seeded offset, which keeps strikes at least 3 s apart. With Rain or Darken also on, its own rain or
+ * darkening steps aside and theirs is used. Flashes are short and never full white.
+ */
+class Thunderstorm extends Effect {
+  constructor(ctx, d) {
+    super();
+    this.ctx = ctx;
+    this.d = d;
+    this.win = lvl(d, 15, 9, 4.5) * 1000;                  // Distant storm · Thunderstorm · Violent storm: one strike per window…
+    this.spread = lvl(d, 7.5, 4.5, 1.5) * 1000;            // …at an offset up to this: gaps 7.5–22.5 s · 4.5–13.5 s · 3–6 s
+    this.sky = new PIXI.Graphics();
+    this.sky.blendMode = PIXI.BLEND_MODES.MULTIPLY;
+    this.skyColour = lvl(d, 0xb4bfcf, 0x8793a8, 0x5f6b82);
+    this.rain = new Rain(ctx, lvl(d, 1, 2, 3));
+    this.bolts = new PIXI.Container();
+    this.glow = new PIXI.Container();
+    this.root.addChild(this.sky, this.rain.root, this.glow, this.bolts);
+    this.fired = [];                                       // the windows that struck on this screen (tests compare screens)
+    const now = Thunderstorm.now();
+    const k = Math.floor(now / this.win);
+    this.last = (now >= this.strikeAt(k)) ? k : k - 1;     // nothing fires for a strike already past when it was switched on
+  }
+  static now() { return game.time?.serverTime ?? Date.now(); }
+  get moving() { return true; }
+  /** Window k's strike: when, and what (all from a seed, so the same everywhere). */
+  plan(k) {
+    const r = seeded((k * 2654435761) ^ (this.d * 97));
+    const at = (k * this.win) + (r() * this.spread);
+    if ( this.d === 1 ) return { k, at, sheet: true, bolts: 0, over: false, r };          // Distant storm: sheet lightning only
+    const bolts = this.d === 2 ? (r() < 0.5 ? 1 : 0) : (r() < 0.75 ? (r() < 0.3 ? 2 : 1) : 0);
+    return { k, at, sheet: false, bolts, over: (this.d === 3) && (r() < 0.4), r };
+  }
+  strikeAt(k) { return this.plan(k).at; }
+  layout(W, H) {
+    this.W = W; this.H = H;
+    this.sky.clear().beginFill(this.skyColour, 1).drawRect(0, 0, W, H).endFill();
+    this.rain.layout(W, H);
+  }
+  #peer(key) { return [...(this.peers?.values() ?? [])].some(e => (e.key === key) && !e.leaving); }
+  tick(dt, t) {
+    this.ownRain = !this.#peer("rain");
+    this.ownSky = !this.#peer("darken");
+    this.rain.root.visible = this.ownRain;
+    this.sky.visible = this.ownSky;
+    if ( this.ownRain ) {
+      this.rain.windX = (this.windX ?? 0) - lvl(this.d, 0, 0.3, 1.5);   // Violent storm: wind-driven, lashing rain
+      this.rain.tick(dt, t);
+    }
+    const now = Thunderstorm.now();
+    const k = Math.floor(now / this.win);
+    for ( const w of [k - 1, k] ) {
+      if ( w <= this.last ) continue;
+      const p = this.plan(w);
+      if ( now < p.at ) continue;
+      this.last = w;
+      if ( now - p.at < 1500 ) this.#strike(p);           // a strike missed by more than a moment (a hidden tab) is skipped
+    }
+  }
+  #strike(p) {
+    this.fired.push(p.k);
+    if ( this.fired.length > 20 ) this.fired.shift();
+    const { W, H } = this, r = p.r;
+    const anim = this.ctx;
+    // The flash: a short flicker of cold light over the scenery (Violent storm sometimes over the puppets too).
+    const flash = (box, alpha, ms, colour = 0xdfe8ff) => {
+      const g = new PIXI.Graphics().beginFill(colour, 1).drawRect(0, 0, W, H).endFill();
+      g.blendMode = PIXI.BLEND_MODES.ADD;
+      g.alpha = 0;
+      box.addChild(g);
+      anim.tween({ duration: ms, ease: k => k,
+        update: k => { if ( !g.destroyed ) g.alpha = alpha * (1 - k) ** 2 * ((k < 0.35) && (Math.random() < 0.45) ? 0.35 : 1); },
+        done: () => g.destroy() });
+    };
+    if ( p.sheet ) {                                       // Distant storm: a faint glow flickering along the horizon
+      const g = new PIXI.Sprite(moreTex().beam);
+      g.anchor.set(0.5, 0); g.rotation = Math.PI / 2; g.blendMode = PIXI.BLEND_MODES.ADD;
+      g.width = H * 0.45; g.height = W * 1.2; g.position.set(W * 1.1, rand(0.02, 0.12) * H); g.tint = 0xcfdcff; g.alpha = 0;
+      this.glow.addChild(g);
+      anim.tween({ duration: 900, ease: k => k, update: k => { if ( !g.destroyed ) g.alpha = 0.22 * (1 - k) * ((Math.random() < 0.5) ? 0.4 : 1); }, done: () => g.destroy() });
+      anim.kick();
+      return;
+    }
+    flash(this.glow, lvl(this.d, 0.15, 0.28, 0.42), 650);
+    if ( p.over && anim.overlay ) flash(anim.overlay, 0.3, 500);   // never full white
+    const path = (x0, y0, x1, y1, rough) => {
+      let pts = [[x0, y0], [x1, y1]];
+      for ( let i = 0; i < 6; i++ ) {
+        const next = [pts[0]];
+        for ( let j = 1; j < pts.length; j++ ) {
+          const [ax, ay] = pts[j - 1], [bx, by] = pts[j];
+          const len = Math.hypot(bx - ax, by - ay);
+          next.push([((ax + bx) / 2) + ((r() - 0.5) * len * rough), (ay + by) / 2], [bx, by]);
+        }
+        pts = next;
+      }
+      return pts;
+    };
+    const draw = (g, pts, width, colour, alpha) => { g.lineStyle({ width, color: colour, alpha, join: "round", cap: "round" }); g.moveTo(...pts[0]); for ( const q of pts.slice(1) ) g.lineTo(...q); };
+    for ( let b = 0; b < p.bolts; b++ ) {
+      const x0 = (0.12 + (r() * 0.76)) * W, x1 = x0 + ((r() - 0.5) * 0.3 * W), y1 = (0.4 + (r() * 0.35)) * H;
+      const main = path(x0, -10, x1, y1, 0.35);
+      const glow = new PIXI.Graphics(), core = new PIXI.Graphics();
+      draw(glow, main, 12, 0x9cc4ff, 0.45);
+      draw(core, main, 2.5, 0xffffff, 1);
+      for ( let f = 0; f < 2; f++ ) {
+        const at = main[Math.floor((0.2 + (r() * 0.5)) * main.length)];
+        const fork = path(at[0], at[1], at[0] + ((r() - 0.5) * 0.24 * W), at[1] + ((0.08 + (r() * 0.12)) * H), 0.4);
+        draw(glow, fork, 6, 0x9cc4ff, 0.3);
+        draw(core, fork, 1.5, 0xffffff, 0.85);
+      }
+      const Blur = PIXI.BlurFilter ?? PIXI.filters?.BlurFilter;
+      if ( Blur ) glow.filters = [new Blur(6, 3)];
+      for ( const g of [glow, core] ) g.blendMode = PIXI.BLEND_MODES.ADD;
+      const bolt = new PIXI.Container();
+      bolt.addChild(glow, core);
+      bolt.alpha = 0;
+      this.bolts.addChild(bolt);
+      anim.tween({ duration: 600, delay: b * 260, ease: k => k,          // a double strike: the second just after
+        update: k => { if ( !bolt.destroyed ) bolt.alpha = (k < 0.3 ? (Math.random() < 0.6 ? 1 : 0.2) : (1 - ((k - 0.3) / 0.7))); },
+        done: () => bolt.destroy({ children: true }) });
+    }
+    anim.kick();
+  }
+  /** For tests: what it's doing, and the next strikes it will make (the same on every screen). */
+  info() {
+    const now = Thunderstorm.now(), k = Math.floor(now / this.win);
+    const next = [k, k + 1, k + 2, k + 3, k + 4, k + 5].map(w => this.plan(w)).filter(p => p.at > now).slice(0, 4).map(p => ({ k: p.k, at: Math.round(p.at), bolts: p.bolts, sheet: p.sheet }));
+    const gaps = [];
+    for ( let w = k; w < k + 30; w++ ) gaps.push(this.plan(w + 1).at - this.plan(w).at);
+    return { fired: [...this.fired], next, ownRain: !!this.ownRain, ownSky: !!this.ownSky, minGap: Math.round(Math.min(...gaps)), maxGap: Math.round(Math.max(...gaps)) };
+  }
+}
+
+const EFFECTS = { windy: Windy, flurry: Flurry, tintRed: TintRed, tintWarm: TintWarm, tintCool: TintCool, tintBlue: TintBlue, tintGreen: TintGreen, darken: Darken, saturate: Saturate, contrast: Contrast, blur: Blur, birds: Birds, butterflies: Butterflies, fairies: Fairies, flashback: Flashback, bloom: Bloom,
+  underwater: Underwater, sunbeams: Sunbeams, dust: DustMotes, fog: Fog, ghostFog: GhostFog, smoke: Smoke, rain: Rain, thunder: Thunderstorm, snow: Snow, petals: Petals, leaves: Leaves, fire: Fire, ash: Ash, fireflies: Fireflies,
   vignette: Vignette };
 
 /* -------------------------------------------- */
 /*  One-time actions (PAT-67a)                  */
 /* -------------------------------------------- */
+
+/**
+ * PAT-67a: blood stains darken the backdrop under them (multiply). With no backdrop the map shows through, but it's a
+ * separate picture the stage can't darken: multiplying with nothing comes out black, so there they're plain dark red.
+ */
+const stainBlend = anim => (anim.mapShown?.() ? PIXI.BLEND_MODES.NORMAL : PIXI.BLEND_MODES.MULTIPLY);
 
 /** Played once (no checkbox): Earthquake shakes the stage (done by the renderer), Blood splatter is drawn here. */
 export const BACKDROP_ACTIONS = ["earthquake", "jiggle", "blood", "flash", "lightning", "shockwave", "spiritSwirl"];
@@ -1272,6 +2265,7 @@ export class FxManager {
     for ( const e of this.live.values() ) {
       if ( !e.fx.moving ) continue;
       e.fx.windX = wind;
+      e.fx.peers = this.live;                              // the other effects on (Dust motes uses Sunbeams' shafts)
       e.fx.tick(dt, t);
     }
   }
@@ -1291,7 +2285,7 @@ export class FxManager {
     for ( let i = 0; i < n; i++ ) {
       const s = new PIXI.Sprite(tex[i % tex.length]);
       s.anchor.set(0.5);
-      s.blendMode = PIXI.BLEND_MODES.MULTIPLY;          // a stain on the scene: it darkens what's under it
+      s.blendMode = stainBlend(this.anim);              // a stain on the scene: it darkens what's under it
       s.position.set(rand(0.08, 0.92) * W, rand(0.08, 0.8) * H);
       s.rotation = rand(0, Math.PI * 2);
       s.size = rand(110, 260) * lvl(d, 0.8, 1, 1.25);
@@ -1322,7 +2316,7 @@ export class FxManager {
       const thick = L * (128 / 512);                       // the texture's height at this length
       const s = new PIXI.Sprite(tex[i % tex.length]);
       s.anchor.set(0.5);
-      s.blendMode = PIXI.BLEND_MODES.MULTIPLY;
+      s.blendMode = stainBlend(this.anim);
       s.position.set(cx, cy);
       s.rotation = a;
       s.width = 1; s.height = thick;
@@ -1340,7 +2334,7 @@ export class FxManager {
         const x = cx + (Math.cos(a) * along), y = cy + (Math.sin(a) * along) + (thick * 0.12 * t);
         const len = rand(0.08, 0.3) * H, w = rand(3, 7) * (0.6 + t);
         const g = new PIXI.Graphics();
-        g.blendMode = PIXI.BLEND_MODES.MULTIPLY;
+        g.blendMode = stainBlend(this.anim);
         g.alpha = 0.9;
         holder.addChild(g);
         this.anim.tween({ duration: rand(1800, 3000), delay: delay + 250 + (Math.random() * 500), ease: k => 1 - ((1 - k) ** 2),

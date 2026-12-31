@@ -3,7 +3,7 @@
 // and under Foundry's interface (PAT-66a); it only redraws while something animates.
 // Every client draws from the saved stage, so players see the transitions too.
 import { MOD, SPOTLIGHT_SHRINK_PX, SPOTS } from "./constants.js";
-import { STAGE_HOOK, commit, effectiveLabel, getState, liveView } from "./state.js";
+import { STAGE_HOOK, commit, effectiveLabel, getState, isHiddenPuppet, liveView } from "./state.js";
 import { EmotionPlayer } from "./emotion-player.js";
 import { FacePlayer } from "./face-player.js";
 import { FACE_HOOK, facesOn, getFace, getHead } from "./face-data.js";
@@ -13,6 +13,8 @@ import { getStageLayer } from "./stage-layer.js";
 import { BackdropDirector } from "./backdrop-view.js";
 import { BACKDROP_FX, activeBackdropImg, backdropFxShown, shownEmotion } from "./stage.js";
 import { FxManager } from "./backdrop-fx.js";
+import { addMapWarp, clearMapFx, mapFxState, removeMapWarp, shakeMap } from "./map-fx.js";
+import { onEscape } from "./escape-first.js";
 
 const CHANNEL = `module.${MOD}`;
 import { initActorLineup, setLineupVisible } from "./actor-lineup.js";
@@ -114,7 +116,48 @@ function usableWidth() {
 
 const floorHeight = () => Math.max(0, Number(game.settings.get(MOD, "floorHeight")) || 0);
 /** PAT-30c: this screen's own lift (px): the floor bar and the puppets on it sit this much higher. */
-const stageRaise = () => Math.max(0, Number(game.settings.get(MOD, "stageRaise")) || 0);
+const stageRaise = () => Math.max(0, Number(raiseOverride ?? game.settings.get(MOD, "stageRaise")) || 0);
+
+/*
+ * PAT-30d: live stage height. While this person drags "Raise the stage on this screen" in Configure Settings, the
+ * stage follows the slider at once (`raiseOverride`); with no stage on their screen, a faded example of their own
+ * character stands on the floor bar so they can see what they're adjusting. Only on this screen; nothing is saved
+ * until they press Save, and closing without saving puts it back.
+ */
+let raiseOverride = null;
+let heightExample = null;          // the example's puppet data while it's shown
+let heightExampleTimer = null;
+let exampleTag = null;             // its "Stage height preview" tag
+const EXAMPLE_ID = "pat-height-example";
+const EXAMPLE_SPOT = 2;
+const EXAMPLE_IDLE_MS = 4000;      // it goes this long after the last slider move
+
+/** Who the example is: a player's assigned character (or one they own); the GM's selected token's character, else a silhouette. */
+function exampleData() {
+  const owned = a => a?.testUserPermission?.(game.user, "OWNER");
+  let actor = game.user.isGM ? (canvas?.tokens?.controlled?.[0]?.actor ?? null)
+    : (game.user.character ?? game.actors?.find(a => owned(a) && a.hasPlayerOwner && (a.type === "character")) ?? game.actors?.find(a => owned(a) && a.hasPlayerOwner) ?? null);
+  const base = { id: EXAMPLE_ID, eye: true, emotion: "", spotlight: false, mirror: false, label: "", hideLabel: false };
+  if ( actor?.img ) return { ...base, img: actor.img, actorUuid: actor.uuid, autoLabel: actor.prototypeToken?.name || actor.name };
+  return { ...base, img: "icons/svg/mystery-man.svg", autoLabel: game.i18n.localize("PAT.StageHeight.Example") };
+}
+
+/** Follow the slider (a number), or stop following it (null: the saved value applies again). */
+export function setRaisePreview(value) {
+  raiseOverride = (value === null) || (value === undefined) || Number.isNaN(Number(value)) ? null : Number(value);
+  clearTimeout(heightExampleTimer);
+  if ( raiseOverride === null ) heightExample = null;
+  else if ( !mode ) {                                     // no stage on this screen: show (or keep) the example, for a while
+    heightExample ??= exampleData();
+    heightExampleTimer = setTimeout(() => { heightExample = null; syncStage(); fadeFloor(); }, EXAMPLE_IDLE_MS);
+  }
+  syncStage();
+  fadeFloor();
+  drawFloor();
+  relayout();
+}
+export const heightPreviewState = () => ({ raise: stageRaise(), override: raiseOverride, example: heightExample ? { img: heightExample.img, label: heightExample.autoLabel } : null,
+  drawn: !!views.get(EXAMPLE_ID)?.root?.visible, tag: !!exampleTag && !exampleTag.hidden, floor: floor ? Math.round(floor.alpha * 100) / 100 : null });
 
 /**
  * The spots in use on the stage, left to right. Positions no longer depend on it (PAT-30b: every spot has its own
@@ -858,7 +901,7 @@ export function stageSnapshot() {
       label: { visible: !!v.label.visible, text: v.labelText.text, y: num(v.label.y) },
       edge: { rim: !!v.rim.visible, glow: !!v.glow.visible, bokeh: !!v.bokehBg.visible },
       dim: num(v.dimK), bubble: !!v.bubble.visible, emotion: v.emotionKey || "", pendingPlay: !!v.pendingPlay,
-      playing: v.player?.def?.id ?? "", faceEmotion: v.face?.emotion ?? "",
+      playing: v.player?.def?.id ?? "", heldIcon: !!v.player?.held, faceEmotion: v.face?.emotion ?? "",
       cutout: !!v.cutout,
       face: v.face ? { talking: !!v.face.talking, flapping: !!v.face.flapping, expr: v.face.expr.length, bits: v.face.steam.length, bitsAlpha: Math.max(0, ...v.face.steam.map(b => b.alpha)), hasFace: !!v.face.face, lids: v.face.lids.length,
         lidAlpha: Math.max(0, ...v.face.lids.map(l => l.alpha)), mouthLayer: num(v.face.mouthLayer.alpha), flapAlpha: v.face.flap ? num(v.face.flap.alpha) : null, mouthParts: v.face.mouthLayer.children.length, tint: v.face.tint } : null,
@@ -872,9 +915,10 @@ export function stageSnapshot() {
     backdrop: backdrops ? {
       target: backdrops.target ?? null, covering: !!backdrops.covering, outgoing: backdrops.outgoing.length, black: num(backdrops.black.alpha),
       current: backdrops.current ? { img: backdrops.current.img, x: num(backdrops.current.root.x), y: num(backdrops.current.root.y), alpha: num(backdrops.current.root.alpha),
+        video: backdrops.current.video ? { paused: backdrops.current.video.paused, muted: backdrops.current.video.muted, loop: backdrops.current.video.loop, t: num(backdrops.current.video.currentTime) } : null,
         fillShown: !!backdrops.current.fill.visible, baked: !!backdrops.current.bakedFill, mainW: num(backdrops.current.main.width), mainH: num(backdrops.current.main.height) } : null
     } : null,
-    fx: fx ? { live: [...fx.live].map(([k, e]) => ({ key: k, leaving: !!e.leaving })) } : null,
+    fx: fx ? { live: [...fx.live].map(([k, e]) => ({ key: k, leaving: !!e.leaving, info: e.fx.info?.() ?? null })) } : null,
     stageFilters: app?.stage?.filters?.length ?? 0,
     canvasZ: getStageLayer()?.style.zIndex || getComputedStyle(getStageLayer()).zIndex, pointerEvents: getStageLayer()?.style.pointerEvents ?? "",
     puppets
@@ -926,14 +970,70 @@ export function activeCameos() {
   return [...cameos].map(([spot, c]) => ({ spot, id: c.data.id, emotion: c.data.emotion, label: effectiveLabel(c.data), onScreen: !!views.get(c.data.id)?.root?.visible }));
 }
 
+/*
+ * STG-28: a stage peek from the Stage Manager. For a moment the GM's screen alone draws another stage (faded, tagged
+ * "SNEAK PEEK: name"), cut in and cut out; then exactly what was there before comes back. Nothing is saved or sent.
+ * A click peeks for 5 s; holding the icon peeks until it's let go.
+ */
+let peek = null;                   // { state, name, id, timer, tick, until, total, held, sig }
+export const PEEK_HOOK = `${MOD}.peek`;   // called with peekInfo() whenever a peek starts, turns timed, or ends (the Stage Manager's cooldown)
+const PEEK_MS = 5000;
+/** What players see, in short: a peek ends at once if it changes. */
+const playersSig = s => JSON.stringify([s.stage, s.paused, s.paused ? s.live?.stageId : s.stageId]);
+
+/** Peek at a stage (`state` from peekStateOf). `held`: until endPeek; else for `ms`. Another peek replaces this one. */
+export function peekStage(state, { name = "", id = null, held = false, ms = PEEK_MS } = {}) {
+  if ( !game.user.isGM || !state || !app ) return false;
+  clearTimeout(peek?.timer); clearInterval(peek?.tick);
+  peek = { state, name, id, held, until: held ? null : Date.now() + ms, total: held ? null : ms, sig: playersSig(getState()) };
+  if ( !held ) peek.timer = setTimeout(() => endPeek(), ms);
+  peek.tick = setInterval(peekTag, 250);
+  syncStage({ instant: true });
+  peekTag();
+  Hooks.callAll(PEEK_HOOK, peekInfo());
+  return true;
+}
+/** Hold → timed: the peek goes on for `ms` from now (a short press is a click). */
+export function peekFor(ms = PEEK_MS) {
+  if ( !peek ) return;
+  clearTimeout(peek.timer);
+  peek.held = false; peek.until = Date.now() + ms; peek.total = ms;
+  peek.timer = setTimeout(() => endPeek(), ms);
+  peekTag();
+  Hooks.callAll(PEEK_HOOK, peekInfo());
+}
+/** End the peek: back to exactly what was there, as a cut. */
+export function endPeek() {
+  if ( !peek ) return false;
+  clearTimeout(peek.timer); clearInterval(peek.tick);
+  peek = null;
+  syncStage({ instant: true });
+  if ( previewTag ) { previewTag.textContent = game.i18n.localize("PAT.Backstage.PreviewTag"); previewTag.classList.remove("pat-peek-tag"); }
+  Hooks.callAll(PEEK_HOOK, null);
+  return true;
+}
+export const peekInfo = () => (peek ? { id: peek.id, name: peek.name, held: !!peek.held, left: peek.until ? Math.max(0, peek.until - Date.now()) : null, total: peek.total ?? null } : null);
+function peekTag() {
+  if ( !peek || !previewTag ) return;
+  const n = peek.held ? "" : ` (${Math.max(1, Math.ceil((peek.until - Date.now()) / 1000))})`;
+  previewTag.textContent = game.i18n.format("PAT.Stages.PeekTag", { name: peek.name }) + n;
+  previewTag.classList.add("pat-peek-tag");
+  previewTag.hidden = false;
+}
+
+/** PAT-67a: Foundry's map shows through: the stage is drawn here and no backdrop covers it. One-time effects then reach the map too. */
+const mapShown = () => !!app && !!mode && !backdrops?.target;
+export { mapFxState };
+
 /** Bring the drawing in line with the saved stage. */
 export function syncStage({ instant = false } = {}) {
   if ( !app ) return;
-  const base = getState();
-  const next = modeFor(base);
+  const base = peek ? peek.state : getState();
+  const next = peek ? "preview" : modeFor(base);                             // STG-28: a peek is drawn like Sneak Peek
   const s = (base.paused && (next === "live")) ? liveView(base) : base;      // paused: players (and the GM, unless previewing) see the frozen live stage
   drawnState = s;
   if ( !base.paused ) frozenSpeakers = null;
+  if ( next ) { heightExample = null; clearTimeout(heightExampleTimer); }   // PAT-30d: a stage is on screen now: the real one shows the height
   else if ( !frozenSpeakers && (next === "live") ) frozenSpeakers = new Set([currentSpeaker(), ...playerSpeakers()].filter(Boolean));
   const prevMode = mode;
   if ( next !== mode ) {
@@ -953,7 +1053,9 @@ export function syncStage({ instant = false } = {}) {
   }
 
   const want = new Map();
-  if ( mode && !s.puppetsHidden ) s.spots.forEach((ids, spot) => { for ( const id of ids ) if ( s.puppets[id]?.eye ) want.set(id, spot); });   // PAT-35g
+  if ( !mode && heightExample ) { want.set(EXAMPLE_ID, EXAMPLE_SPOT); puppetLayer.alpha = 0.55; }   // PAT-30d: the stage height example (no stage on this screen), faded
+  if ( exampleTag ) exampleTag.hidden = !(heightExample && !mode);
+  if ( mode ) s.spots.forEach((ids, spot) => { for ( const id of ids ) if ( s.puppets[id]?.eye && !isHiddenPuppet(s, s.puppets[id]) ) want.set(id, spot); });   // PAT-35g: hidden puppets (all, or the NPCs) aren't drawn
   // PAT-95: cameos play over the saved stage (also while it's stopped or its puppets are hidden): whatever that spot
   // shows steps aside until the cameo is over. Their puppet data isn't saved anywhere.
   const cameoData = new Map();
@@ -992,7 +1094,7 @@ export function syncStage({ instant = false } = {}) {
   if ( layoutChanged ) for ( const [id, v] of views ) if ( want.get(id) === v.spot ) v.layout({ slideTo: !instant });
   for ( const [id, spot] of want ) {
     const c = cameoData.get(id);
-    const p = c ? c.data : s.puppets[id];
+    const p = c ? c.data : (id === EXAMPLE_ID ? heightExample : s.puppets[id]);
     let v = views.get(id);
     if ( c?.fresh && v ) v.emotionKey = null;            // already on screen: the cameo's emotion plays even if it's the same one
     if ( c ) c.fresh = false;
@@ -1167,12 +1269,14 @@ function quake(d = 2) {
   const scenery = [backdropLayer, fxLayer];
   const actors = [puppetLayer, floor];
   if ( quaking ) quaking.cancel = true;
+  const onMap = mapShown();                            // PAT-67a: no backdrop: the map shakes in step with the stage
   const run = { cancel: false };
   quaking = run;
   for ( const l of scenery ) { l.pivot.set(W / 2, H / 2); l.position.set(W / 2, H / 2); l.scale.set(grow); }
   const reset = () => {
     for ( const l of scenery ) { l.pivot.set(0, 0); l.position.set(0, 0); l.scale.set(1); }
     for ( const l of actors ) l.position.set(0, 0);
+    shakeMap(null);
     kick();
   };
   const seed = Math.random() * 100;
@@ -1185,6 +1289,7 @@ function quake(d = 2) {
       const oy = (Math.sin((t * 53) + (seed * 3)) + (0.5 * Math.sin((t * 71) + seed))) * amp * 0.7 * fall;
       for ( const l of scenery ) l.position.set((W / 2) + ox, (H / 2) + oy);
       for ( const l of actors ) l.position.set(ox * 0.8, oy * 0.8);
+      if ( onMap ) shakeMap(ox, oy);
     },
     done: () => { if ( quaking === run ) { quaking = null; reset(); } } });
 }
@@ -1212,7 +1317,7 @@ function drawFloor() {
 function fadeFloor() {
   if ( !floor ) return;
   const from = floor.alpha;
-  const to = mode === "preview" ? 0.55 : (mode ? 1 : 0);
+  const to = mode === "preview" ? 0.55 : (mode ? 1 : (heightExample ? 0.55 : 0));   // PAT-30d: the example stands on a faded bar
   if ( from === to ) return;
   tween({ duration: 350, ease: easeInOut, update: k => { floor.alpha = from + ((to - from) * k); } });
 }
@@ -1242,7 +1347,7 @@ export function puppetScreenRect(id) {
 export function setPreview(on) {
   if ( !game.user.isGM ) return;
   previewOn = !!on;
-  syncStage();
+  syncStage({ instant: !previewOn });                   // PAT-75a: switching Sneak Peek off cuts straight back (no transitions)
 }
 
 /* -------------------------------------------- */
@@ -1267,14 +1372,16 @@ export function initStageRenderer() {
   app.stage.addChild(sceneryLayer);
   backdropLayer = new PIXI.Container();                 // the backdrop covers the map, under everything else
   sceneryLayer.addChild(backdropLayer);
-  backdrops = new BackdropDirector(backdropLayer, { tween, kick, renderer: app.renderer }, covering => updatePointer(covering));
+  backdrops = new BackdropDirector(backdropLayer, { tween, untween, kick, renderer: app.renderer }, covering => updatePointer(covering));
   backdrops.onBokehChange = () => { for ( const v of views.values() ) v.refreshBokeh(); fx?.sourceChanged(); kick(); };
   fxLayer = new PIXI.Container();
   sceneryLayer.addChild(fxLayer);
   overlayLayer = new PIXI.Container();
-  fx = new FxManager(fxLayer, { tween, untween, kick, backdropBlur: () => backdrops.bokehTexture(), overlay: overlayLayer,
+  fx = new FxManager(fxLayer, { tween, untween, kick, backdropBlur: () => backdrops.bokehTexture(), overlay: overlayLayer, mapShown,
     stageFilter: (key, filter) => {                     // an effect's filter over the whole stage (puppets too)
       if ( filter ) stageFilters.set(key, filter); else stageFilters.delete(key);
+      if ( filter && mapShown() ) addMapWarp(key, filter); else if ( !filter ) removeMapWarp(key);   // PAT-67a: the map warps with it
+
       app.stage.filters = stageFilters.size ? [...stageFilters.values()] : null;
       kick();
     },
@@ -1300,6 +1407,30 @@ export function initStageRenderer() {
   previewTag.textContent = game.i18n.localize("PAT.Backstage.PreviewTag");
   previewTag.hidden = true;
   layer.append(previewTag);
+  previewTag.addEventListener("click", () => { if ( peek ) endPeek(); });   // STG-28: clicking the peek's tag ends it
+  onEscape(() => endPeek());
+  exampleTag = document.createElement("div");            // PAT-30d
+  exampleTag.className = "pat-preview-tag pat-height-tag";
+  exampleTag.textContent = game.i18n.localize("PAT.StageHeight.Tag");
+  exampleTag.hidden = true;
+  layer.append(exampleTag);
+
+  // PAT-30d: follow "Raise the stage on this screen" live while it's dragged in Configure Settings.
+  const RAISE = `${MOD}.stageRaise`;
+  Hooks.on("renderSettingsConfig", (cfg, html) => {
+    const root = html instanceof HTMLElement ? html : html?.[0];
+    if ( !root || root.dataset.patRaise ) return;
+    root.dataset.patRaise = "1";
+    const read = event => {
+      const el = event.target.closest?.(`[name="${RAISE}"]`) ?? (event.target.closest?.("range-picker")?.getAttribute("name") === RAISE ? event.target.closest("range-picker") : null);
+      if ( !el ) return;
+      const v = Number(el.value ?? event.target.value);
+      if ( Number.isFinite(v) ) setRaisePreview(v);
+    };
+    root.addEventListener("input", read);
+    root.addEventListener("change", read);
+  });
+  Hooks.on("closeSettingsConfig", () => setRaisePreview(null));   // saved or not, the saved value applies again
 
   window.addEventListener("resize", () => {
     app.renderer.resize(window.innerWidth, window.innerHeight);
@@ -1313,7 +1444,16 @@ export function initStageRenderer() {
     relayout({ slide: true });
     setTimeout(() => relayout({ slide: true }), 400);    // again once the sidebar has finished moving
   });
-  Hooks.on(STAGE_HOOK, () => syncStage());
+  Hooks.on(STAGE_HOOK, () => {
+    // PAT-75a: Sneak Peek (Preview) switches itself off whenever the stage goes Live, by any route (Backstage's Go live,
+    // Next, the Stage Manager, a journal button, the API), so it never comes back already on at the next Freeze.
+    const s = getState();
+    if ( previewOn && (s.stage === "showing") && !s.paused ) previewOn = false;
+    if ( peek && (playersSig(s) !== peek.sig) ) return void endPeek();   // STG-28: what players see changed: the peek ends
+    if ( peek ) return;                                  // edits elsewhere wait until the peek is over
+    syncStage();
+  });
+  Hooks.on("canvasTearDown", () => clearMapFx());       // PAT-67a: a new scene: nothing of an effect is left on the old map
   Hooks.on(`${MOD}.refreshStage`, () => {
     syncStage();                                        // e.g. the default backdrop changed
     drawFloor();

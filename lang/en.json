@@ -1,5 +1,43 @@
 {
   "PAT": {
+    "AddPuppet": {
+      "Tile": "Add a puppet to spot {n}: an actor, a file or an upload",
+      "Title": "Add puppet: spot {n}",
+      "AddToSpot": "Add to spot {n}",
+      "Actor": "An actor",
+      "ActorPlaceholder": "Type to find an actor…",
+      "NoActor": "No actor by that name.",
+      "ActorChosen": "{name}: its portrait and name, as Add to stage from its sheet.",
+      "Hint": "Or a picture: from Foundry's files or uploaded from this computer (images only). From a website? Save it first, then upload it.",
+      "ErrCors": "That site doesn't let other sites use its files, so it can't be a puppet from there. Download the image, then use Upload from this computer.",
+      "ErrVideo": "Puppets are pictures: videos and streams can't be puppets (face detection needs a still picture).",
+      "EmptyHint": "No puppets yet: rest the mouse on a spot and click its +, or use Add to stage on an image, an actor or a token."
+    },
+    "AddBackdrop": {
+      "Tile": "Add backdrop: from Foundry's files or uploaded from this computer",
+      "TileFull": "The backdrop row is full ({n}): remove one first",
+      "Title": "Add backdrop",
+      "Browse": "Browse Foundry Files…",
+      "Upload": "Upload from this computer…",
+      "UploadTip": "Pick a file on this computer; it's uploaded to {folder} (kept with this world; a name already there gets a number, nothing is overwritten)",
+      "UploadNoPermission": "You aren't allowed to upload files (Foundry's permissions)",
+      "Uploading": "Uploading {name}…",
+      "UploadFailed": "The upload didn't work. Check that uploads are allowed and there's space, then try again.",
+      "Address": "Or a web address",
+      "Hint": "An image or video. From a website? Save it to this computer first, then upload it (most sites don't let their files be used directly).",
+      "Checking": "Checking…",
+      "Ready": "Ready: {w} × {h}.",
+      "ErrLoad": "Couldn't load that. Check the address (it must be public, so players can load it too).",
+      "ErrCors": "That site doesn't let other sites use its files, so it can't be a backdrop from there. Download it, then use Upload from this computer.",
+      "ErrPage": "That's a web page, not an image or video file. Open it, then copy the address of the image or video itself.",
+      "ErrStream": "That's a live stream. Streams need the stream player, which isn't installed yet.",
+      "WarnPixels": "It's {w} × {h}: bigger than {max} px on a side, which some players' screens can't draw (they'd see nothing). It can still be added.",
+      "WarnBytes": "It's {mb} MB: players may wait a while for it the first time."
+    },
+    "StageHeight": {
+      "Tag": "STAGE HEIGHT PREVIEW (only you)",
+      "Example": "Example"
+    },
     "Notice": {
       "StagePaused": "The stage is frozen right now: your change was ignored.",
       "TheatreActive": "Theatre Inserts is active. Puppet Art Theater replaces it; consider turning it off.",
@@ -11,7 +49,8 @@
       "TalkNeedsEnabled": "Enable the puppet first: only enabled puppets can play the talk animation.",
       "FaceModelFailed": "Puppet Art Theater: the face model couldn't start, so face features are off until you reload.",
       "BackdropDuplicate": "That picture is already in the backdrop row.",
-      "BackdropRowFull": "The backdrop row is full ({n}): remove one first."
+      "BackdropRowFull": "The backdrop row is full ({n}): remove one first.",
+      "NoNpcPuppets": "There are no NPC puppets to remove."
     },
     "Action": {
       "AddToBackdrop": "Add to backdrop",
@@ -29,7 +68,7 @@
       "PauseTip": "Freeze what players see. You keep working on the current backstage; Go live puts it in front of players, animating only the differences.",
       "Resume": "Go live",
       "ResumeTip": "Put the current backstage live for everyone, animating only what changed.",
-      "Discard": "Back to live",
+      "Discard": "Return to frozen",
       "DiscardTip": "Go back to the stage players are seeing and unfreeze. Changes to that stage are thrown away; other stages keep theirs as rehearsals.",
       "Stopped": "Stopped",
       "ShowStage": "Go live",
@@ -100,8 +139,11 @@
       "HidePuppets": "Hide puppets",
       "ShowPuppets": "Show puppets",
       "PuppetsHidden": "Puppets hidden",
+      "NpcHiddenTip": "hidden from players: NPCs are hidden",
       "MuteCameos": "Cameos",
-      "MuteCameosTip": "For this session: players can't show cameos"
+      "MuteCameosTip": "For this session: players can't show cameos",
+      "ScopeNpc": "NPCs",
+      "ScopeAll": "All"
     },
     "Confirm": {
       "ClearPuppets": {
@@ -115,6 +157,10 @@
       "ClearBackdrops": {
         "Title": "Remove backdrops",
         "Body": "Remove every backdrop from the row (the default backdrop stays)?"
+      },
+      "ClearPuppetsNpc": {
+        "Title": "Remove NPC puppets",
+        "Body": "Remove every NPC puppet (players' characters stay)?"
       }
     },
     "Transition": {
@@ -152,7 +198,7 @@
       },
       "stageRaise": {
         "Name": "Raise the stage on this screen (px)",
-        "Hint": "Lifts the floor bar and the puppets standing on it, on your screen only, so a toolbar along the bottom of your screen doesn't cover them. 0 = right at the bottom. Default: 50."
+        "Hint": "Lifts the floor bar and the puppets standing on it, on your screen only, so a toolbar along the bottom of your screen doesn't cover them. The stage moves as you drag; with no stage showing, an example of your character appears so you can see it. 0 = right at the bottom. Default: 50."
       },
       "showLabels": {
         "Name": "Show name labels under puppets",
@@ -361,6 +407,7 @@
       "tease": "Tease (Akanbe)",
       "fear": "Fear",
       "smug": "Smug",
+      "naughty": "Naughty",
       "unamused": "Unamused",
       "annoyed": "Annoyed",
       "cringe": "Cringe",
@@ -411,12 +458,51 @@
       "fire": "Fire",
       "ash": "Ash and embers",
       "Soon": "{name} (coming next)",
-      "NeedBackdrop": "Show a backdrop first: effects are saved with the backdrop on screen",
-      "Title": "Effects for the backdrop on screen (saved with it)",
-      "HideTip": "Effects on: click to hide this backdrop's effects (they're kept)",
-      "ShowTip": "Effects hidden: click to show this backdrop's effects again",
-      "Button": "Effects",
+      "NeedBackdrop": "Show a backdrop first: filters are saved with the backdrop on screen",
+      "Title": "Filters for the backdrop on screen (saved with it)",
+      "HideTip": "Filters on: click to hide this backdrop's filters (they're kept)",
+      "ShowTip": "Filters hidden: click to show this backdrop's filters again",
+      "Button": "Filters",
+      "EffectsButton": "Effects",
+      "EffectsTitle": "One-time effects: each plays once for everyone",
+      "NeedLive": "Effects play on the live stage: go live first (or switch Sneak Peek on to try them yourself)",
       "fireflies": "Fireflies",
+      "dust": "Dust motes",
+      "thunder": "Thunderstorm",
+      "saturate": "(De)Saturate",
+      "contrast": "Contrast",
+      "blur": "Blur",
+      "birds": "Birds",
+      "butterflies": "Butterflies",
+      "fairies": "Fairies",
+      "Panel": {
+        "blur": {
+          "Cap": { "type": "Type", "motion": "Direction", "zoom": "Zoom", "str": "Strength" },
+          "Type": { "soft": "Soft", "tilt": "Tilt-shift", "edges": "Edges", "motion": "Motion", "zoom": "Zoom" },
+          "Opt": { "right": "Right", "left": "Left", "up": "Up", "down": "Down", "in": "In", "out": "Out" },
+          "Str": { "1": "Low", "2": "Medium", "3": "High" }
+        },
+        "birds": {
+          "Cap": { "colour": "Colour", "shape": "Shape", "size": "Size", "freq": "Frequency" },
+          "Colour": { "black": "Black", "blue": "Blue", "red": "Red", "yellow": "Yellow", "white": "White", "seagull": "Seagull", "phoenix": "Phoenix" },
+          "Shape": { "stubby": "Stubby", "long": "Long" },
+          "Size": { "0": "X-small", "1": "Small", "2": "Medium", "3": "Large" },
+          "Freq": { "0": "One", "1": "Few", "2": "Some", "3": "Many" }
+        },
+        "fairies": {
+          "Cap": { "glow": "Glow", "size": "Size", "freq": "Frequency" },
+          "Glow": { "gold": "Gold", "pink": "Pink", "blue": "Blue", "green": "Green", "mixed": "Mixed" },
+          "Size": { "1": "Small", "2": "Medium", "3": "Large" },
+          "Freq": { "1": "Few", "2": "Some", "3": "Many" }
+        },
+        "butterflies": {
+          "Cap": { "colour": "Colour", "size": "Size", "freq": "Frequency", "beat": "Wing speed" },
+          "Colour": { "orange": "Orange", "blue": "Blue", "white": "White", "yellow": "Yellow", "mixed": "Mixed", "fae": "Fae" },
+          "Size": { "1": "Small", "2": "Medium", "3": "Large" },
+          "Freq": { "1": "Few", "2": "Some", "3": "Many" },
+          "Beat": { "1": "Slow", "2": "Medium", "3": "Fast" }
+        }
+      },
       "Degree": {
         "tintRed": {
           "1": "Light red",
@@ -513,6 +599,30 @@
           "2": "Sunbeams",
           "3": "Radiant"
         },
+        "dust": {
+          "1": "A few motes",
+          "2": "Dust motes",
+          "3": "Dusty air"
+        },
+        "saturate": {
+          "1": "Grey",
+          "2": "Muted",
+          "3": "Faded",
+          "4": "Rich",
+          "5": "Vivid",
+          "6": "Hyper"
+        },
+        "contrast": {
+          "1": "Soft",
+          "2": "Flat",
+          "3": "Crisp",
+          "4": "Stark"
+        },
+        "thunder": {
+          "1": "Distant storm",
+          "2": "Thunderstorm",
+          "3": "Violent storm"
+        },
         "snow": {
           "1": "Light snow",
           "2": "Snow",
@@ -576,6 +686,7 @@
       "Actions": "One-time",
       "Group": {
         "Environment": "Environment",
+        "Creatures": "Creatures",
         "Fx": "FX",
         "Color": "Color Adjustment"
       },
@@ -719,6 +830,21 @@
       "DeleteOnly": "Delete only {names}",
       "Cancel": "Cancel",
       "SaveTip": "Save this stage",
+      "ActPeek": "Sneak Peek: click to see this stage on your screen for 5 seconds, or hold to see it until you let go (players see nothing)",
+      "ActPeekCurrent": "This is the current stage: use Backstage's Sneak Peek",
+      "PeekTag": "SNEAK PEEK: {name}",
+      "JustNow": "just now",
+      "ColBackdrops": "Backdrops",
+      "ColPuppets": "Puppets",
+      "CountsTip": "{backdrops} backdrop(s) · {puppets} puppet(s), {showing} showing",
+      "Empty": "Empty",
+      "RemoveEmpty": "Remove empty",
+      "SearchTip": "Search (it also filters as you type)",
+      "RemoveEmptyTip": "Remove empty stages (not the current one, the one players see, or one with sub-stages)",
+      "RemoveEmptyTitle": "Remove empty stages",
+      "RemoveEmptyAsk": "Remove {n} empty stage(s)? {names}. (The current stage, the one players are seeing and stages with sub-stages are kept.)",
+      "NoEmpty": "There are no empty stages to remove.",
+      "NewTip": "New stage: a blank stage becomes the current one (like Load: while Live, the stage freezes and players keep seeing theirs)",
       "CopyTip": "Copy this stage (with its unsaved changes) and switch to the copy",
       "RevertTip": "Revert to saved (drop the unsaved changes)",
       "ListTip": "Stage Manager: every saved stage",
@@ -727,6 +853,10 @@
       "NextTip": "Go live with the next stage in the running order",
       "NextLoadTip": "Load the next stage in the running order (players keep the frozen stage)",
       "NextEnd": "End of the running order",
+      "BackStage": "Back",
+      "BackTip": "Go live with the stage before this one in the running order",
+      "BackLoadTip": "Load the stage before this one in the running order (players keep the frozen stage)",
+      "BackStart": "Start of the running order",
       "CopyInNone": "{name} has no saved puppets to copy",
       "CopyInTitle": "Copy puppets",
       "CopyInAsk": "To make room for {name}'s puppets, {n} inactive puppet(s) (eye closed) will be removed from the live stage: {list}. Players see no change. Continue?",
@@ -736,6 +866,94 @@
       "CopyInRemoved": "{n} inactive removed to make room",
       "CopyInOverflow": "{name} went to spot {to} (spot {from} was full)",
       "CopyInSkipped": "{name} didn't fit (every spot full)"
+    },
+    "Search": {
+      "Placeholder": "Search (3+ letters)…",
+      "None": "No match",
+      "InMenu": "In these menus",
+      "Aka": "≈ {word}"
+    },
+    "EmotionAka": {
+      "clear": "none, nothing, neutral, clear, remove, reset, blank, normal",
+      "mad": "angry, cross, upset, irate, ticked off, sore, huffy",
+      "anger": "angry, wrath, outrage, heated, hostile, hot-headed",
+      "rage": "furious, livid, fury, berserk, seething, enraged, tantrum",
+      "annoyed": "peeved, irritated, irked, bugged, miffed, grumpy, vexed, put out",
+      "dizzy": "spinning, disoriented, seeing stars, dazed, whirling",
+      "blush": "shy, embarrassed, bashful, flustered, sheepish, red-faced",
+      "admire": "impressed, adore, respect, fond, awe, crush",
+      "love": "in love, adoring, smitten, affection, heart, romance, lovestruck",
+      "starstruck": "dazzled, amazed, fangirl, fanboy, awestruck, star-eyed",
+      "surprise": "surprised, startled, wow, gasp, astonished, unexpected",
+      "shock": "shocked, horrified, aghast, stunned, appalled, jump scare",
+      "sweat": "nervous, sweating, uneasy, awkward, uh-oh, nervous sweat",
+      "emotional": "moved, touched, teary, sentimental, overwhelmed, choked up",
+      "sad": "unhappy, down, blue, gloomy, sorrow, depressed, glum, melancholy",
+      "cry": "crying, tears, weep, sob, teary-eyed",
+      "bawling": "wailing, sobbing, howling, inconsolable, waterworks, blubbering",
+      "worried": "concerned, anxious, troubled, fretful, uneasy, nervous",
+      "thinking": "pondering, hmm, considering, wondering, musing, curious",
+      "monocle": "skeptical, scrutinize, inspect, suspicious, examine, intrigued",
+      "idea": "eureka, lightbulb, aha, inspiration, epiphany, brainstorm",
+      "confused": "puzzled, baffled, perplexed, huh, bewildered, lost",
+      "unwell": "ill, queasy, poorly, under the weather, pale, ailing",
+      "woozy": "groggy, tipsy, drunk, lightheaded, wobbly, faint",
+      "sick": "nauseous, green, ill, poisoned, diseased",
+      "puke": "vomit, throw up, barf, retch, hurl",
+      "sleep": "asleep, sleeping, zzz, snooze, nap, slumber, unconscious",
+      "tired": "sleepy, exhausted, weary, drowsy, fatigued, yawn, worn out",
+      "happy": "glad, pleased, cheerful, joyful, content, smile, delighted",
+      "beaming": "grinning, radiant, glowing, overjoyed, elated, big smile",
+      "laugh": "laughing, giggle, chuckle, lol, haha, amused",
+      "sidesplitting": "hysterical, rofl, cracking up, in stitches, roaring, uproarious",
+      "tease": "akanbe, taunt, mock, raspberry, tongue out, cheeky, nyah",
+      "fear": "scared, afraid, terrified, frightened, panic, horror, dread",
+      "smug": "cocky, self-satisfied, superior, gloating, proud, pleased with self",
+      "naughty": "mischievous, impish, devilish, sly, scheming, wicked, evil grin, up to no good",
+      "unamused": "bored, meh, deadpan, unimpressed, flat, not funny",
+      "cringe": "awkward, wince, yikes, embarrassing, ugh",
+      "disgust": "disgusted, gross, revolted, eww, repulsed, yuck, nasty, stink, stinky, smelly",
+      "sigh": "exhale, weary, resigned, exasperated, phew, relieved"
+    },
+    "FxAka": {
+      "tintRed": "blood, danger, crimson, hell, red, alarm",
+      "tintWarm": "sunset, golden, cozy, amber, evening, warm light",
+      "tintCool": "cold, winter, chill, frost, icy",
+      "tintBlue": "night, moonlight, blue, dusk, sad",
+      "tintGreen": "poison, toxic, sickly, swamp, slime",
+      "darken": "night, dark, dim, shadow, gloom",
+      "bloom": "glow, dreamy, bright, soft light, heavenly",
+      "fog": "mist, haze, murky, misty",
+      "ghostFog": "spooky, haunted, spirits, ectoplasm, ghostly",
+      "smoke": "smoky, burning, battle, fumes",
+      "rain": "rainstorm, rainy, downpour, drizzle, wet, shower",
+      "fire": "flames, burning, blaze, inferno",
+      "ash": "embers, sparks, cinders, ashes, volcano",
+      "fireflies": "lights, sparkles, magic, glowworms",
+      "flashback": "memory, past, old, sepia, dream, vintage",
+      "underwater": "sea, ocean, water, submerged, drowning, lake",
+      "sunbeams": "sunlight, god rays, light rays, morning, sunny",
+      "fairies": "fairy, faerie, pixie, sprite, fae, sparkle, magic, wisp",
+      "butterflies": "butterfly, monarch, moth, flutter, meadow, garden, spring, fae, glowing, neon",
+      "birds": "bird, crows, ravens, gulls, seagull, seabird, doves, bluebirds, jays, kingfisher, cardinal, robin, canary, finch, swallow, magpie, flock, sky, phoenix, firebird, fenghuang",
+      "blur": "soft focus, out of focus, depth of field, tilt-shift, miniature, motion, speed, zoom, rush, dreamy, hazy",
+      "saturate": "saturate, desaturate, saturation, grey, gray, black and white, muted, washed out, vivid, colourful, colorful",
+      "contrast": "punchy, crisp, stark, dramatic, soft, flat, hazy, dreamy",
+      "thunder": "storm, thunder, lightning, tempest, rainstorm, bad weather",
+      "dust": "dust, motes, specks, particles, attic, dusty, sunlight, haze, sparkle, sparkles",
+      "snow": "snowfall, winter, cold, snowy",
+      "petals": "sakura, cherry, flowers, spring, blossoms",
+      "leaves": "autumn, fall, foliage, forest",
+      "windy": "wind, gust, breeze, blowing",
+      "flurry": "blizzard, snowstorm, whiteout, heavy snow",
+      "vignette": "dark edges, focus, tunnel vision, frame",
+      "earthquake": "quake, shake, tremor, rumble, impact",
+      "jiggle": "wobble, ripple, distortion, wavy, jelly",
+      "blood": "gore, splatter, wound, injury, hit, damage",
+      "flash": "bright, camera, blind, white flash",
+      "lightning": "thunder, storm, bolt, zap, strike",
+      "shockwave": "blast, explosion, impact, boom, pulse",
+      "spiritSwirl": "magic, vortex, spirits, summoning, ghosts, swirl"
     }
   }
 }

@@ -1,7 +1,8 @@
 // Stage actions (PAT-25, 31, 32a–f, 34a, 34d, 35, 35d). All GM only; each one saves the stage.
 import { MOD, SPOTS, SPOT_QUEUE, FILL_ORDER } from "./constants.js";
 import { holdSpeaker } from "./speaking.js";
-import { STAGE_HOOK, commit, displayName, getState, identityOf, rosterCount, spotOf } from "./state.js";
+import { STAGE_HOOK, commit, displayName, getState, hiddenScope, identityOf, isPlayerPuppet, rosterCount, spotOf } from "./state.js";
+export { isPlayerPuppet } from "./state.js";
 
 const loc = (key, data) => data ? game.i18n.format(`PAT.${key}`, data) : game.i18n.localize(`PAT.${key}`);
 
@@ -215,21 +216,32 @@ export async function toggleSpotlight(id) {
 }
 
 /**
- * PAT-35g: Hide puppets / Show puppets. Hidden, no puppet is drawn, but every spot and eye is kept, so Show puppets
- * brings them all back as they were. A switch of its own: Hide all and Show stage leave it as it is.
+ * PAT-35g: Hide puppets / Show puppets. Hidden, a puppet isn't drawn, but every spot and eye is kept, so Show puppets
+ * brings them back as they were. A switch of its own: Hide all and Show stage leave it as it is.
+ * `scope`: "all" (everyone), "npc" (only the NPCs: players' characters stay on stage) or "" (show everyone again).
+ * Old callers pass true / false, meaning all / nothing.
  */
-export async function togglePuppetsHidden(hidden = !getState().puppetsHidden) {
-  await commit(s => { s.puppetsHidden = !!hidden; if ( s.live ) s.live.puppetsHidden = !!hidden; });   // hiding trumps a pause: it acts on the live stage too (PAT-35f)
+export async function setPuppetsHidden(scope) {
+  const v = (scope === true) || (scope === "all") ? "all" : (scope === "npc") ? "npc" : false;
+  await commit(s => { s.puppetsHidden = v; if ( s.live ) s.live.puppetsHidden = v; });   // hiding trumps a pause: it acts on the live stage too (PAT-35f)
 }
 
-/** PAT-35d: clear every puppet's emotion (no prompt; quick to redo, like Clear spotlights). */
-export async function clearEmotions() {
-  await commit(s => { for ( const p of Object.values(s.puppets) ) { p.emotion = ""; p.played = false; p.emotionOff = false; p.hold = 0; p.until = null; p.once = ""; } });
+/** The Hide menu's switch: hides everyone, or shows everyone if any are hidden (or set it with true / false / a scope). */
+export async function togglePuppetsHidden(hidden = !hiddenScope(getState())) {
+  await setPuppetsHidden(hidden);
 }
 
-/** PAT-35d: switch every spotlight off (no prompt; the held speaker keeps talking). */
-export async function clearSpotlights() {
-  await commit(s => { for ( const p of Object.values(s.puppets) ) p.spotlight = false; });
+/** The puppets a Remove choice acts on: "all", or only the NPCs ("npc", PAT-35j). */
+const inScope = (p, scope) => (scope !== "npc") || !isPlayerPuppet(p);
+
+/** PAT-35d: clear every puppet's emotion (no prompt; quick to redo, like Clear spotlights). PAT-35j: or only the NPCs'. */
+export async function clearEmotions({ scope = "all" } = {}) {
+  await commit(s => { for ( const p of Object.values(s.puppets) ) if ( inScope(p, scope) ) { p.emotion = ""; p.played = false; p.emotionOff = false; p.hold = 0; p.until = null; p.once = ""; } });
+}
+
+/** PAT-35d: switch every spotlight off (no prompt; the held speaker keeps talking). PAT-35j: or only the NPCs'. */
+export async function clearSpotlights({ scope = "all" } = {}) {
+  await commit(s => { for ( const p of Object.values(s.puppets) ) if ( inScope(p, scope) ) p.spotlight = false; });
 }
 
 /** PAT-34d: remove a puppet, no confirmation. */
@@ -304,12 +316,23 @@ function markEmotionSetter(p, byPlayer) {
 let removeGuard = null;
 export const setRemoveGuard = guard => { removeGuard = guard; };
 
-/** PAT-35d: empty the roster (asks first). A fresh roster starts the fill order over. */
-export async function clearPuppets() {
+/**
+ * PAT-35d: empty the roster (asks first). A fresh roster starts the fill order over. PAT-35j: `scope: "npc"` removes
+ * only the NPCs (players' characters stay where they are); with no NPC on the roster nothing is asked or removed.
+ */
+export async function clearPuppets({ scope = "all" } = {}) {
+  const npc = scope === "npc";
+  if ( npc && !Object.values(getState().puppets).some(p => inScope(p, "npc")) ) { ui.notifications.info(loc("Notice.NoNpcPuppets")); return; }
   const note = removeGuard?.note() ?? "";
-  if ( !(await confirm("ClearPuppets", note)) ) return;
+  if ( !(await confirm(npc ? "ClearPuppetsNpc" : "ClearPuppets", note)) ) return;
   if ( note ) await removeGuard.run();                   // STG-16b: branch first, so the saved stage stays as it was
   await commit(s => {
+    if ( npc ) {
+      for ( const [id, p] of Object.entries(s.puppets) ) if ( inScope(p, "npc") ) delete s.puppets[id];
+      s.spots = s.spots.map(q => q.filter(id => s.puppets[id]));
+      if ( !Object.keys(s.puppets).length ) s.pointer = null;
+      return;
+    }
     s.puppets = {};
     s.spots = Array.from({ length: SPOTS }, () => []);
     s.pointer = null;
@@ -347,7 +370,7 @@ export function registerSceneChangeHide() {
 
 export const DEFAULT_BACKDROP_ID = "default";
 export const BACKDROP_FLASH_HOOK = `${MOD}.flashBackdrop`;
-const MAX_BACKDROPS = 8;
+export const MAX_BACKDROPS = 10;
 
 /** PAT-71h–j: the default backdrop setting (empty = turned off, no pinned place). */
 export const defaultBackdropImg = () => String(game.settings.get(MOD, "defaultBackdrop") ?? "").trim();
@@ -439,15 +462,15 @@ export async function clearBackdrops() {
 /* -------------------------------------------- */
 
 /** Every effect, in drawing order (tints first, so the particles on top keep their own colours). */
-export const BACKDROP_FX = ["tintRed", "tintWarm", "tintCool", "tintBlue", "tintGreen", "darken", "flashback", "bloom", "underwater", "sunbeams",
-  "fog", "ghostFog", "smoke", "rain", "snow", "flurry", "petals", "leaves", "windy", "fire", "ash", "fireflies", "vignette"];
+export const BACKDROP_FX = ["tintRed", "tintWarm", "tintCool", "tintBlue", "tintGreen", "darken", "saturate", "contrast", "blur", "birds", "butterflies", "fairies", "flashback", "bloom", "underwater", "sunbeams", "dust",
+  "fog", "ghostFog", "smoke", "rain", "thunder", "snow", "flurry", "petals", "leaves", "windy", "fire", "ash", "fireflies", "vignette"];
 
 /**
  * How many degrees an effect has (3: light · middle · strong, unless listed), and the one a plain click picks
  * (the middle, unless listed). Windy and Flurry have four: gentle →, gentle ←, strong →, strong ←.
  */
-const FX_DEGREES = { windy: 4, flurry: 4 };
-const FX_DEFAULT_DEGREE = { windy: 1, flurry: 1 };
+const FX_DEGREES = { windy: 4, flurry: 4, saturate: 6, contrast: 4 };       // (De)Saturate and Contrast go both ways: pick one
+const FX_DEFAULT_DEGREE = { windy: 1, flurry: 1, saturate: 2, contrast: 3 };  // clicking the row: Muted · Crisp
 export const fxDegrees = key => FX_DEGREES[key] ?? 3;
 export const fxDefaultDegree = key => FX_DEFAULT_DEGREE[key] ?? 2;
 /** Whether the effect's degree should always show on its row (it says which way, not just how strong). */
@@ -492,6 +515,18 @@ export async function clearBackdropFx() {
  * For the active backdrop (saved with it): no degree = switch the effect on (its default degree, usually the middle) or off;
  * a degree = switch it on at that degree, or off if it's already at that degree. One degree per effect.
  */
+/** PAT-67c: set an effect's choice outright (Blur's panel: its "type.option.strength"), or take it off with null. */
+export async function setBackdropFx(key, value) {
+  const id = getState().activeBackdrop;
+  if ( !id || !BACKDROP_FX.includes(key) ) return;
+  await commit(s => {
+    const cur = { ...backdropFx(s, id) };
+    if ( (value === null) || (value === undefined) ) delete cur[key]; else cur[key] = value;
+    if ( id === DEFAULT_BACKDROP_ID ) s.defaultBackdropFx = cur;
+    else { const b = s.backdrops.find(x => x.id === id); if ( b ) b.fx = cur; }
+  });
+}
+
 export async function toggleBackdropFx(key, degree = null) {
   const id = getState().activeBackdrop;
   if ( !id || !BACKDROP_FX.includes(key) ) return;

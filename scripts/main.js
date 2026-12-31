@@ -14,6 +14,7 @@ import { registerEmotionTimers, registerSceneChangeHide } from "./stage.js";
 import { loadEmotions } from "./emotions.js";
 import { registerSpeaking } from "./speaking.js";
 import { registerPlayerEmotes } from "./player-emotes.js";
+import { registerMenuSearch } from "./menu-search.js";
 import { registerStageRequests } from "./stage-requests.js";
 import { faceStatus, registerFaceDetection } from "./face-data.js";
 import { registerCameos, showEmotion } from "./cameos.js";
@@ -21,6 +22,7 @@ import * as Stages from "./stages.js";
 import { openStageManager, registerStageManagerHooks } from "./stage-manager.js";
 
 Hooks.once("init", () => {
+  registerMenuSearch();                                 // PAT-44d: first, so Esc clears a search before anything closes
   registerSettings();
   registerSettingsHeadings();
   registerDefaultButtons();

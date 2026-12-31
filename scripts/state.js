@@ -15,7 +15,7 @@ export function emptyState() {
     stageId: null,               // the saved stage (a page in the stages journal) the current backstage belongs to (stages.md, STG-12)
     paused: false,               // Pause (PAT-35e): while showing, players keep seeing `live` (a copy of the stage as it was); this stage is the queued one Backstage edits
     live: null,                  // the frozen copy of the stage taken when it was paused (only while paused)
-    puppetsHidden: false,        // Hide puppets (PAT-35g): none drawn, every spot and eye kept; only Show puppets undoes it
+    puppetsHidden: false,        // Hide puppets (PAT-35g): false, "npc" (only the NPCs) or "all" (old saves: true = all); spots and eyes kept
     spots: Array.from({ length: SPOTS }, () => []),
     puppets: {},
     pointer: null,               // the left-to-right pointer (PAT-32d)
@@ -131,6 +131,30 @@ export const effectiveLabel = p => p.label ?? p.autoLabel ?? "";
 
 /** PAT-25: a puppet is identified by its actor (or image) plus its label. */
 export const identityOf = p => `${p.actorUuid || p.img}|${effectiveLabel(p)}`;
+
+/**
+ * PAT-35j: a player's character: its token or actor has a player (non-GM) owner. Every other puppet (an NPC, or a
+ * plain picture) counts as an NPC for the Remove and Hide menus' "NPCs" choices.
+ */
+export function isPlayerPuppet(p) {
+  const uuid = p?.tokenUuid || p?.actorUuid;
+  if ( !uuid ) return false;
+  const doc = fromUuidSync(uuid, { strict: false });
+  const actor = doc?.actor ?? doc;
+  return !!actor && game.users.some(u => !u.isGM && actor.testUserPermission?.(u, "OWNER"));
+}
+
+/** PAT-35g: what Hide puppets hides now: "" (nothing), "npc" (only the NPCs) or "all". Old saves stored true for all. */
+export function hiddenScope(s) {
+  const h = s?.puppetsHidden;
+  return ((h === true) || (h === "all")) ? "all" : (h === "npc") ? "npc" : "";
+}
+
+/** PAT-35g: this puppet is hidden by Hide puppets (everyone hidden, or it's an NPC while the NPCs are hidden). */
+export function isHiddenPuppet(s, p) {
+  const h = hiddenScope(s);
+  return (h === "all") || ((h === "npc") && !isPlayerPuppet(p));
+}
 
 /** A short display name: the label, or the image's file name. */
 export function displayName(p) {
