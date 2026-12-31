@@ -84,11 +84,11 @@ export function applySearch(input) {
     }
   } else {
     for ( const row of list.querySelectorAll(":scope > .pat-fx-row:not(.pat-fx-pinrow)") ) {   // Filters' "On now" copies aren't searched twice
-      const el = row.querySelector("[data-fx], [data-action-fx]");
-      const key = el?.dataset.fx ?? el?.dataset.actionFx;
+      const el = row.querySelector("[data-fx], [data-action-fx], [data-amb]");
+      const key = el?.dataset.fx ?? el?.dataset.actionFx ?? el?.dataset.amb;
       if ( !key ) continue;
-      const name = loc(`Fx.${key}`);
-      const m = matchRank(q, name, akaOf(`FxAka.${key}`));
+      const name = el.dataset.name ?? loc(`Fx.${key}`);              // Ambience rows carry their sound's name (PAT-90)
+      const m = matchRank(q, name, el.dataset.amb ? [] : akaOf(`FxAka.${key}`));
       if ( m ) results.push({ unit: row, name, ...m });
     }
   }

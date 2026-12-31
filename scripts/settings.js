@@ -60,6 +60,9 @@ export function registerSettings() {
   // PAT-67: this player's own choice (weaker machines can switch the moving effects off).
   game.settings.register(MOD, "backdropFx", { name: "PAT.Settings.backdropFx.Name", hint: "PAT.Settings.backdropFx.Hint",
     scope: "client", config: true, type: Boolean, default: true, onChange: refresh });
+  // PAT-90: each player can switch backdrop ambience off for themselves (Foundry's Ambient slider sets how loud).
+  game.settings.register(MOD, "backdropAmbience", { name: "PAT.Settings.backdropAmbience.Name", hint: "PAT.Settings.backdropAmbience.Hint",
+    scope: "client", config: true, type: Boolean, default: true, onChange: () => import("./ambience.js").then(m => m.resyncAmbience()) });
   world("defaultBackdrop", { type: String, default: DEFAULT_BACKDROP, filePicker: "image", onChange: refresh });
 
   // Transition speed

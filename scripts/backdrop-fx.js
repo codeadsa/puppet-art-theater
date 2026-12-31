@@ -4,6 +4,7 @@
 // Effects: Red tint, Darken, Bloom, Fog, Ghost fog, Smoke, Rain, Fire, Ash, Fireflies, each at a degree
 // (1 light · 2 middle · 3 strong) that scales whatever fits it: strength, thickness, how many.
 import { PANELS, choiceValue, parseChoice } from "./fx-panels.js";
+import { thunderFor } from "./filter-sounds.js";
 
 const easeInOut = p => (p < 0.5 ? 4 * (p ** 3) : 1 - (((-2 * p) + 2) ** 3) / 2);
 const rand = (a, b) => a + (Math.random() * (b - a));
@@ -2057,6 +2058,7 @@ class Thunderstorm extends Effect {
   #strike(p) {
     this.fired.push(p.k);
     if ( this.fired.length > 20 ) this.fired.shift();
+    this.lastThunder = thunderFor(p, this.d) ?? this.lastThunder;   // PAT-93: its thunder, by how close it is (when the filter's sound is on here)
     const { W, H } = this, r = p.r;
     const anim = this.ctx;
     // The flash: a short flicker of cold light over the scenery (Violent storm sometimes over the puppets too).
@@ -2125,7 +2127,7 @@ class Thunderstorm extends Effect {
     const next = [k, k + 1, k + 2, k + 3, k + 4, k + 5].map(w => this.plan(w)).filter(p => p.at > now).slice(0, 4).map(p => ({ k: p.k, at: Math.round(p.at), bolts: p.bolts, sheet: p.sheet }));
     const gaps = [];
     for ( let w = k; w < k + 30; w++ ) gaps.push(this.plan(w + 1).at - this.plan(w).at);
-    return { fired: [...this.fired], next, ownRain: !!this.ownRain, ownSky: !!this.ownSky, minGap: Math.round(Math.min(...gaps)), maxGap: Math.round(Math.max(...gaps)) };
+    return { fired: [...this.fired], next, ownRain: !!this.ownRain, ownSky: !!this.ownSky, minGap: Math.round(Math.min(...gaps)), maxGap: Math.round(Math.max(...gaps)), lastThunder: this.lastThunder ?? null };
   }
 }
 

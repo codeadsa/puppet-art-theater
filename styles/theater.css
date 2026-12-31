@@ -178,6 +178,11 @@
 .pat-backstage .pat-fx-sub .pat-fx-degree:first-child { margin-top: 4px; }
 .pat-backstage .pat-fx-sub .pat-fx-degree:last-child { margin-bottom: 4px; }
 .pat-backstage .pat-fx-degree.on { background: rgba(226, 181, 82, 0.25); }
+/* PAT-93: a filter's own sound, on / off, under its degrees (a line above); the row shows a small speaker while the filter is on */
+.pat-backstage .pat-fx-sound { width: auto; min-width: 110px; margin: 4px 4px 4px; padding: 2px 8px; text-align: left; white-space: nowrap; border-top: 1px solid rgba(255, 255, 255, 0.15); }
+.pat-backstage .pat-fx-sound:not(.on) { opacity: 0.7; }
+.pat-backstage .pat-fx-snd { margin-left: 5px; font-size: 10px; color: #8fd3ff; }
+.pat-backstage .pat-fx-snd.off { color: #888; }
 /* PAT-67c/d: a panel filter's panel (Blur, Birds): one hover level, opening to the left like the other submenus */
 .pat-backstage .pat-panel { padding: 4px 8px 6px 4px; gap: 4px; min-width: 250px; }
 .pat-backstage .pat-panel-group { display: flex; flex-direction: column; gap: 2px; margin: 0 4px; }
@@ -295,6 +300,23 @@
 .pat-backstage .pat-bd-sparkle { top: -10px; left: -10px; color: #ffd86b; }
 .pat-backstage .pat-bd-sparkle.off { color: #777; }
 .pat-backstage .pat-bd-sparkle.off i { opacity: 0.6; }
+.pat-backstage .pat-bd-sparkle svg { width: 13px; height: 11px; }
+.pat-backstage .pat-bd-sparkle.off svg { filter: grayscale(1); opacity: 0.55; }
+/* PAT-90: a backdrop's ambience, bottom left of its thumbnail (silenced: crossed out and greyed) */
+.pat-backstage .pat-bd-ambient { bottom: -10px; left: -10px; color: #8fd3ff; }
+.pat-backstage .pat-bd-ambient.off { color: #777; }
+.pat-backstage .pat-bd-ambient.off i { opacity: 0.6; }
+/* the Ambience list's top: the volume slider, then Browse and None */
+.pat-backstage .pat-amb-state.pat-amb-silent { opacity: 0.45; }   /* the Ambience button: nothing plays (none chosen, or silenced) */
+.pat-backstage .pat-amb-top { display: flex; flex-direction: column; gap: 4px; padding: 2px 2px 4px; }
+.pat-backstage .pat-amb-vol { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.pat-backstage .pat-amb-vol input { flex: 1; min-width: 0; }
+.pat-backstage .pat-amb-btns { display: flex; gap: 4px; }
+.pat-backstage .pat-amb-btns button { flex: 1 1 auto; min-height: 0; padding: 2px 6px; font-size: 12px; white-space: nowrap; }
+.pat-backstage .pat-fx-menu[data-fx-kind="ambience"] .pat-fx-list { width: 260px; }   /* one width, like Filters (a sound's name is cut if long) */
+.pat-backstage .pat-fx-menu[data-fx-kind="ambience"] .pat-fx-item { justify-content: flex-start; overflow: hidden; }
+.pat-backstage .pat-amb-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* a long name is cut, the icons stay */
+.pat-backstage .pat-amb-empty { margin: 4px 6px; font-size: 11px; opacity: 0.7; white-space: normal; }
 .pat-backstage .pat-bd-marker { flex: none; width: 3px; height: 45px; margin: 0 -7px; background: #4fc3dc; border-radius: 2px; }
 .pat-backstage .pat-bd-empty { margin: 0; }
 /* The right panel's actor link (opens the sheet). */

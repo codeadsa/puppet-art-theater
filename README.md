@@ -37,6 +37,7 @@ A Foundry VTT (v14) module that turns character art into a live stage over your 
 
 ### Dynamic characters
 - Faces are found in the art automatically, so puppets come alive: **idle blinking**, a **talking mouth**, and **expressions** drawn right onto the portrait.
+- When auto-detection can't read a face (stylised art, animals, masks), **Mark the face** lets you place the eyes and mouth by hand: drag the markers onto the picture and the blinking, talking and expressions follow them.
 - **Emotions** in groups from mild to strong (Rage, Confused, Beaming, Love and many more), each with its own effect, tint and motion: **pin** it, set a **stopwatch**, or play it **once** (1×).
 
 ### Talk and spotlight
@@ -46,7 +47,9 @@ A Foundry VTT (v14) module that turns character art into a live stage over your 
 ### Backdrops, Filters and Effects
 - A row of up to **10 backdrops** (pictures or videos; browse Foundry's files or upload), one click to change.
 - **Filters** set the mood and stack: weather (rain, snow, thunderstorm, fog, wind, sunbeams, falling leaves…), **creatures** (birds, crows, a seagull, a phoenix, butterflies, fairies), FX (fire, smoke, embers, bloom, vignette, blur, flashback) and colour (warm, cool, tints, darken, saturation, contrast). **On now** keeps the active ones at the top of the list.
+- **Filter sounds:** a Thunderstorm's lightning comes with thunder, close cracks at once, distant peals a moment later, varied each time and the same for everyone; switch a filter's sound off in its menu.
 - One-time **Effects** for dramatic moments: earthquake, shockwave, lightning, flash, blood, jiggle, spirit swirl.
+- **Ambience:** give a backdrop its own looping sound (any playlist sound, or a file of your own): it plays for everyone while that backdrop is live, crossfades when the backdrop changes, and fades the map's own ambient sounds down meanwhile. A speaker icon on the thumbnail silences it.
 - No backdrop? The stage, filters and effects play **over your map** instead.
 
 ### Stages
@@ -61,7 +64,7 @@ A Foundry VTT (v14) module that turns character art into a live stage over your 
 
 ## Controls and settings
 - **B** opens and closes Backstage (Configure Controls → Puppet Art Theater; GMs only; change it there).
-- Everything else is under **Configure Settings → Puppet Art Theater**. Players can switch the backdrop filters off for themselves and raise the stage on their own screen.
+- Everything else is under **Configure Settings → Puppet Art Theater**. Players can switch the backdrop filters, and the backdrop's sound (ambience and filter sounds), off for themselves (Foundry's Ambient volume sets how loud) and raise the stage on their own screen.
 
 ## Requirements
 - **Foundry VTT v14.**
@@ -73,7 +76,7 @@ A Foundry VTT (v14) module that turns character art into a live stage over your 
 Not yet in Foundry's package browser. To try it, copy this folder into your Foundry `Data/modules` folder as `puppet-art-theater` and enable it in your world.
 
 ## Known limits and plans
-- **Ambient audio** for stages and **Playbills** (a stage as text you can paste into a journal) are planned, not built yet.
+- **Playbills** (a stage as text you can paste into a journal) are planned, not built yet.
 - English only for now.
 - Keyboard navigation inside Backstage is set aside for now.
 - A full, in-depth guide is coming as a wiki.
@@ -83,6 +86,7 @@ See **[CREDITS.md](CREDITS.md)** for the full list with the changes made to each
 
 - Face and pose tracking: Google's [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache License 2.0).
 - Creatures rendered from 3D models, all [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/): ["Animated Flying Fluttering Butterfly Loop"](https://skfb.ly/o9Bsw) by LasquetiSpice · ["Updated Bird Alex"](https://skfb.ly/oDvRX) by ahitch3 · ["Animated Crow"](https://skfb.ly/pJVLX) by emptypen2477 · ["seagull v1"](https://skfb.ly/6SIsY) by Julian Johnson-Mortimer · ["phoenix bird"](https://skfb.ly/6vLBp) by NORBERTO-3D.
+- Thunder sound effects from [Pixabay](https://pixabay.com/sound-effects/) (Pixabay Content License) by u_q2hb2391vb, freesound_community, Aman Kumar, Universfield and Paul (PWLPL).
 - README images: the forest backdrop and all six characters (the dwarf, the samurai, the unicorn, Pagma, Foxit and the Elf Maiden) were generated with **Nano Banana** (Google's Gemini image model).
 
 ## License

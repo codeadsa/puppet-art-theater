@@ -197,8 +197,8 @@ test(["PAT-72"], "'Hide stage when the scene changes': off by default; only ACTI
 });
 
 // ---- Effects ----
-const GROUPS = { Environment: ["Cherry blossoms", "Dust motes", "Falling leaves", "Fireflies", "Fog", "Rain", "Snow", "Snow flurry", "Sunbeams", "Thunderstorm", "Underwater", "Windy"],
-  Creatures: ["Birds", "Butterflies", "Fairies"],
+const GROUPS = { Environment: ["Cherry blossoms", "Dust motes", "Falling leaves", "Fog", "Rain", "Snow", "Snow flurry", "Sunbeams", "Thunderstorm", "Underwater", "Windy"],
+  Creatures: ["Birds", "Butterflies", "Fairies", "Fireflies"],
   FX: ["Ash and embers", "Bloom", "Blur", "Fire", "Flashback", "Ghost fog", "Smoke", "Vignette"], "Color Adjustment": ["Blue tint", "Contrast", "Cool", "Darken", "Green tint", "Red tint", "(De)Saturate", "Warm"] };
 const EFFECTS = ["Blood splatter", "Earthquake", "Flash", "Jiggle", "Lightning", "Shockwave", "Spirit swirl"];
 const FILT = '.pat-fx-menu[data-fx-kind="filters"]', EFF = '.pat-fx-menu[data-fx-kind="effects"]';
@@ -1077,4 +1077,32 @@ test(["PAT-67"], "Filters list: On now repeats the active filters at the top (st
   b = await toggleBtn();
   await t.gm.click(b.cx, b.cy); await t.sleep(800);
   t.check("with no filter on there's no On now", !(await t.g(`return !!document.querySelector('${FL} .pat-fx-onnow, ${FL} .pat-fx-pinrow')`)));
+});
+
+test(["PAT-67", "PAT-90"], "Filters list keeps its place: ticking a filter far down the list leaves the list where it was scrolled (it doesn't jump back to the top), with the Ambience list before it", async t => {
+  await t.g(`await S.addBackdrop("pat-test-art/bd-169.png", { show: true }); await S.showStage(); return true`);
+  await open(t);
+  await t.g(`foundry.applications.instances.get(MOD + "-backstage").setPosition({ left: 10, top: 10 }); return true`); await t.sleep(300);
+  const order = await t.g(`return [...document.querySelectorAll(".pat-backstage .pat-fx-menu")].map(m => m.dataset.fxKind).join(",")`);
+  t.check("(Ambience is the first list, Filters the second)", order.startsWith("ambience,filters"), order);
+  const f = await rect(t, `${FILT} .pat-fx-toggle`);
+  await t.gm.click(f.cx, f.cy); await t.sleep(600);
+  const ROW = k => `${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > .pat-fx-item[data-fx="${k}"]`;
+  // scroll well down and tick Vignette (near the bottom)
+  const row = await fxRect(t, ROW("vignette"));
+  const before = await t.g(`const l = document.querySelector('${FILT} .pat-fx-list'); return { top: Math.round(l.scrollTop), rowY: Math.round(document.querySelector('${ROW("vignette")}').getBoundingClientRect().top) }`);
+  t.check("(the list is scrolled down to reach Vignette)", before.top > 100, JSON.stringify(before));
+  await t.gm.move(row.cx, row.cy); await t.sleep(150); await t.gm.click(row.cx, row.cy);
+  await until(t, () => t.g(`return !!S.backdropFx().vignette`), v => v, 6000, 200);
+  await t.sleep(800);
+  const after = await t.g(`const l = document.querySelector('${FILT} .pat-fx-list'); return { open: !!l.offsetParent, top: Math.round(l.scrollTop), rowY: Math.round(document.querySelector('${ROW("vignette")}').getBoundingClientRect().top) }`);
+  t.check("Vignette ticked: the list stays open and keeps its scroll (no jump back to the top)", after.open && Math.abs(after.top - before.top) <= 4, JSON.stringify({ before, after }));
+  t.check("…and the ticked row is still under the mouse", Math.abs(after.rowY - before.rowY) <= 4, JSON.stringify({ before, after }));
+  // a second tick further up, without scrolling back
+  const row2 = await fxRect(t, ROW("smoke"));
+  const b2 = await t.g(`return Math.round(document.querySelector('${FILT} .pat-fx-list').scrollTop)`);
+  await t.gm.move(row2.cx, row2.cy); await t.sleep(150); await t.gm.click(row2.cx, row2.cy);
+  await until(t, () => t.g(`return !!S.backdropFx().smoke`), v => v, 6000, 200);
+  await t.sleep(800);
+  t.check("ticking Smoke too: still where it was", Math.abs((await t.g(`return Math.round(document.querySelector('${FILT} .pat-fx-list').scrollTop)`)) - b2) <= 4);
 });

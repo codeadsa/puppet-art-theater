@@ -8,6 +8,8 @@ import { EmotionPlayer } from "./emotion-player.js";
 import { FacePlayer } from "./face-player.js";
 import { FACE_HOOK, facesOn, getFace, getHead } from "./face-data.js";
 import { emotionsData, getEmotion } from "./emotions.js";
+import { syncAmbience } from "./ambience.js";
+import { syncFilterSounds } from "./filter-sounds.js";
 import { SPEAKER_HOOK, currentSpeaker, frozenSpeakers, hoverSpeaker, isSpeaking, ownsPuppet, playerMutes, playerSpeakers, setHover, setPlayerTalk } from "./speaking.js";
 import { getStageLayer } from "./stage-layer.js";
 import { BackdropDirector } from "./backdrop-view.js";
@@ -1035,6 +1037,8 @@ export function syncStage({ instant = false } = {}) {
   drawnState = s;
   if ( next ) { heightExample = null; clearTimeout(heightExampleTimer); }   // PAT-30d: a stage is on screen now: the real one shows the height
   const prevMode = mode;
+  syncAmbience(next, s);                                                    // PAT-90: the drawn backdrop's ambience (live; Sneak Peek: the GM's screen)
+  syncFilterSounds(next, s);                                                // PAT-93: and which filters' own sounds are on
   if ( next !== mode ) {
     // Preview → live: everything set up starts live, with its animations (PAT-75a).
     if ( (mode === "preview") && (next === "live") ) {

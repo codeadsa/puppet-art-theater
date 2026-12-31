@@ -4,7 +4,9 @@
 import { MOD, PUPPET_DURATIONS, SPOT_QUEUE } from "./constants.js";
 import { STAGE_HOOK, displayName, getState, hiddenScope, isHiddenPuppet } from "./state.js";
 import { setEmotionTimed, warnEmotionsOff, pauseStage, discardChanges, clearAll, clearEmotions, clearPuppets, clearSpotlights, togglePuppetsHidden, hideStage, movePuppet, removePuppet, setPuppet, showStage, quickShowTalk, toggleEmotion, toggleEye, toggleSpotlight,
-  BACKDROP_FLASH_HOOK, BACKDROP_FX, MAX_BACKDROPS, backdropFx, setBackdropFx, fxDegrees, fxDefaultDegree, fxDegreeAlwaysShown, backdropFxOff, clearBackdropFx, toggleBackdropFx, toggleBackdropFxOff, backdropRow, clearBackdrops, hideBackdrop, moveBackdrop, removeBackdrop, setActiveBackdrop } from "./stage.js";
+  BACKDROP_FLASH_HOOK, BACKDROP_FX, MAX_BACKDROPS, backdropFx, setBackdropFx, fxDegrees, fxDefaultDegree, fxDegreeAlwaysShown, backdropFxOff, clearBackdropFx, toggleBackdropFx, toggleBackdropFxOff, backdropRow, clearBackdrops, hideBackdrop, moveBackdrop, removeBackdrop, setActiveBackdrop,
+  backdropAmbient, backdropAmbientOff, setBackdropAmbient, setBackdropAmbientVolume, toggleBackdropAmbientOff, backdropFxSoundOff, toggleBackdropFxSound } from "./stage.js";
+import { hasFilterSound } from "./filter-sounds.js";   // PAT-93: filters with their own sound (Thunderstorm)
 import { MUTES_HOOK, SPEAKER_HOOK, currentSpeaker, heldSpeaker, hoverSpeaker, isSpeaking, playerMutes, setHover, setPlayerMute, toggleHeld } from "./speaking.js";
 import { isPreviewOn, setPreview, triggerBackdropAction } from "./stage-renderer.js";
 import { emotionName, emotionsData, getEmotion } from "./emotions.js";
@@ -115,7 +117,12 @@ export class Backstage extends ApplicationV2 {
           ${Object.keys(backdropFx(state, b.id)).length ? (() => {
             const off = backdropFxOff(state, b.id);
             const tip = esc(loc(off ? "Fx.ShowTip" : "Fx.HideTip"));
-            return `<button type="button" class="pat-ico pat-bd-sparkle ${off ? "off" : ""}" data-tooltip="${tip}" aria-label="${tip}" aria-pressed="${!off}"><i class="fa-solid fa-wand-magic-sparkles" inert></i></button>`;
+            return `<button type="button" class="pat-ico pat-bd-sparkle ${off ? "off" : ""}" data-tooltip="${tip}" aria-label="${tip}" aria-pressed="${!off}">${filtersIcon(`bd-${b.id}`)}</button>`;
+          })() : ""}
+          ${backdropAmbient(state, b.id) ? (() => {                 // PAT-90: its ambience, silenced or playing (bottom left)
+            const off = backdropAmbientOff(state, b.id), name = backdropAmbient(state, b.id).name;
+            const tip = esc(loc(off ? "Ambience.PlayTip" : "Ambience.SilenceTip", { name }));
+            return `<button type="button" class="pat-ico pat-bd-ambient ${off ? "off" : ""}" data-tooltip="${tip}" aria-label="${tip}" aria-pressed="${!off}"><i class="fa-solid ${off ? "fa-volume-xmark" : "fa-volume-high"}" inert></i></button>`;
           })() : ""}
           ${b.pinned ? `<i class="fa-solid fa-thumbtack pat-bd-pin" inert></i>`
             : `<button type="button" class="pat-ico pat-remove pat-bd-remove" data-tooltip="${esc(loc("Backdrop.RemoveTip"))}" aria-label="${esc(loc("Backdrop.RemoveTip"))}"><i class="fa-solid fa-xmark" inert></i></button>`}
@@ -367,6 +374,10 @@ export class Backstage extends ApplicationV2 {
       const actor = token?.actor ?? await fromUuid(link.dataset.actor).catch(() => null);
       actor?.sheet?.render(true);
     });
+    // PAT-90: the Ambience volume slider applies when let go (the list redraws on the change, so not while dragging)
+    content.addEventListener("change", event => {
+      if ( event.target.matches?.(".pat-amb-volume") ) setBackdropAmbientVolume(Number(event.target.value) / 100);
+    });
     content.addEventListener("change", event => {
       // Right panel: the selected puppet's own settings. The label is saved when you leave the
       // field or press Enter, so the window doesn't redraw while you type.
@@ -562,6 +573,7 @@ export class Backstage extends ApplicationV2 {
       const id = t.dataset.bd;
       if ( event.target.closest(".pat-bd-remove") ) { last = null; return (event.detail > 1) ? undefined : removeBackdrop(id); }   // ⓧ clicks never count; the 2nd click of a double-click is ignored (the row closes up under the pointer)
       if ( event.target.closest(".pat-bd-sparkle") ) { last = null; return toggleBackdropFxOff(id); }   // PAT-67: show / hide its effects
+      if ( event.target.closest(".pat-bd-ambient") ) { last = null; return toggleBackdropAmbientOff(id); }   // PAT-90: silence / play its ambience
       const now = performance.now();
       if ( last && (last.id === id) && ((now - last.t) < 400) ) {
         const wasActive = last.wasActive;
@@ -684,6 +696,16 @@ export class Backstage extends ApplicationV2 {
         return setFxOpen(this._fxOpen === kind ? null : kind);
       }
       if ( event.target.closest(".pat-fx-clear") ) { clearBackdropFx(); return; }
+      // PAT-90: the Ambience list (for the active backdrop): a playlist sound, none, or a file of your own
+      const amb = event.target.closest(".pat-amb-pick");
+      if ( amb ) { setBackdropAmbient({ src: amb.dataset.src, name: amb.dataset.name, volume: backdropAmbient(getState())?.volume ?? 0.5 }); return; }
+      if ( event.target.closest(".pat-amb-none") ) { setBackdropAmbient(null); return; }
+      if ( event.target.closest(".pat-amb-browse") ) {
+        const cur = backdropAmbient(getState());
+        const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+        new FP({ type: "audio", current: cur?.src ?? "", callback: path => setBackdropAmbient({ src: path, name: fileName(path), volume: cur?.volume ?? 0.5 }) }).render(true);
+        return;
+      }
       const act = event.target.closest(".pat-fx-action-degree, .pat-fx-action");
       if ( act ) { triggerBackdropAction(act.dataset.actionFx, Number(act.dataset.degree) || 2); return; }   // PAT-67a: the list stays open, to play another
       const stop = event.target.closest(".pat-range-stop");           // Distance: a click on a stop moves the nearer handle there
@@ -714,6 +736,8 @@ export class Backstage extends ApplicationV2 {
         setBackdropFx(key, v);
         return;
       }
+      const snd = event.target.closest(".pat-fx-sound");             // PAT-93: a filter's own sound on / off (this backdrop)
+      if ( snd ) { toggleBackdropFxSound(snd.dataset.fx); return; }
       const deg = event.target.closest(".pat-fx-degree");
       if ( deg ) { toggleBackdropFx(deg.dataset.fx, Number(deg.dataset.degree)); return; }
       const item = event.target.closest(".pat-fx-item");
@@ -927,11 +951,12 @@ export class Backstage extends ApplicationV2 {
     if ( (this._fxOpen === "filters") && !active ) this._fxOpen = null;
     if ( (this._fxOpen === "effects") && !playable ) this._fxOpen = null;
     const on = backdropFx(state);
+    const soundOff = backdropFxSoundOff(state);                     // PAT-93: the filters whose own sound is off on this backdrop
     const degreeName = (k, d) => loc(`Fx.Degree.${k}.${d}`);
     // The menu groups the effects (each A to Z by its shown name); the drawing order stays BACKDROP_FX's (tints under particles).
     const GROUPS = {
-      Environment: ["petals", "dust", "leaves", "fireflies", "fog", "rain", "snow", "thunder", "flurry", "sunbeams", "underwater", "windy"],
-      Creatures: ["birds", "butterflies", "fairies"],
+      Environment: ["petals", "dust", "leaves", "fog", "rain", "snow", "thunder", "flurry", "sunbeams", "underwater", "windy"],
+      Creatures: ["birds", "butterflies", "fairies", "fireflies"],
       Fx: ["ash", "blur", "bloom", "fire", "flashback", "ghostFog", "smoke", "vignette"],
       Color: ["tintBlue", "tintCool", "darken", "tintGreen", "tintRed", "tintWarm", "saturate", "contrast"]
     };
@@ -947,11 +972,17 @@ export class Backstage extends ApplicationV2 {
       const d = on[k] ?? 0;
       // Hover opens the degrees (one at a time; clicking one ticks the effect at that degree).
       const sub = Array.from({ length: fxDegrees(k) }, (_, i) => i + 1).map(n => `<button type="button" class="pat-fx-degree ${d === n ? "on" : ""}" data-fx="${k}" data-degree="${n}"
-        role="menuitemradio" aria-checked="${d === n}"><i class="fa-solid ${d === n ? "fa-circle-dot" : "fa-circle"} pat-fx-check" inert></i> ${esc(degreeName(k, n))}</button>`).join("");
+        role="menuitemradio" aria-checked="${d === n}"><i class="fa-solid ${d === n ? "fa-circle-dot" : "fa-circle"} pat-fx-check" inert></i> ${esc(degreeName(k, n))}</button>`).join("")
+        // PAT-93: a filter with its own sound: switch it on or off for this backdrop (on by default)
+        + (hasFilterSound(k) ? (() => {
+          const on = !soundOff[k];
+          return `<button type="button" class="pat-fx-sound ${on ? "on" : ""}" data-fx="${k}" role="menuitemcheckbox" aria-checked="${on}">
+            <i class="fa-solid ${on ? "fa-volume-high" : "fa-volume-xmark"} pat-fx-check" inert></i> ${esc(loc(on ? "Fx.SoundOn" : "Fx.SoundOff"))}</button>`;
+        })() : "");
       return `<div class="pat-fx-row">
         <button type="button" class="pat-fx-item ${d ? "on" : ""}" data-fx="${k}" role="menuitemcheckbox" aria-checked="${!!d}">
           <i class="fa-regular ${d ? "fa-square-check" : "fa-square"} pat-fx-check" inert></i>
-          <i class="fa-solid ${ICONS[k]} pat-fx-icon pat-fx-${k}" inert></i> ${esc(name)}${d && ((d !== fxDefaultDegree(k)) || fxDegreeAlwaysShown(k)) ? `<span class="pat-fx-deg">${esc(degreeName(k, d))}</span>` : ""}
+          <i class="fa-solid ${ICONS[k]} pat-fx-icon pat-fx-${k}" inert></i> ${esc(name)}${d && ((d !== fxDefaultDegree(k)) || fxDegreeAlwaysShown(k)) ? `<span class="pat-fx-deg">${esc(degreeName(k, d))}</span>` : ""}${(d && hasFilterSound(k)) ? `<i class="fa-solid ${soundOff[k] ? "fa-volume-xmark off" : "fa-volume-high"} pat-fx-snd" data-tooltip="${esc(loc(soundOff[k] ? "Fx.SoundOff" : "Fx.SoundOn"))}"></i>` : ""}
           <i class="fa-solid fa-caret-left pat-fx-more" inert></i></button>
         <div class="pat-fx-sub" role="menu">${sub}</div>
       </div>`;
@@ -984,12 +1015,30 @@ export class Backstage extends ApplicationV2 {
         ${enabled ? "" : `data-tooltip="${esc(why)}"`}>${icon} ${label} <i class="fa-solid fa-caret-down" inert></i></button>
       <div class="pat-fx-list" role="menu">${list}</div>
     </div>`;
-    // Filters: two overlapping circles, red and blue mixing to purple where they meet (drawn here: Font Awesome's free set has none).
-    const FILTERS_ICON = `<svg class="pat-fx-filters-icon" viewBox="0 0 20 16" width="1.25em" height="1em" aria-hidden="true">
-      <defs><clipPath id="pat-fx-filters-clip"><circle cx="7" cy="8" r="6"/></clipPath></defs>
-      <circle cx="7" cy="8" r="6" fill="#e53935"/><circle cx="13" cy="8" r="6" fill="#1e88e5"/>
-      <circle cx="13" cy="8" r="6" fill="#8e24aa" clip-path="url(#pat-fx-filters-clip)"/></svg>`;
+    const FILTERS_ICON = filtersIcon("menu");
+    // PAT-90: the Ambience list for the active backdrop: a volume slider, a file of your own, none; then every sound in
+    // the world's playlists, by playlist (searchable).
+    const amb = active ? backdropAmbient(state, state.activeBackdrop) : null;
+    const lists = (game.playlists?.contents ?? []).map(pl => ({ pl, sounds: pl.sounds.contents.filter(sd => sd.path) })).filter(x => x.sounds.length);
+    const ambRow = (src, name, id) => {
+      const on = amb?.src === src;
+      return `<div class="pat-fx-row"><button type="button" class="pat-fx-item pat-amb-pick ${on ? "on" : ""}" data-amb="${esc(id)}" data-src="${esc(src)}" data-name="${esc(name)}" role="menuitemradio" aria-checked="${on}">
+        <i class="fa-regular ${on ? "fa-circle-dot" : "fa-circle"} pat-fx-check" inert></i> <i class="fa-solid fa-music pat-fx-icon" inert></i> <span class="pat-amb-name" data-tooltip="${esc(name)}">${esc(name)}</span></button></div>`;
+    };
+    const ownFile = (amb && !lists.some(x => x.sounds.some(sd => sd.path === amb.src))) ? `<div class="pat-fx-sep">${loc("Ambience.OwnFile")}</div>${ambRow(amb.src, amb.name, "file")}` : "";
+    const ambList = `${searchBoxHTML("bs-amb")}<div class="pat-amb-top">
+        <label class="pat-amb-vol" data-tooltip="${esc(loc("Ambience.Volume"))}"><i class="fa-solid fa-volume-low" inert></i>
+          <input type="range" class="pat-amb-volume" min="0" max="100" step="5" value="${Math.round((amb?.volume ?? 0.5) * 100)}" ${amb ? "" : "disabled"} aria-label="${esc(loc("Ambience.Volume"))}">
+          <i class="fa-solid fa-volume-high" inert></i></label>
+        <div class="pat-amb-btns"><button type="button" class="pat-amb-browse"><i class="fa-solid fa-folder-open" inert></i> ${loc("Ambience.Browse")}</button>
+          <button type="button" class="pat-amb-none" ${amb ? "" : "disabled"}><i class="fa-solid fa-volume-xmark" inert></i> ${loc("Ambience.None")}</button></div>
+      </div>${ownFile}${lists.map(x => `<div class="pat-fx-sep">${esc(x.pl.name)}</div>${x.sounds.map(sd => ambRow(sd.path, sd.name, sd.id)).join("")}`).join("")}
+      ${lists.length ? "" : `<p class="pat-amb-empty">${loc("Ambience.NoPlaylists")}</p>`}`;
     return `<div class="pat-fx-btns">
+      ${menu("ambience", active, loc("Fx.NeedBackdrop"), (amb && !backdropAmbientOff(state, state.activeBackdrop))
+        ? `<i class="fa-solid fa-volume-high pat-amb-state" inert></i>`                    // PAT-90: something plays
+        : `<i class="fa-solid fa-volume-xmark pat-amb-state pat-amb-silent" inert></i>`,          // nothing plays (none, or silenced): crossed out and greyed
+        loc("Ambience.Button"), ambList)}
       ${menu("filters", active, loc("Fx.NeedBackdrop"), FILTERS_ICON, `${loc("Fx.Button")}${count}`,
         `${searchBoxHTML("bs-fx")}<button type="button" class="pat-fx-clear" ${Object.keys(on).length ? "" : "disabled"}><i class="fa-solid fa-broom" inert></i> ${loc("Fx.ClearAll")}</button>${onNow}${items}`)}
       ${menu("effects", playable, loc("Fx.NeedLive"), `<i class="fa-solid fa-wand-magic-sparkles" inert></i>`, loc("Fx.EffectsButton"),
@@ -1157,17 +1206,24 @@ export class Backstage extends ApplicationV2 {
   static SCROLLERS = [".pat-fx-list", ".pat-bd-row", ".pat-spots", ".pat-side"];
   #scroll = {};
 
+  /** Each list has its own place: the Ambience, Filters and Effects lists share a class, so each is keyed by its menu. */
+  static #scrollKey(sel, el) {
+    const kind = el.closest?.("[data-fx-kind]")?.dataset.fxKind;
+    return kind ? `${sel}|${kind}` : sel;
+  }
+
   #rememberScroll(el) {
     for ( const sel of Backstage.SCROLLERS ) {
-      if ( el?.matches?.(sel) ) this.#scroll[sel] = { top: el.scrollTop, left: el.scrollLeft };
+      if ( el?.matches?.(sel) ) this.#scroll[Backstage.#scrollKey(sel, el)] = { top: el.scrollTop, left: el.scrollLeft };
     }
   }
 
   #restoreScroll() {
     for ( const sel of Backstage.SCROLLERS ) {
-      const el = this.element?.querySelector(sel);
-      const at = this.#scroll[sel];
-      if ( el && at ) { el.scrollTop = at.top; el.scrollLeft = at.left; }
+      for ( const el of this.element?.querySelectorAll(sel) ?? [] ) {
+        const at = this.#scroll[Backstage.#scrollKey(sel, el)];
+        if ( at ) { el.scrollTop = at.top; el.scrollLeft = at.left; }
+      }
     }
   }
 
@@ -1305,6 +1361,16 @@ function rangeSlider(key, p, values, on, name) {
       <div class="pat-range-stops">${stops}</div>
     </div>`;
 }
+/** The Filters icon: two overlapping circles, red and blue mixing to purple where they meet (Font Awesome's free set has
+ * none). `uid` keeps each copy's clip path its own (the thumbnails' filters toggles use it too). */
+function filtersIcon(uid) {
+  const clip = `pat-fx-clip-${String(uid).replace(/[^\w-]/g, "")}`;
+  return `<svg class="pat-fx-filters-icon" viewBox="0 0 20 16" width="1.25em" height="1em" aria-hidden="true">
+      <defs><clipPath id="${clip}"><circle cx="7" cy="8" r="6"/></clipPath></defs>
+      <circle cx="7" cy="8" r="6" fill="#e53935"/><circle cx="13" cy="8" r="6" fill="#1e88e5"/>
+      <circle cx="13" cy="8" r="6" fill="#8e24aa" clip-path="url(#${clip})"/></svg>`;
+}
+
 /** Move a slider's picture to lo … hi (while dragging, before anything is applied). */
 function drawRange(r, lo, hi) {
   const n = Number(r.dataset.n), at = k => (n > 1 ? (k / (n - 1)) * 100 : 50);

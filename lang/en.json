@@ -289,6 +289,10 @@
         "Name": "Timed emotion length (sec)",
         "Hint": "How long an emotion's stopwatch button holds it before the puppet goes back to no emotion. The time starts when the emotion first appears on the live stage. Default: 30."
       },
+      "backdropAmbience": {
+        "Name": "Backdrop sound on this screen",
+        "Hint": "Play a backdrop's ambient sound and its filters' sounds (like a thunderstorm's thunder) on this computer; Foundry's Ambient volume sets how loud. Switch off if you'd rather not hear them; it only affects you. Default: on."
+      },
       "backdropFx": {
         "Name": "Backdrop effects on this screen",
         "Hint": "Show the backdrop effects (ash, smoke, rain, tints…) on this computer. Switch off on a slow machine; it only affects you. Default: on."
@@ -699,6 +703,8 @@
       },
       "ActionTip": "Plays once for everyone, then fades (hover for how strong)",
       "ClearAll": "Clear all",
+      "SoundOn": "Sound on",
+      "SoundOff": "Sound off",
       "flashback": "Flashback",
       "underwater": "Underwater",
       "sunbeams": "Sunbeams",
@@ -735,6 +741,16 @@
       "Acting": "{name} is already on stage",
       "NoCharacter": "You have no character to put in the spotlight",
       "Off": "Spotlight requests are turned off"
+    },
+    "Ambience": {
+      "Button": "Ambience",
+      "Browse": "Browse audio file…",
+      "None": "None",
+      "Volume": "Volume (Foundry's Ambient volume sets each player's own level)",
+      "OwnFile": "Your file",
+      "NoPlaylists": "No playlist sounds yet: browse for an audio file, or add a playlist in Foundry's Playlists tab.",
+      "SilenceTip": "Ambience: {name}. Click to silence it",
+      "PlayTip": "Ambience silenced ({name}): click to play it"
     },
     "Cameo": {
       "Title": "Show emotion",

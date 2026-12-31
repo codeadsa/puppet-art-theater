@@ -172,6 +172,10 @@ export function variantName(base, word) {
 
 const emptySnapshot = () => ({ v: 1, spots: Array.from({ length: SPOTS }, () => []), puppets: {}, backdrops: [], activeBackdrop: null,
   defaultBackdropFx: {}, defaultBackdropFxOff: false });
+/** PAT-90: the pinned default backdrop's ambience, only when it has some (so older stages compare unchanged). */
+const ambientOf = s => ({ ...(s.defaultBackdropAmbient ? { defaultBackdropAmbient: foundry.utils.deepClone(s.defaultBackdropAmbient) } : {}),
+  ...(s.defaultBackdropAmbientOff ? { defaultBackdropAmbientOff: true } : {}),
+  ...(Object.keys(s.defaultBackdropFxSoundOff ?? {}).length ? { defaultBackdropFxSoundOff: { ...s.defaultBackdropFxSoundOff } } : {}) });   // PAT-93
 
 /** What a stage holds: the scene, not the moment (no Stopped/Live/Frozen, Hide puppets, clocks, played flags, waiting 1×). */
 export function snapshotOf(s) {
@@ -191,7 +195,7 @@ export function snapshotOf(s) {
   return {
     v: 1, spots: (s.spots ?? []).map(q => [...q]), puppets,
     backdrops: foundry.utils.deepClone(s.backdrops ?? []), activeBackdrop: s.activeBackdrop ?? null,
-    defaultBackdropFx: foundry.utils.deepClone(s.defaultBackdropFx ?? {}), defaultBackdropFxOff: !!s.defaultBackdropFxOff
+    defaultBackdropFx: foundry.utils.deepClone(s.defaultBackdropFx ?? {}), defaultBackdropFxOff: !!s.defaultBackdropFxOff, ...ambientOf(s)
   };
 }
 
@@ -248,7 +252,9 @@ function stagePuppet(q, id) {
 const normalSpots = spots => Array.from({ length: SPOTS }, (_, i) => [...(spots?.[i] ?? [])]);
 const sceneOf = snap => ({
   backdrops: foundry.utils.deepClone(snap.backdrops ?? []), activeBackdrop: snap.activeBackdrop ?? null,
-  defaultBackdropFx: foundry.utils.deepClone(snap.defaultBackdropFx ?? {}), defaultBackdropFxOff: !!snap.defaultBackdropFxOff
+  defaultBackdropFx: foundry.utils.deepClone(snap.defaultBackdropFx ?? {}), defaultBackdropFxOff: !!snap.defaultBackdropFxOff,
+  defaultBackdropAmbient: snap.defaultBackdropAmbient ? foundry.utils.deepClone(snap.defaultBackdropAmbient) : null, defaultBackdropAmbientOff: !!snap.defaultBackdropAmbientOff,
+  defaultBackdropFxSoundOff: { ...(snap.defaultBackdropFxSoundOff ?? {}) }
 });
 
 /* -------------------------------------------- */

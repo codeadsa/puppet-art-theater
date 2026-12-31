@@ -483,6 +483,76 @@ export function backdropFx(s = getState(), id = s.activeBackdrop) {
   return (fx && !Array.isArray(fx) && (typeof fx === "object")) ? fx : {};
 }
 
+/* ---------------- PAT-90: a backdrop's ambience (a looping sound) ---------------- */
+// Kept like its filters: `ambient: { src, name, volume }` and `ambientOff` on the backdrop (the pinned default's at the top
+// level). Only written when set, and removed when cleared, so stages saved before ambience existed still compare unchanged.
+
+/** A backdrop's ambience { src, name, volume } (null when it has none). */
+export function backdropAmbient(s = getState(), id = s.activeBackdrop) {
+  if ( !id ) return null;
+  const a = (id === DEFAULT_BACKDROP_ID) ? s.defaultBackdropAmbient : s.backdrops?.find(b => b.id === id)?.ambient;
+  if ( !a || (typeof a.src !== "string") || !a.src ) return null;
+  return { src: a.src, name: a.name || a.src.split("/").pop(), volume: Number.isFinite(a.volume) ? Math.clamp(a.volume, 0, 1) : 0.5 };
+}
+
+/** Whether a backdrop's ambience is silenced with its speaker icon (the sound is kept). */
+export function backdropAmbientOff(s = getState(), id = s.activeBackdrop) {
+  if ( !id ) return false;
+  return (id === DEFAULT_BACKDROP_ID) ? !!s.defaultBackdropAmbientOff : !!s.backdrops?.find(b => b.id === id)?.ambientOff;
+}
+
+/** Edit one backdrop's ambience fields in a commit: fn(holder, key) where holder[key] is its ambient and holder[key + "Off"] the flag. */
+async function editAmbient(id, fn) {
+  if ( !id ) return;
+  await commit(s => {
+    if ( id === DEFAULT_BACKDROP_ID ) fn(s, "defaultBackdropAmbient");
+    else { const b = s.backdrops.find(x => x.id === id); if ( b ) fn(b, "ambient"); }
+  });
+}
+const tidy = (h, k) => { if ( !h[k] ) delete h[k]; if ( !h[`${k}Off`] ) delete h[`${k}Off`]; };
+
+/** Set the active backdrop's ambience (null: none). It starts playing (not silenced). */
+export async function setBackdropAmbient(value, id = getState().activeBackdrop) {
+  await editAmbient(id, (h, k) => {
+    h[k] = value?.src ? { src: value.src, name: value.name || value.src.split("/").pop(), volume: Number.isFinite(value.volume) ? Math.clamp(value.volume, 0, 1) : 0.5 } : null;
+    h[`${k}Off`] = false;
+    tidy(h, k);
+  });
+}
+
+/** Change the active backdrop's ambience volume (0–1). */
+export async function setBackdropAmbientVolume(volume, id = getState().activeBackdrop) {
+  await editAmbient(id, (h, k) => { if ( h[k] ) h[k] = { ...h[k], volume: Math.clamp(Number(volume) || 0, 0, 1) }; });
+}
+
+/** The speaker icon: silence a backdrop's ambience, or play it again. */
+export async function toggleBackdropAmbientOff(id) {
+  await editAmbient(id, (h, k) => { h[`${k}Off`] = !h[`${k}Off`]; tidy(h, k); });
+}
+
+/* ---------------- PAT-93: a filter's own sound (e.g. Thunderstorm's thunder), on by default ---------------- */
+// `fxSoundOff: { thunder: true }` on the backdrop (the pinned default's at the top level): only the filters switched off.
+
+/** The filters whose sound is switched off on a backdrop ({ key: true }). */
+export function backdropFxSoundOff(s = getState(), id = s.activeBackdrop) {
+  if ( !id ) return {};
+  const m = (id === DEFAULT_BACKDROP_ID) ? s.defaultBackdropFxSoundOff : s.backdrops?.find(b => b.id === id)?.fxSoundOff;
+  return (m && (typeof m === "object")) ? m : {};
+}
+
+/** Switch one filter's sound off or back on, for the active backdrop. */
+export async function toggleBackdropFxSound(key, id = getState().activeBackdrop) {
+  if ( !id ) return;
+  await commit(s => {
+    const h = (id === DEFAULT_BACKDROP_ID) ? s : s.backdrops.find(x => x.id === id);
+    if ( !h ) return;
+    const f = (id === DEFAULT_BACKDROP_ID) ? "defaultBackdropFxSoundOff" : "fxSoundOff";
+    const m = { ...(h[f] ?? {}) };
+    if ( m[key] ) delete m[key]; else m[key] = true;
+    if ( Object.keys(m).length ) h[f] = m; else delete h[f];
+  });
+}
+
 /** Whether a backdrop's effects are switched off with its sparkle (its chosen effects are kept). */
 export function backdropFxOff(s = getState(), id = s.activeBackdrop) {
   if ( !id ) return false;

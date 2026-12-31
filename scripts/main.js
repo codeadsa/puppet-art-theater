@@ -13,6 +13,7 @@ import { initStageRenderer } from "./stage-renderer.js";
 import { registerEmotionTimers, registerSceneChangeHide } from "./stage.js";
 import { loadEmotions } from "./emotions.js";
 import { registerSpeaking } from "./speaking.js";
+import { registerAmbience } from "./ambience.js";
 import { registerPlayerEmotes } from "./player-emotes.js";
 import { registerMenuSearch } from "./menu-search.js";
 import { registerStageRequests } from "./stage-requests.js";
@@ -59,6 +60,7 @@ Hooks.once("ready", async () => {
   createStageLayer();
   initStageRenderer();
   registerSpeaking();
+  registerAmbience();                                   // PAT-90: backdrop ambience follows the Ambient volume slider
   registerPlayerEmotes();
   registerStageRequests();
   registerEmotionTimers();                              // PAT-41b: the GM ends stopwatch emotions when their time is up
