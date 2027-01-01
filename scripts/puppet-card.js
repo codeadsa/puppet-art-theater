@@ -37,20 +37,23 @@ const framed = f => ({ ...CARD_STYLE, padX: 18, padY: 12, textColor: f.textColor
 
 /** The built-ins, with their words taken from the language file when they're asked for (CARD-36). */
 export function builtinDesigns() {
-  const hp5 = "{{system.attributes.hp.value}}/{{system.attributes.hp.max}}";
+  const temp = "{{#if system.attributes.hp.temp}} (+{{system.attributes.hp.temp}}){{/if}}";
+  const hpPf2 = `{{system.attributes.hp.value}}/{{system.attributes.hp.max}}${temp}`;
+  // D&D 5e: the effective max includes a temporary change to max HP (tempmax).
+  const hpDnd = `{{system.attributes.hp.value}}/{{#if system.attributes.hp.effectiveMax}}{{system.attributes.hp.effectiveMax}}{{else}}{{system.attributes.hp.max}}{{/if}}${temp}`;
   const pf2 = {
-    ac: "{{system.attributes.ac.value}}", hp: hp5, speed: "{{system.movement.speeds.land.value}}",
+    ac: "{{system.attributes.ac.value}}", hp: hpPf2, speed: "{{system.movement.speeds.land.value}}",
     level: "{{system.details.level.value}}", cls: "{{#if class}}: {{class.name}}{{/if}}"
   };
   const dnd = {
-    ac: "{{system.attributes.ac.value}}", hp: hp5, speed: "{{system.attributes.movement.walk}}",
+    ac: "{{system.attributes.ac.value}}", hp: hpDnd, speed: "{{system.attributes.movement.walk}}",
     level: "{{system.details.level}}", cls: "{{#if classes}}: {{#each classes}}{{name}}{{#unless @last}} / {{/unless}}{{/each}}{{/if}}"
   };
   const abil = (path, keys) => keys.map(k => `${L(`Abil.${k}`)} {{#if ${path}.${k}.mod includeZero=true}}{{numberFormat ${path}.${k}.mod sign=true}}{{/if}}`);
   const classic = s => [
     "[large]{{name}}",
     `[fa-shield] ${s.ac} [|] [fa-heart] ${s.hp} [|] [fa-person-running] ${s.speed}`,
-    "[bar1:hp]",
+    "[hpbar]",
     `${L("Level")} ${s.level}${s.cls}`
   ].join("\n");
   const stat = (s, path) => {
@@ -58,16 +61,16 @@ export function builtinDesigns() {
     return [classic(s), `${a[0]} [|] ${a[1]} [|] ${a[2]}`, `${a[3]} [|] ${a[4]} [|] ${a[5]}`].join("\n");
   };
   const d = (id, nameKey, template, style = CARD_STYLE) => ({ id, builtin: true, name: L(`Design.${nameKey}`), pc: { template, ...foundry.utils.deepClone(style) } });
-  const classics = [["pf2e", "ClassicPf2e", classic(pf2)], ["dnd5e", "ClassicDnd5e", classic(dnd)], ["generic", "ClassicGeneric", "[large]{{name}}\n[bar1:hp]\n[bar2]"]];
+  const classics = [["pf2e", "ClassicPf2e", classic(pf2)], ["dnd5e", "ClassicDnd5e", classic(dnd)], ["generic", "ClassicGeneric", "[large]{{name}}\n[hpbar]\n[bar2]"]];
   const withFrames = Object.entries(FRAMES).flatMap(([fk, f]) => classics.map(([sys, nameKey, template]) => ({
     id: `builtin:classic-${sys}-${fk}`, builtin: true, name: `${L(`Design.${nameKey}`)} – ${L(`Frame.${f.key}`)}`, pc: { template, ...framed(f) }
   })));
   return [
     d("builtin:name-only", "NameOnly", "{{name}}", NAME_ONLY_STYLE),
-    d("builtin:name-hp", "NameHp", "[large]{{name}}\n[bar1:hp]"),
+    d("builtin:name-hp", "NameHp", "[large]{{name}}\n[hpbar]"),
     d("builtin:classic-pf2e", "ClassicPf2e", classic(pf2)),
     d("builtin:classic-dnd5e", "ClassicDnd5e", classic(dnd)),
-    d("builtin:classic-generic", "ClassicGeneric", "[large]{{name}}\n[bar1:hp]\n[bar2]"),
+    d("builtin:classic-generic", "ClassicGeneric", "[large]{{name}}\n[hpbar]\n[bar2]"),
     d("builtin:stat-pf2e", "StatPf2e", stat(pf2, "system.abilities")),
     d("builtin:stat-dnd5e", "StatDnd5e", stat(dnd, "system.abilities")),
     ...withFrames
@@ -196,6 +199,27 @@ function handlebars() {
   HB.registerHelper("gap", () => mark("gap"));
   HB.registerHelper("align", a => mark("align", ["left", "center", "right"].includes(a) ? a : "center"));
   HB.registerHelper("size", a => mark("size", a === "large" ? 1.25 : a === "small" ? 0.8 : 1));
+  /**
+   * CARD-13a: an HP bar. No paths: the character's system.attributes.hp (value, max, temp), else the token's Bar 1.
+   * One path: an HP object with value, max and temp inside. Two or three paths (joined by /): current, max, temp.
+   * Green-red unless a colour is given. Temp HP shows as an extra segment (CARD-14).
+   */
+  HB.registerHelper("hpbar", function(spec, options) {
+    const src = options.data?.pat, actor = src?.actor;
+    if ( !actor ) return "";
+    const style = String(options.hash?.style || "green-red");
+    const get = p => foundry.utils.getProperty(actor, p);
+    const fromObject = o => ((o && (typeof o === "object") && ("value" in o) && ("max" in o))
+      ? { value: o.value, max: Number.isFinite(Number(o.effectiveMax)) && (Number(o.effectiveMax) > 0) ? o.effectiveMax : o.max, temp: o.temp } : null);
+    const paths = String(spec ?? "").split("/").map(p => p.trim()).filter(Boolean);
+    let hp = null;
+    if ( !paths.length ) hp = fromObject(get("system.attributes.hp")) ?? barValues(src, "bar1");
+    else if ( paths.length === 1 ) hp = fromObject(get(paths[0]));
+    else hp = { value: get(paths[0]), max: get(paths[1]), temp: paths[2] ? get(paths[2]) : 0 };
+    const value = Number(hp?.value), max = Number(hp?.max), tmp = Math.max(0, Number(hp?.temp) || 0);
+    if ( !Number.isFinite(value) || !Number.isFinite(max) || (max <= 0) ) return "";
+    return mark("bar", { value, max, temp: tmp, style });
+  });
   HB.registerHelper("bar", function(...args) {
     const options = args.pop();
     const style = String(options.hash?.style ?? "");
@@ -227,8 +251,17 @@ export function expandPieces(src) {
   const piece = body => {
     let m;
     if ( (m = body.match(/^fa-([a-z0-9-]+)$/i)) ) return `{{icon "${m[1]}"}}`;
-    if ( (m = body.match(/^(bar[12])(?::([#a-z0-9]+))?$/i)) ) return `{{bar "${m[1].toLowerCase()}"${m[2] ? ` style="${m[2]}"` : ""}}}`;
-    if ( (m = body.match(/^bar:([\w.\-[\]]+)\/([\w.\-[\]]+)(?::([#a-z0-9]+))?$/i)) ) return `{{bar ${m[1]} ${m[2]}${m[3] ? ` style="${m[3]}"` : ""}}}`;
+    if ( (m = body.match(/^(bar[12])(?::([#a-z0-9-]+))?$/i)) ) return `{{bar "${m[1].toLowerCase()}"${m[2] ? ` style="${m[2]}"` : ""}}}`;
+    if ( (m = body.match(/^bar:([\w.\-[\]]+)\/([\w.\-[\]]+)(?::([#a-z0-9-]+))?$/i)) ) return `{{bar ${m[1]} ${m[2]}${m[3] ? ` style="${m[3]}"` : ""}}}`;
+    if ( /^hpbar(?::|$)/i.test(body) ) {                  // [hpbar], [hpbar:paths], [hpbar:#c33], [hpbar:paths:#c33]
+      let spec = "", colour = "";
+      for ( const part of body.split(":").slice(1) ) {
+        if ( /^(#[0-9a-f]{3,6}|green-red)$/i.test(part) ) colour = part;
+        else if ( /^[\w.\-[\]\/ ]+$/.test(part) ) spec = part;
+        else return null;
+      }
+      return `{{hpbar "${spec}"${colour ? ` style="${colour}"` : ""}}}`;
+    }
     if ( body === "|" ) return "{{col}}";
     if ( ["left", "center", "right"].includes(body) ) return `{{align "${body}"}}`;
     if ( (body === "large") || (body === "small") ) return `{{size "${body}"}}`;
@@ -391,20 +424,21 @@ const GAP_K = 0.6;                  // a [gap] line's height, × the font size
 const SEG_GAP = 4;                  // between segments (an icon and its text), px at design size
 const COL_GAP = 10;                 // the least space between columns, px at design size
 
-const HP_COLOURS = [[0, 0xc0392b], [0.5, 0xe6b422], [1, 0x6abf40]];
-function hpColour(frac) {
+const GREEN_RED = [[0, 0xc0392b], [0.5, 0xe6b422], [1, 0x6abf40]];
+/** CARD-14: the green-red scheme: green when full, yellow at half, red when empty. */
+function greenRed(frac) {
   const f = Math.max(0, Math.min(1, frac));
-  for ( let i = 1; i < HP_COLOURS.length; i++ ) {
-    const [f1, c1] = HP_COLOURS[i - 1], [f2, c2] = HP_COLOURS[i];
+  for ( let i = 1; i < GREEN_RED.length; i++ ) {
+    const [f1, c1] = GREEN_RED[i - 1], [f2, c2] = GREEN_RED[i];
     if ( f <= f2 ) {
       const k = (f - f1) / (f2 - f1);
       const ch = sh => Math.round((((c1 >> sh) & 255) * (1 - k)) + (((c2 >> sh) & 255) * k));
       return (ch(16) << 16) | (ch(8) << 8) | ch(0);
     }
   }
-  return HP_COLOURS.at(-1)[1];
+  return GREEN_RED.at(-1)[1];
 }
-const barColour = (style, frac) => (style === "hp") ? hpColour(frac)
+const barColour = (style, frac) => (style === "green-red") ? greenRed(frac)
   : /^#[0-9a-f]{3,6}$/i.test(style) ? Number.parseInt(style.length === 4 ? style.slice(1).split("").map(c => c + c).join("") : style.slice(1), 16)
   : 0xd4a94a;                                                 // CARD-14: a neutral gold by default
 
@@ -419,7 +453,7 @@ export function reservedHeight(design, s) {
   for ( const line of src.split("\n") ) {
     const size = /{{size "large"}}/.test(line) ? 1.25 : /{{size "small"}}/.test(line) ? 0.8 : 1;
     const fs = st.fontSize * size * s;
-    const barOnly = /{{bar /.test(line) && !line.replace(/{{[^}]*}}/g, "").trim();
+    const barOnly = /{{(hp)?bar /.test(line) && !line.replace(/{{[^}]*}}/g, "").trim();
     h += /^\s*{{gap}}\s*$/.test(line) ? fs * GAP_K : barOnly ? Math.max(BAR_H * s, fs * 0.9) : textLineH(st, fs);
   }
   h += 2 * st.padY * s;
@@ -504,7 +538,7 @@ export class CardView {
   draw(st, lines, { s, puppetW, spotW, resolution }) {
     this.last = [st, lines, { s, puppetW, spotW, resolution }];
     const sig = JSON.stringify([st, lines.map(l => ({ ...l, parts: l.parts.map(p => p.map(x => (x.t === "bar" ? { t: "bar", style: x.style } : x))) })), Math.round(s * 1000), Math.round(puppetW), Math.round(spotW)]);
-    const fracs = lines.flatMap(l => l.parts.flat().filter(x => x.t === "bar").map(x => x.value / x.max));
+    const fracs = lines.flatMap(l => l.parts.flat().filter(x => x.t === "bar").map(barState));
     if ( sig === this.sig ) { this.#slideBars(fracs); return; }
     this.sig = sig;
     for ( const c of this.content.removeChildren() ) c.destroy({ children: true });
@@ -634,24 +668,37 @@ export class CardView {
     }
   }
 
-  /** Draw each bar at its fraction; a change of value slides there (CARD-22). */
-  #slideBars(fracs, { instant = false } = {}) {
+  /** Draw each bar at its state; a change of value slides there (CARD-22). Temp HP is a light blue segment after the fill. */
+  #slideBars(states, { instant = false } = {}) {
     const views = this.barViews ?? [];
-    fracs.forEach((to, i) => {
+    const clamp = x => Math.max(0, Math.min(1, x));
+    states.forEach((to, i) => {
       const v = views[i];
       if ( !v ) return;
       const from = instant ? to : (this.bars[i] ?? to);
-      const paint = f => {
+      const paint = st => {
         if ( v.g.destroyed ) return;
         v.g.clear().beginFill(0x000000, 0.55).drawRoundedRect(0, 0, v.w, v.h, v.h / 2).endFill();
-        const fw = Math.max(0, Math.min(1, f)) * v.w;
-        if ( fw > 0 ) v.g.beginFill(barColour(v.style, f)).drawRoundedRect(0, 0, fw, v.h, v.h / 2).endFill();
+        const tw = clamp(st.t) * v.w, fw = clamp(st.f) * v.w;
+        if ( tw > fw + 0.5 ) v.g.beginFill(TEMP_COLOUR).drawRoundedRect(0, 0, tw, v.h, v.h / 2).endFill();
+        if ( fw > 0 ) v.g.beginFill(barColour(v.style, st.c)).drawRoundedRect(0, 0, fw, v.h, v.h / 2).endFill();
       };
-      if ( (Math.abs(from - to) < 0.001) || !this.tween ) paint(to);
-      else this.tween({ duration: 450, update: k => paint(from + ((to - from) * k)) });
+      const same = ["c", "f", "t"].every(k => Math.abs(from[k] - to[k]) < 0.001);
+      if ( same || !this.tween ) paint(to);
+      else this.tween({ duration: 450, update: k => paint({ c: from.c + ((to.c - from.c) * k), f: from.f + ((to.f - from.f) * k), t: from.t + ((to.t - from.t) * k) }) });
     });
-    this.bars = fracs;
+    this.bars = states;
   }
+}
+
+const TEMP_COLOUR = 0x7fc8ff;         // CARD-14: temp HP, a light blue "shield" after the fill
+/**
+ * A bar's state: c, how full it is for its colour (current ÷ max); f and t, where the fill and the temp segment end along
+ * the bar. With temp HP past max, the whole bar rescales so everything fits (CARD-13a).
+ */
+function barState(x) {
+  const temp = Math.max(0, Number(x.temp) || 0), total = Math.max(x.max, x.value + temp);
+  return { c: x.value / x.max, f: x.value / total, t: (x.value + temp) / total };
 }
 
 /** Shorten a PIXI.Text until it fits `maxW`, ending in "…". Returns its new width. */

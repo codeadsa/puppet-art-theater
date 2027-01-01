@@ -75,7 +75,7 @@ A template is text with values in double braces. It uses **Handlebars**, the tem
 ```
 [large]{{name}}
 [fa-shield] {{system.attributes.ac.value}} [|] [fa-heart] {{system.attributes.hp.value}}/{{system.attributes.hp.max}} [|] [fa-person-running] {{system.movement.speeds.land.value}}
-[bar1:hp]
+[hpbar]
 Level {{system.details.level.value}}{{#if class}}: {{class.name}}{{/if}}
 ```
 
@@ -87,9 +87,12 @@ Level {{system.details.level.value}}{{#if class}}: {{class.name}}{{/if}}
 | `{{#if …}} … {{else}} … {{/if}}` | Something only when a condition holds, e.g. `{{#if (eq system.attributes.hp.value 0)}}[fa-skull] Dying{{/if}}` |
 | `{{numberFormat value sign=true}}` | A number with its sign: `+3` |
 | `[fa-heart]` | Any Font Awesome icon Foundry has (search [fontawesome.com](https://fontawesome.com/icons) for names) |
-| `[bar1]` `[bar2]` | A bar for the token's Bar 1 or Bar 2 (the same as on the map) |
+| `[hpbar]` | An HP bar: reads the character's HP (`system.attributes.hp`: current, max and temp), or the token's Bar 1 if it has none. Temp HP shows as a light blue segment after the fill. |
+| `[hpbar:system.health]` | The same, from an HP object elsewhere (with `value`, `max` and `temp` inside) |
+| `[hpbar:currentPath/maxPath/tempPath]` | The same, from three paths you give (temp is optional) |
+| `[bar1]` `[bar2]` | A bar for the token's Bar 1 or Bar 2 (the same value as on the map): for other resources, such as Focus Points |
 | `[bar:valuePath/maxPath]` | A bar for any two values |
-| `:hp` or `:#c33` after a bar | Colour: green to red as it drops, or a colour of your choice |
+| `:green-red` or `:#c33` after a bar | Colour only (it doesn't choose the value): green to red as it empties, or a colour of your choice. `[hpbar]` is green-red unless you give a colour. |
 | `[\|]` | Columns: up to three on a line (left, centre, right) |
 | `[left]` `[center]` `[right]` | Align one line |
 | `[large]` `[small]` | Make one line bigger or smaller |

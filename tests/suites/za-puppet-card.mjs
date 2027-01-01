@@ -110,8 +110,11 @@ test(["CARD-11", "CARD-17", "CARD-18", "CARD-19", "CARD-28"], "templates: values
         name: text(f("{{name}}")), actor: text(f("{{actor.name}}")), missing: text(f("{{no.such.path}}")),
         cond: text(f("{{#if (eq system.attributes.hp.value 24)}}[fa-heart] Healthy{{/if}}")), fmt: text(f("{{numberFormat system.attributes.ac.value sign=true}}")),
         cols3: text(f("A [|] B [|] C")), cols4: text(f("A [|] B [|] C [|] D")), gap: f("[gap]").lines.length, unknown: text(f("[hello] x")),
-        bar: text(f("[bar:system.attributes.hp.value/system.attributes.hp.max]")), bar1: text(f("[bar1:hp]")), amp: text(f("A & B <b>x</b>")),
+        bar: text(f("[bar:system.attributes.hp.value/system.attributes.hp.max]")), bar1: text(f("[bar1:green-red]")), amp: text(f("A & B <b>x</b>")),
         broken: !!f("{{#if class}}x").error, method: text(f("x{{delete}}y{{actor.update}}z")),
+        hpAuto: f("[hpbar]").lines[0]?.parts[0][0], hpObj: f("[hpbar:system.attributes.hp]").lines[0]?.parts[0][0],
+        hpPaths: f("[hpbar:system.attributes.hp.value/system.attributes.hp.max/system.attributes.ac.value]").lines[0]?.parts[0][0],
+        hpColour: f("[hpbar:#c33]").lines[0]?.parts[0][0]?.style, hpMissing: f("[hpbar:system.no.such]").lines.length,
         expand: C.expandPieces("[fa-shield] {{system.[odd key]}} [bar1:#c33] [|] [large]")
       };
       await new Promise(res => setTimeout(res, 800));
@@ -132,6 +135,11 @@ test(["CARD-11", "CARD-17", "CARD-18", "CARD-19", "CARD-28"], "templates: values
     t.check("a broken template is caught", r.broken);
     t.check("CARD-18: {{delete}} and {{actor.update}} fill in as nothing…", r.method === "xyz", r.method);
     t.check("…and nothing happened to the actor", r.stillThere && r.hpSame);
+    t.check("CARD-13a: [hpbar] reads system.attributes.hp, green-red", r.hpAuto?.t === "bar" && r.hpAuto.value === 24 && r.hpAuto.max === 31 && r.hpAuto.style === "green-red", JSON.stringify(r.hpAuto));
+    t.check("[hpbar:path] reads an HP object", r.hpObj?.value === 24 && r.hpObj?.max === 31, JSON.stringify(r.hpObj));
+    t.check("[hpbar:current/max/temp] takes three paths (temp here: the AC, 19)", r.hpPaths?.value === 24 && r.hpPaths?.temp === 19, JSON.stringify(r.hpPaths));
+    t.check("[hpbar:#c33] gives a fixed colour", r.hpColour === "#c33", r.hpColour);
+    t.check("a path with no HP there: no bar (the line hides)", r.hpMissing === 0, String(r.hpMissing));
     t.check("brackets inside {{ }} are left to Handlebars", r.expand.includes("{{system.[odd key]}}") && r.expand.startsWith('{{icon "shield"}}'), r.expand);
   } finally { await cleanup(t); }
 });
@@ -141,4 +149,17 @@ test(["CARD-12"], "icons come from Foundry's own Font Awesome; an unknown name s
     return { known: f("[fa-shield]")[0]?.parts[0][0], unknown: f("[fa-no-such-icon-xyz] x")[0]?.parts[0].length }`);
   t.check("[fa-shield] becomes an icon piece", r.known?.t === "icon" && r.known?.name === "shield", JSON.stringify(r.known));
   t.info("whether an unknown icon draws nothing is checked when drawing (glyph lookup); here only that the template keeps it as an icon piece");
+});
+
+test(["CARD-13a", "CARD-14"], "temp HP shows in the Classic design's text and as a segment on the bar", async t => {
+  const ids = await cardStage(t);
+  try {
+    await t.g(`await game.actors.get(${JSON.stringify(ids.actor)}).update({ "system.attributes.hp.temp": 5 }); return true`); await t.sleep(1500);
+    const text = byId(await t.snap(), ids.pc).label.text;
+    t.check("the HP text shows (+5)", text.includes("24/31 (+5)"), text);
+    const st = await t.g(`const C = await import("/modules/puppet-art-theater/scripts/puppet-card.js"); const a = game.actors.get(${JSON.stringify(ids.actor)});
+      return C.fillTemplate("[hpbar]", { actor: a, token: null, label: "x" }).lines[0].parts[0][0]`);
+    t.check("[hpbar] carries the temp HP", st.temp === 5, JSON.stringify(st));
+    t.info("the segment's look (light blue after the fill, the bar rescaling past max) is drawing only; checked by eye");
+  } finally { await cleanup(t); }
 });

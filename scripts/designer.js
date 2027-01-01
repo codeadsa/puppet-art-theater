@@ -184,8 +184,8 @@ export class PuppetCardDesigner extends ApplicationV2 {
     const opts = { s: 1, puppetW: PREVIEW_PUPPET_W, spotW: PREVIEW_SPOT_W, resolution: window.devicePixelRatio || 1 };
     const name = t => ({ align: null, size: 1, gap: false, parts: [[{ t: "text", s: t }]] });
     // The character's card, then the slice editor's one-line and four-line sample cards (CARD-32).
-    const sample4 = [name(label), { align: null, size: 1, gap: false, parts: [[{ t: "text", s: "AC 19" }], [{ t: "text", s: "HP 24/31" }], [{ t: "text", s: "25 ft" }]] },
-      { align: null, size: 1, gap: false, parts: [[{ t: "bar", value: 24, max: 31, style: "hp" }]] }, name("Level 3")];
+    const sample4 = [name(label), { align: null, size: 1, gap: false, parts: [[{ t: "text", s: "AC 19" }], [{ t: "text", s: "HP 24/31 (+5)" }], [{ t: "text", s: "25 ft" }]] },
+      { align: null, size: 1, gap: false, parts: [[{ t: "bar", value: 24, max: 31, temp: 5, style: "green-red" }]] }, name("Level 3")];
     const sets = [res.error ? [] : res.lines, [name(label)], sample4];
     let y = 14;
     this.floor.clear().beginFill(0x000000, 0.75).drawRect(0, 0, PREVIEW_W, PREVIEW_H).endFill();
