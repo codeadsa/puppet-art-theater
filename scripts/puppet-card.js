@@ -537,9 +537,15 @@ function visibleBox(tex) {
       const ctx = cv.getContext("2d", { willReadFrequently: true });
       ctx.drawImage(src, f.x * r, f.y * r, f.width * r, f.height * r, 0, 0, W, H);
       const a = ctx.getImageData(0, 0, W, H).data;
-      let x0 = W, y0 = H, x1 = -1, y1 = -1;
-      for ( let y = 0; y < H; y++ ) for ( let x = 0; x < W; x++ ) if ( a[(((y * W) + x) * 4) + 3] > 20 ) { if ( x < x0 ) x0 = x; if ( x > x1 ) x1 = x; if ( y < y0 ) y0 = y; if ( y > y1 ) y1 = y; }
-      if ( x1 >= x0 ) box = { x: x0 / r, y: y0 / r, w: (x1 - x0 + 1) / r, h: (y1 - y0 + 1) / r };
+      let x0 = W, y0 = H, x1 = -1, y1 = -1, lum = 0, n = 0;
+      for ( let y = 0; y < H; y++ ) for ( let x = 0; x < W; x++ ) {
+        const i = ((y * W) + x) * 4;
+        if ( a[i + 3] <= 20 ) continue;
+        if ( x < x0 ) x0 = x; if ( x > x1 ) x1 = x; if ( y < y0 ) y0 = y; if ( y > y1 ) y1 = y;
+        lum += ((0.299 * a[i]) + (0.587 * a[i + 1]) + (0.114 * a[i + 2])) / 255; n++;
+      }
+      // lum: the visible pixels' average brightness, so every dimmed icon can be brought to the same grey (CARD-13b).
+      if ( x1 >= x0 ) box = { x: x0 / r, y: y0 / r, w: (x1 - x0 + 1) / r, h: (y1 - y0 + 1) / r, lum: n ? lum / n : 0.5 };
     }
   } catch(err) { /* keep the whole texture */ }
   visibleBoxes.set(key, box);
@@ -569,8 +575,21 @@ function iconTexture(src, then) {
         console.warn(`${MOD} | Could not load the counter icon ${src}`, err2); iconTextures.set(src, false); return false; } }
       const w = img.naturalWidth || 128, h = img.naturalHeight || 128, k = 256 / Math.max(w, h);
       const cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
-      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      const ctx = cv.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
       const tex = PIXI.Texture.from(cv);
+      // The dimmed version, made once: every pixel grey, scaled so the icon's average matches DIM_GREY whatever its colour
+      // (inner detail kept, transparency kept).
+      const box = visibleBox(tex);
+      const f = Math.min(3, Math.max(0.3, DIM_LUM / Math.max(0.05, box.lum ?? 0.5)));
+      const data = ctx.getImageData(0, 0, cv.width, cv.height), p = data.data;
+      for ( let i = 0; i < p.length; i += 4 ) {
+        const g = Math.min(255, Math.round(((0.299 * p[i]) + (0.587 * p[i + 1]) + (0.114 * p[i + 2])) * f));
+        p[i] = p[i + 1] = p[i + 2] = g;
+      }
+      const dv = document.createElement("canvas"); dv.width = cv.width; dv.height = cv.height;
+      dv.getContext("2d").putImageData(data, 0, 0);
+      tex.patDim = PIXI.Texture.from(dv);
       iconTextures.set(src, tex);
       return tex;
     })());
@@ -770,8 +789,8 @@ export class CardView {
         for ( const [dx, dy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d, -d], [d, -d], [-d, d], [d, d]] ) {
           const back = new PIXI.Sprite(tex); back.scale.set(k); back.tint = 0x000000; back.position.set(ox + dx, oy + dy); o.addChild(back);
         }
-        const front = new PIXI.Sprite(tex); front.scale.set(k); front.position.set(ox, oy);
-        if ( !lit ) { const m = new ColorMatrix(); m.desaturate(); m.brightness(0.55, true); front.filters = [m]; }   // dimmed: solid dark grey
+        // Dimmed: the icon's own grey version (made once when it loaded), so every dimmed icon is the same grey.
+        const front = new PIXI.Sprite((!lit && tex.patDim) ? tex.patDim : tex); front.scale.set(k); front.position.set(ox, oy);
         o.addChild(front);
         o.position.set(x, -d);
         w = (box.w * k) + (2 * d);
@@ -861,6 +880,7 @@ export class CardView {
 /** CARD-13b: every counter icon's black outline, the width visible outside its shape, px at design size (1080p). */
 const ICON_OUTLINE = 1.1;
 const DIM_GREY = "#5c5c5c";       // a dimmed counter icon's fill
+const DIM_LUM = 0x5c / 255;        // …and its brightness, which dimmed image icons are brought to on average
 const TEMP_COLOUR = 0x7fc8ff;         // CARD-14: temp HP, a light blue "shield" after the fill
 /**
  * A bar's state: c, how full it is for its colour (current ÷ max); f and t, where the fill and the temp segment end along
