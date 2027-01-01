@@ -11,7 +11,7 @@
 - The floor bar grows by itself to fit the active design's cards.
 
 ### Changed
-- The **Stage floor bar height** setting is gone: the bar is 64 px (or taller for cards), and each person raises or lowers it with **Raise the stage on this screen**.
+- The **Stage floor bar height** setting is gone: the bar is 64 px (or taller for cards), and each person raises or lowers it with **Raise the stage on this screen**. A height set with the old setting isn't carried over, so a floor bar you had changed goes back to 64 px after updating.
 - "Show name labels under puppets" is now **Show puppet cards**; "Hide label" in Backstage is now **Hide puppet card**.
 
 ## 1.0.1 (2026-12-31)
