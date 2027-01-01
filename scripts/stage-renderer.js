@@ -306,7 +306,7 @@ class PuppetView {
     this.sprite = new PIXI.Sprite(PIXI.Texture.EMPTY);
     this.sprite.anchor.set(0.5, 1);
     // The puppet card (CARD-nn), where the name label used to be; its origin is the card's top centre.
-    this.card = new CardView({ tween });
+    this.card = new CardView({ tween, onLate: () => { this.refreshCard(); kick(); } });
     this.label = this.card.root;
     this.cardText = "";
     // Rim light (PAT-24a), for cut-out art: a warm-white copy of the silhouette just behind the picture,

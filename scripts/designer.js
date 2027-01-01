@@ -292,12 +292,12 @@ export class PuppetCardDesigner extends ApplicationV2 {
         }
         case "uploadIcon": {                             // CARD-13b: an image for a counter's icon: uploaded, then img=path at the cursor
           const input = document.createElement("input");
-          input.type = "file"; input.accept = "image/*";
+          input.type = "file"; input.accept = ".jpg,.jpeg,.png,.svg,image/jpeg,image/png,image/svg+xml";
           input.addEventListener("change", async () => {
             const file = input.files?.[0];
             if ( !file ) return;
             try {
-              const path = await uploadCardImage(file);
+              const path = await uploadCardImage(file, { types: ICON_TYPES });
               const ta = this.element.querySelector("textarea[name=template]");
               const at = ta.selectionStart ?? ta.value.length, text = `img=${path}`;
               ta.value = ta.value.slice(0, at) + text + ta.value.slice(ta.selectionEnd ?? at);
@@ -491,9 +491,13 @@ export class PuppetCardDesigner extends ApplicationV2 {
 /** Where Upload puts background images: inside the world, so they travel with its backups and exports. */
 export const uploadDir = () => `worlds/${game.world.id}/puppet-cards`;
 
+/** CARD-13b: counter icons can be JPG, PNG or SVG. */
+export const ICON_TYPES = ["image/jpeg", "image/png", "image/svg+xml"];
+
 /** Upload an image file from the computer into the world's puppet-cards folder (made the first time); returns its path. */
-export async function uploadCardImage(file) {
+export async function uploadCardImage(file, { types = null } = {}) {
   if ( !file?.type?.startsWith("image/") ) throw new Error(loc("UploadNotImage"));
+  if ( types && !types.includes(file.type) ) throw new Error(loc("UploadIconType"));
   const FP = foundry.applications.apps?.FilePicker?.implementation ?? FilePicker;
   const dir = uploadDir();
   try { await FP.browse("data", dir); } catch(err) { await FP.createDirectory("data", dir); }

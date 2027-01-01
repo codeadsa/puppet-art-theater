@@ -522,6 +522,63 @@ function textStyle(st, fs, colour) {
 /*  Backgrounds (CARD-30)                       */
 /* -------------------------------------------- */
 
+const visibleBoxes = new Map();
+/** The part of a texture that isn't transparent, in its own pixels (so narrow icons space like wide ones, CARD-13b). */
+function visibleBox(tex) {
+  const f = tex.frame, key = `${tex.baseTexture.uid}|${f.x},${f.y},${f.width},${f.height}`;
+  if ( visibleBoxes.has(key) ) return visibleBoxes.get(key);
+  let box = { x: 0, y: 0, w: tex.width, h: tex.height };
+  try {
+    const src = tex.baseTexture.resource?.source;
+    if ( src ) {
+      const r = (src.width || tex.baseTexture.realWidth) / tex.baseTexture.width || 1;
+      const W = Math.max(1, Math.round(f.width * r)), H = Math.max(1, Math.round(f.height * r));
+      const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      const ctx = cv.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(src, f.x * r, f.y * r, f.width * r, f.height * r, 0, 0, W, H);
+      const a = ctx.getImageData(0, 0, W, H).data;
+      let x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for ( let y = 0; y < H; y++ ) for ( let x = 0; x < W; x++ ) if ( a[(((y * W) + x) * 4) + 3] > 20 ) { if ( x < x0 ) x0 = x; if ( x > x1 ) x1 = x; if ( y < y0 ) y0 = y; if ( y > y1 ) y1 = y; }
+      if ( x1 >= x0 ) box = { x: x0 / r, y: y0 / r, w: (x1 - x0 + 1) / r, h: (y1 - y0 + 1) / r };
+    }
+  } catch(err) { /* keep the whole texture */ }
+  visibleBoxes.set(key, box);
+  return box;
+}
+
+const iconTextures = new Map();  // src -> PIXI.Texture, a Promise while it loads, or false when it can't be loaded
+/**
+ * A counter's image icon (CARD-13b), or null while it loads; `then` runs once it's ready. Loaded here rather than through
+ * Foundry's texture loader (one of several icons loading at once could stall there, leaving a placeholder forever): the
+ * image is drawn onto a canvas 256 px on its longer side (crisp for SVGs), with one retry if it takes over 5 s.
+ */
+function iconTexture(src, then) {
+  const have = iconTextures.get(src);
+  if ( have && !(have instanceof Promise) ) return have;
+  if ( !have ) {
+    const once = () => new Promise((res, rej) => {
+      const img = new Image();
+      const timer = setTimeout(() => rej(new Error("timed out")), 5000);
+      img.onload = () => { clearTimeout(timer); res(img); };
+      img.onerror = () => { clearTimeout(timer); rej(new Error("not found")); };
+      img.src = src;
+    });
+    iconTextures.set(src, (async () => {
+      let img;
+      try { img = await once(); } catch(err) { try { img = await once(); } catch(err2) {
+        console.warn(`${MOD} | Could not load the counter icon ${src}`, err2); iconTextures.set(src, false); return false; } }
+      const w = img.naturalWidth || 128, h = img.naturalHeight || 128, k = 256 / Math.max(w, h);
+      const cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      const tex = PIXI.Texture.from(cv);
+      iconTextures.set(src, tex);
+      return tex;
+    })());
+  }
+  Promise.resolve(iconTextures.get(src)).then(t => { if ( t ) then?.(); });
+  return iconTextures.get(src) === false ? false : null;
+}
+
 const bgTextures = new Map();   // src|crop -> PIXI.Texture, or a Promise while it loads
 /** The background's texture (cropped, CARD-31), or null while it loads; `then` runs once it's ready. */
 function bgTexture(bg, then) {
@@ -555,13 +612,18 @@ function bgTexture(bg, then) {
  * Its origin is the card's top centre.
  */
 export class CardView {
-  constructor({ tween } = {}) {
+  /**
+   * `onLate` runs when a late image arrives and the card has been drawn again: the stage re-places the card and repaints
+   * (it only repaints while something moves).
+   */
+  constructor({ tween, onLate } = {}) {
     this.root = new PIXI.Container();
     this.box = new PIXI.Graphics();
     this.bgLayer = new PIXI.Container();             // the background image (CARD-30), in place of the box
     this.content = new PIXI.Container();
     this.root.addChild(this.box, this.bgLayer, this.content);
     this.tween = tween;
+    this.onLate = onLate;
     this.bars = [];                 // the last drawn fraction of each bar, in order, so a change slides (CARD-22)
     this.sig = null;
     this.height = 0;
@@ -569,6 +631,14 @@ export class CardView {
   }
 
   destroy() { this.root.destroy({ children: true }); }
+
+  /** An image (background or icon) arrived after the card was drawn: draw again, and have the stage repaint. */
+  #redrawLate() {
+    if ( !this.last || this.root.destroyed ) return;
+    this.sig = null;
+    this.draw(...this.last);
+    this.onLate?.();
+  }
 
   /**
    * @param {object} st       the design's pc style (font, fontSize, textColor, align, width, padX, padY, box)
@@ -651,7 +721,7 @@ export class CardView {
    * tiled. Returns false when there's none to draw (still loading, or missing: the dark box shows meanwhile).
    */
   #drawBg(bg, s) {
-    const tex = bgTexture(bg, () => { if ( this.last && !this.root.destroyed ) { this.sig = null; this.draw(...this.last); } });
+    const tex = bgTexture(bg, () => this.#redrawLate());
     if ( !tex ) return false;
     const W = this.width, H = this.height, f = (bg.frame ?? 20) * s;
     let o;
@@ -680,34 +750,45 @@ export class CardView {
    */
   #pips(seg, fs, s, resolution) {
     const c = new PIXI.Container();
-    const gap = Math.max(1, 2 * s), size = fs * 1.35;
+    const gap = Math.max(1, 2.5 * s), size = fs * 1.35, d = ICON_OUTLINE * s;
     const isImg = seg.icon.startsWith("img=");
-    const tex = isImg ? bgTexture({ src: seg.icon.slice(4), crop: {} }, () => { if ( this.last && !this.root.destroyed ) { this.sig = null; this.draw(...this.last); } }) : null;
+    const tex = isImg ? iconTexture(seg.icon.slice(4), () => this.#redrawLate()) : null;
     const ch = isImg ? "" : glyph(seg.icon);
+    // Icons sit side by side by what's actually drawn (an image's transparent margins don't count), the same gap between
+    // every pair, all the same height (CARD-13b).
+    const box = (isImg && tex) ? visibleBox(tex) : null;
+    let x = 0;
     for ( let i = 0; i < seg.max; i++ ) {
       const lit = i < seg.value;
-      let o;
-      if ( isImg && tex ) {
+      let o, w;
+      if ( box ) {
         // A black outline whatever the image (in case the card's background is a similar colour): black silhouettes of the
         // image, nudged all round, behind it.
         o = new PIXI.Container();
-        const k = size / Math.max(tex.width, tex.height), d = ICON_OUTLINE * s;
+        const k = size / Math.max(box.w, box.h);
+        const ox = d - (box.x * k), oy = d + ((size - (box.h * k)) / 2) - (box.y * k);
         for ( const [dx, dy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d, -d], [d, -d], [-d, d], [d, d]] ) {
-          const back = new PIXI.Sprite(tex); back.scale.set(k); back.tint = 0x000000; back.position.set(dx + d, dy + d); o.addChild(back);
+          const back = new PIXI.Sprite(tex); back.scale.set(k); back.tint = 0x000000; back.position.set(ox + dx, oy + dy); o.addChild(back);
         }
-        const front = new PIXI.Sprite(tex); front.scale.set(k); front.position.set(d, d);
+        const front = new PIXI.Sprite(tex); front.scale.set(k); front.position.set(ox, oy);
         if ( !lit ) { const m = new ColorMatrix(); m.desaturate(); m.brightness(0.55, true); front.filters = [m]; }   // dimmed: solid dark grey
         o.addChild(front);
+        o.position.set(x, -d);
+        w = (box.w * k) + (2 * d);
       } else if ( !isImg && ch ) {
         o = new PIXI.Text(ch, { fontFamily: iconFamily || "\"Font Awesome 7 Pro\"", fontWeight: "900", fontSize: fs, fill: lit ? (seg.color || "#ffffff") : DIM_GREY,
           stroke: "#000000", strokeThickness: 2 * ICON_OUTLINE * s, lineJoin: "round" });   // the same black outline (half the stroke shows outside)
         o.resolution = resolution;
+        o.position.set(x, (size - o.height) / 2);
+        w = o.width;
       } else {                                           // an image still loading (or a missing icon): a dot
-        o = new PIXI.Graphics().lineStyle(ICON_OUTLINE * s, 0x000000).beginFill(lit ? 0xffffff : 0x5c5c5c).drawCircle(size / 2, size / 2, size / 3).endFill();
+        o = new PIXI.Graphics().lineStyle(d, 0x000000).beginFill(lit ? 0xffffff : 0x5c5c5c).drawCircle(size / 2, size / 2, size / 3).endFill();
+        o.position.set(x, 0);
+        w = size;
       }
       // CARD-13b: a dimmed icon is solid dark grey (not see-through), so its black outline stays at full strength.
-      o.position.set(i * (size + gap), (size - o.height) / 2);
       c.addChild(o);
+      x += w + gap;
     }
     return c;
   }

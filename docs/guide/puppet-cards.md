@@ -93,7 +93,7 @@ Level {{system.details.level.value}}{{#if class}}: {{class.name}}{{/if}}
 | `[bar1]` `[bar2]` | A bar for the token's Bar 1 or Bar 2 (the same value as on the map): for other resources, such as Focus Points |
 | `[pips:path:icon]` | A counter: one icon per point up to the max, the current number lit and the rest greyed, e.g. `[pips:system.resources.heroPoints:dice-d20:#d33]` for Hero Points. The path can also be `value/max`. |
 | `:hide0` at the end of a counter | Only shown once it's above 0 (Dying, Wounded) |
-| `img=path` as a counter's icon | An image instead of a Font Awesome icon: **Upload icon…** (beside the template) uploads one and writes this at the cursor |
+| `img=path` as a counter's icon | An image instead of a Font Awesome icon: **Upload icon…** (beside the template) uploads a JPG, PNG or SVG and writes this at the cursor. PNG or SVG with a transparent background look best (the card outlines the image's shape). |
 | `[bar:valuePath/maxPath]` | A bar for any two values |
 | `:green-red` or `:#c33` after a bar | Colour only (it doesn't choose the value): green to red as it empties, or a colour of your choice. `[hpbar]` is green-red unless you give a colour. |
 | `[\|]` | Columns: up to four on a line (with four, each is centred in its quarter) |
