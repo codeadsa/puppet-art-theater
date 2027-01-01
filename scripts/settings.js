@@ -3,7 +3,8 @@
 // registered now too, so the list is complete from the start (step 1.1).
 import { MOD, PUPPET_DURATIONS, BACKDROP_DURATIONS, DEFAULT_BACKDROP } from "./constants.js";
 import { reloadState } from "./state.js";
-import { BUILTIN_CHOICES, NAME_ONLY_ID } from "./puppet-card.js";
+import { NAME_ONLY_ID } from "./puppet-card.js";
+import { PuppetCardDesigner } from "./designer.js";
 
 const L = key => `PAT.Settings.${key}`;
 
@@ -24,15 +25,6 @@ export function registerSettings() {
   // PAT-30c: each player (and the GM) moves the stage up or down on their own screen (the floor bar itself is a fixed 64 px).
   game.settings.register(MOD, "stageRaise", { name: "PAT.Settings.stageRaise.Name", hint: "PAT.Settings.stageRaise.Hint",
     scope: "client", config: true, type: Number, default: 50, range: { min: 0, max: 300, step: 2 }, onChange: refresh });
-  world("showLabels", { type: Boolean, default: true, onChange: refresh });
-  // Puppet cards (docs/puppet-card.md): the active design (CARD-37), who sees the full card (CARD-20), and each
-  // player's own card size (CARD-25).
-  world("puppetCardActive", { type: String, default: NAME_ONLY_ID, choices: BUILTIN_CHOICES, onChange: refresh });
-  world("puppetCardWho", { type: String, default: "everyone", onChange: refresh, choices: {
-    everyone: "PAT.Settings.puppetCardWho.Choices.everyone", owner: "PAT.Settings.puppetCardWho.Choices.owner",
-    nobody: "PAT.Settings.puppetCardWho.Choices.nobody" } });
-  game.settings.register(MOD, "puppetCardScale", { name: "PAT.Settings.puppetCardScale.Name", hint: "PAT.Settings.puppetCardScale.Hint",
-    scope: "client", config: true, type: Number, default: 1, range: { min: 0.5, max: 2, step: 0.05 }, onChange: refresh });
   world("puppetEdge", { type: String, default: "rim", onChange: refresh, config: false, choices: {   // PAT-24a: chosen in Backstage's bottom panel
     none: "PAT.Settings.puppetEdge.Choices.none", glow: "PAT.Settings.puppetEdge.Choices.glow", rim: "PAT.Settings.puppetEdge.Choices.rim",
     bokeh: "PAT.Settings.puppetEdge.Choices.bokeh" } });
@@ -41,6 +33,24 @@ export function registerSettings() {
   // STG-20: when a loaded stage has no emotion for an NPC already on stage.
   world("npcEmotionCarry", { type: String, default: "off", choices: {
     off: "PAT.Settings.npcEmotionCarry.Choices.off", continue: "PAT.Settings.npcEmotionCarry.Choices.continue" } });
+
+  // Puppet cards (docs/puppet-card.md), under their own heading.
+  world("showLabels", { type: Boolean, default: true, onChange: refresh });
+  // Puppet cards (docs/puppet-card.md): the active design (CARD-37), who sees the full card (CARD-20), and each
+  // player's own card size (CARD-25).
+  // CARD-37: no fixed choices: the list grows with the Stage Manager's own designs, so the dropdown is drawn when
+  // Game Settings opens (designer.js); the value is a design id, and an unknown id falls back to Name only.
+  world("puppetCardActive", { type: String, default: NAME_ONLY_ID, onChange: refresh });
+  // CARD-35: the Stage Manager's own designs (built-ins live in the code); edited in the Puppet card designer.
+  game.settings.register(MOD, "puppetCardDesigns", { scope: "world", config: false, type: Array, default: [], onChange: refresh });
+  // CARD-08, CARD-09: the designer window (a sub-form, allowed by the amended PAT-39c).
+  game.settings.registerMenu(MOD, "puppetCardDesigner", { name: "PAT.Settings.puppetCardDesigner.Name", label: "PAT.Settings.puppetCardDesigner.Label",
+    hint: "PAT.Settings.puppetCardDesigner.Hint", icon: "fa-solid fa-id-card", type: PuppetCardDesigner, restricted: true });
+  world("puppetCardWho", { type: String, default: "everyone", onChange: refresh, choices: {
+    everyone: "PAT.Settings.puppetCardWho.Choices.everyone", owner: "PAT.Settings.puppetCardWho.Choices.owner",
+    nobody: "PAT.Settings.puppetCardWho.Choices.nobody" } });
+  game.settings.register(MOD, "puppetCardScale", { name: "PAT.Settings.puppetCardScale.Name", hint: "PAT.Settings.puppetCardScale.Hint",
+    scope: "client", config: true, type: Number, default: 1, range: { min: 0.5, max: 2, step: 0.05 }, onChange: refresh });
 
   // Speaking and spotlight
   world("hoverDelay", { type: Number, default: 450, range: { min: 0, max: 2000, step: 50 } });

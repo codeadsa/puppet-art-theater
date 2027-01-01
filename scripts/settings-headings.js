@@ -5,6 +5,7 @@ import { MOD, BACKDROP_DURATIONS } from "./constants.js";
 // Each group starts at its first setting; groups follow registration order (settings.js).
 const GROUPS = [
   { first: "puppetHeight", label: "PAT.SettingsGroup.Stage" },
+  { first: "showLabels", label: "PAT.SettingsGroup.Cards" },
   { first: "hoverDelay", label: "PAT.SettingsGroup.Talk" },
   { first: "faceFeatures", label: "PAT.SettingsGroup.Face" },
   { first: "backdropFx", label: "PAT.SettingsGroup.Backdrop" },

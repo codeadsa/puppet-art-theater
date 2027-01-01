@@ -567,3 +567,40 @@ body.pat-backdrop-up #token-hud, body.pat-backdrop-up #pf2e-hud-token, body.pat-
 }
 .pat-backstage .window-header .pat-stagebar-name.pat-name-flash { animation: pat-name-flash 1.8s ease-out both; border-radius: 4px; }
 
+
+/* Puppet card designer (docs/puppet-card.md CARD-09) */
+.pat-designer .window-content { overflow: auto; padding: 8px 10px; }
+.pat-designer .pat-dz { display: flex; flex-direction: column; gap: 8px; }
+.pat-designer h4 { margin: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.15); font-size: 1em; }
+.pat-designer .pat-dz-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.pat-designer .pat-dz-design { display: flex; align-items: center; gap: 6px; font-weight: bold; }
+.pat-designer .pat-dz-design select { min-width: 240px; }
+.pat-designer .pat-dz-lib { display: flex; flex-wrap: wrap; gap: 4px; }
+.pat-designer .pat-dz-lib button, .pat-designer .pat-dz-foot button, .pat-designer .pat-dz-slicectl button { width: auto; flex: 0 0 auto; padding: 0 8px; line-height: 24px; }
+.pat-designer .pat-dz-note { flex-basis: 100%; margin: 0; font-size: 0.9em; opacity: 0.8; }
+.pat-designer .pat-dz-main { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 12px; }
+.pat-designer textarea[name=template] { width: 100%; min-height: 150px; font-family: var(--font-mono, monospace); font-size: 12px; resize: vertical; }
+.pat-designer .pat-dz-error { margin: 2px 0; color: #ff8a80; font-size: 0.9em; white-space: pre-wrap; }
+.pat-designer .pat-dz-ref { font-size: 0.88em; margin: 4px 0; }
+.pat-designer .pat-dz-ref ul { margin: 4px 0; padding-left: 18px; }
+.pat-designer .pat-dz-ref code { font-size: 0.95em; }
+.pat-designer .pat-dz-grid { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.pat-designer .pat-dz-grid label { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pat-designer .pat-dz-grid input[type=number] { width: 56px; }
+.pat-designer .pat-dz-grid input[name=font] { width: 130px; }
+.pat-designer .pat-dz-src input[type=text] { width: 300px; }
+.pat-designer .pat-dz-src button { width: 28px; flex: 0 0 auto; }
+.pat-designer .pat-dz-canvas { background: repeating-conic-gradient(#3a3a3a 0% 25%, #2e2e2e 0% 50%) 50% / 16px 16px; border-radius: 4px; line-height: 0; }
+.pat-designer .pat-dz-hint { font-size: 0.85em; opacity: 0.75; margin: 4px 0; }
+.pat-designer .pat-dz-actor { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.pat-designer .pat-dz-slice { display: flex; gap: 12px; align-items: flex-start; margin-top: 6px; }
+.pat-designer .pat-dz-slicebox { position: relative; flex: 0 0 auto; outline: 1px solid rgba(255, 255, 255, 0.2); }
+.pat-designer .pat-dz-slicebox canvas { display: block; }
+.pat-designer .pat-dz-line { position: absolute; background: #ff3df0; opacity: 0.9; touch-action: none; }
+.pat-designer .pat-dz-line[data-edge=l], .pat-designer .pat-dz-line[data-edge=r] { top: 0; bottom: 0; width: 3px; margin-left: -1px; cursor: ew-resize; }
+.pat-designer .pat-dz-line[data-edge=t], .pat-designer .pat-dz-line[data-edge=b] { left: 0; right: 0; height: 3px; margin-top: -1px; cursor: ns-resize; }
+.pat-designer .pat-dz-line::after { content: ""; position: absolute; inset: -5px; }   /* an easier grab */
+.pat-designer .pat-dz-slicectl { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-size: 0.9em; }
+.pat-designer .pat-dz-slicectl p { margin: 0; }
+.pat-designer .pat-dz-tilehint { color: #ffd86b; }
+.pat-designer .pat-dz-foot { display: flex; gap: 6px; justify-content: flex-end; border-top: 1px solid rgba(255, 255, 255, 0.15); padding-top: 8px; }

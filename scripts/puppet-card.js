@@ -21,6 +21,20 @@ const DARK_BOX = { fill: 0x000000, alpha: 0.75, radius: 4 };
 const NAME_ONLY_STYLE = { font: "", fontSize: 18, textColor: "#ffffff", align: "center", width: { mode: "fit", pct: 90 }, padX: 8, padY: 2, box: DARK_BOX };
 const CARD_STYLE = { font: "", fontSize: 13, textColor: "#ffffff", align: "center", width: { mode: "puppet", pct: 90 }, padX: 10, padY: 6, box: DARK_BOX };
 
+/**
+ * CARD-33: the bundled frames (the author's, made with Nano Banana; see CREDITS.md). Insets: Parchment & iron as
+ * tools/card-frame-insets.mjs guesses them; Slate & brass set by hand (its rivets hide where the corners end; the tool
+ * guesses 150 / 91), on the image already cropped to the plate.
+ */
+const FRAME_ROOT = `modules/${MOD}/art/card-frames`;
+const FRAMES = {
+  parchment: { key: "Parchment", textColor: "#2a1e14", shadow: false,
+    bg: { src: `${FRAME_ROOT}/parchment-iron.webp`, fit: "slice", crop: { x: 0, y: 0, w: 0, h: 0 }, insets: { l: 127, t: 112, r: 127, b: 112 }, frame: 20, opacity: 1 } },
+  slate: { key: "Slate", textColor: "#f0e8d2", shadow: true,
+    bg: { src: `${FRAME_ROOT}/slate-brass.webp`, fit: "slice", crop: { x: 0, y: 0, w: 0, h: 0 }, insets: { l: 150, t: 136, r: 150, b: 136 }, frame: 20, opacity: 1 } }
+};
+const framed = f => ({ ...CARD_STYLE, padX: 18, padY: 12, textColor: f.textColor, shadow: f.shadow, bg: foundry.utils.deepClone(f.bg) });
+
 /** The built-ins, with their words taken from the language file when they're asked for (CARD-36). */
 export function builtinDesigns() {
   const hp5 = "{{system.attributes.hp.value}}/{{system.attributes.hp.max}}";
@@ -44,6 +58,10 @@ export function builtinDesigns() {
     return [classic(s), `${a[0]} [|] ${a[1]} [|] ${a[2]}`, `${a[3]} [|] ${a[4]} [|] ${a[5]}`].join("\n");
   };
   const d = (id, nameKey, template, style = CARD_STYLE) => ({ id, builtin: true, name: L(`Design.${nameKey}`), pc: { template, ...foundry.utils.deepClone(style) } });
+  const classics = [["pf2e", "ClassicPf2e", classic(pf2)], ["dnd5e", "ClassicDnd5e", classic(dnd)], ["generic", "ClassicGeneric", "[large]{{name}}\n[bar1:hp]\n[bar2]"]];
+  const withFrames = Object.entries(FRAMES).flatMap(([fk, f]) => classics.map(([sys, nameKey, template]) => ({
+    id: `builtin:classic-${sys}-${fk}`, builtin: true, name: `${L(`Design.${nameKey}`)} – ${L(`Frame.${f.key}`)}`, pc: { template, ...framed(f) }
+  })));
   return [
     d("builtin:name-only", "NameOnly", "{{name}}", NAME_ONLY_STYLE),
     d("builtin:name-hp", "NameHp", "[large]{{name}}\n[bar1:hp]"),
@@ -51,24 +69,109 @@ export function builtinDesigns() {
     d("builtin:classic-dnd5e", "ClassicDnd5e", classic(dnd)),
     d("builtin:classic-generic", "ClassicGeneric", "[large]{{name}}\n[bar1:hp]\n[bar2]"),
     d("builtin:stat-pf2e", "StatPf2e", stat(pf2, "system.abilities")),
-    d("builtin:stat-dnd5e", "StatDnd5e", stat(dnd, "system.abilities"))
+    d("builtin:stat-dnd5e", "StatDnd5e", stat(dnd, "system.abilities")),
+    ...withFrames
   ];
 }
 
 export const NAME_ONLY_ID = "builtin:name-only";
-/** The Active design dropdown's choices (language keys, so Foundry translates them when the settings open). */
-export const BUILTIN_CHOICES = {
-  "builtin:name-only": "PAT.Card.Design.NameOnly", "builtin:name-hp": "PAT.Card.Design.NameHp",
-  "builtin:classic-pf2e": "PAT.Card.Design.ClassicPf2e", "builtin:classic-dnd5e": "PAT.Card.Design.ClassicDnd5e",
-  "builtin:classic-generic": "PAT.Card.Design.ClassicGeneric", "builtin:stat-pf2e": "PAT.Card.Design.StatPf2e",
-  "builtin:stat-dnd5e": "PAT.Card.Design.StatDnd5e"
-};
+
+/* -------------------------------------------- */
+/*  Designs: the library (CARD-35 to 38)        */
+/* -------------------------------------------- */
+
+export const DESIGN_FORMAT = "puppet-art-theater.card-design";
+export const DESIGN_VERSION = 1;
+
+/** The Stage Manager's own designs (a hidden world setting; the built-ins live in the code, CARD-36). */
+export function customDesigns() {
+  const list = game.settings.get(MOD, "puppetCardDesigns");
+  return Array.isArray(list) ? list.filter(d => d?.id && d?.pc) : [];
+}
+
+/** Every design: the built-ins first, then the Stage Manager's own. */
+export const allDesigns = () => [...builtinDesigns(), ...customDesigns()];
 
 /** The active design (CARD-37); a design that can't be found falls back to Name only. */
 export function activeDesign() {
-  const all = builtinDesigns();
+  const all = allDesigns();
   const id = game.settings.get(MOD, "puppetCardActive");
   return all.find(d => d.id === id) ?? all.find(d => d.id === NAME_ONLY_ID);
+}
+
+/** A name no other design has (built-ins included), adding " (2)", " (3)"… when taken (CARD-35, 38). */
+export function uniqueName(name, { except = null } = {}) {
+  const base = String(name ?? "").trim().slice(0, 60) || L("Designer.Untitled");
+  const taken = new Set(allDesigns().filter(d => d.id !== except).map(d => d.name.toLowerCase()));
+  if ( !taken.has(base.toLowerCase()) ) return base;
+  for ( let i = 2; ; i++ ) { const n = `${base} (${i})`; if ( !taken.has(n.toLowerCase()) ) return n; }
+}
+
+/** Save (add or replace) one of the Stage Manager's own designs. Built-ins can't be saved over. */
+export async function saveDesign(design) {
+  if ( !design?.id || design.builtin || design.id.startsWith("builtin:") ) throw new Error("built-in designs can't be changed");
+  const clean = { id: design.id, name: uniqueName(design.name, { except: design.id }), version: DESIGN_VERSION, pc: checkStyle(design.pc) };
+  const list = customDesigns().filter(d => d.id !== clean.id);
+  const at = customDesigns().findIndex(d => d.id === clean.id);
+  list.splice(at < 0 ? list.length : at, 0, clean);
+  await game.settings.set(MOD, "puppetCardDesigns", list);
+  return clean;
+}
+
+/** Delete one of the Stage Manager's own designs; the active one can't be deleted (CARD-35). */
+export async function deleteDesign(id) {
+  if ( id === game.settings.get(MOD, "puppetCardActive") ) throw new Error("active");
+  await game.settings.set(MOD, "puppetCardDesigns", customDesigns().filter(d => d.id !== id));
+}
+
+export const newDesignId = () => `d${foundry.utils.randomID(12)}`;
+
+const ALIGNS = ["left", "center", "right"], WIDTHS = ["fit", "puppet", "fixed"];
+const num = (v, lo, hi, dflt) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; };
+/** A design's look, with only known fields and sensible values (used on save and import, CARD-38). */
+export function checkStyle(pc = {}) {
+  const base = CARD_STYLE;
+  const colour = /^#[0-9a-f]{6}$/i.test(pc.textColor ?? "") ? pc.textColor : base.textColor;
+  return {
+    template: String(pc.template ?? "{{name}}").slice(0, 8000),
+    font: String(pc.font ?? "").replace(/[;{}<>"]/g, "").slice(0, 100),
+    fontSize: num(pc.fontSize, 6, 72, base.fontSize),
+    textColor: colour,
+    align: ALIGNS.includes(pc.align) ? pc.align : "center",
+    width: { mode: WIDTHS.includes(pc.width?.mode) ? pc.width.mode : "fit", pct: num(pc.width?.pct, 20, 100, 90) },
+    padX: num(pc.padX, 0, 60, base.padX), padY: num(pc.padY, 0, 60, base.padY),
+    shadow: !!pc.shadow,
+    box: { fill: num(pc.box?.fill, 0, 0xffffff, 0), alpha: num(pc.box?.alpha, 0, 1, 0.75), radius: num(pc.box?.radius, 0, 30, 4) },
+    bg: checkBg(pc.bg)
+  };
+}
+
+/** CARD-30 to 32: a background image and how it's fitted; src "" means the dark box. */
+export function checkBg(bg = {}) {
+  const src = String(bg?.src ?? "").replace(/["<>]/g, "").slice(0, 500);
+  const int = (v, hi) => Math.round(num(v, 0, hi, 0));
+  return {
+    src, fit: bg?.fit === "tile" ? "tile" : "slice",
+    crop: { x: int(bg?.crop?.x, 20000), y: int(bg?.crop?.y, 20000), w: int(bg?.crop?.w, 20000), h: int(bg?.crop?.h, 20000) },
+    insets: { l: int(bg?.insets?.l, 10000), t: int(bg?.insets?.t, 10000), r: int(bg?.insets?.r, 10000), b: int(bg?.insets?.b, 10000) },
+    frame: num(bg?.frame, 4, 80, 20), opacity: num(bg?.opacity, 0.1, 1, 1)
+  };
+}
+
+/** A design as the file Export writes (CARD-38). */
+export const exportData = d => ({ format: DESIGN_FORMAT, version: DESIGN_VERSION, design: { name: d.name, pc: checkStyle(d.pc) } });
+
+/**
+ * Read an imported file's text: refused unless it's a design file of a version this module knows, and not too big.
+ * Returns the new design (not yet saved) or throws with a reason for the notice.
+ */
+export function parseImport(text) {
+  if ( (text?.length ?? 0) > 64 * 1024 ) throw new Error(L("Designer.ImportTooBig"));
+  let data;
+  try { data = JSON.parse(text); } catch(err) { throw new Error(L("Designer.ImportNotDesign")); }
+  if ( (data?.format !== DESIGN_FORMAT) || !data.design?.pc ) throw new Error(L("Designer.ImportNotDesign"));
+  if ( !(Number(data.version) >= 1 && Number(data.version) <= DESIGN_VERSION) ) throw new Error(L("Designer.ImportVersion"));
+  return { id: newDesignId(), name: uniqueName(data.design.name), pc: checkStyle(data.design.pc) };
 }
 
 
@@ -319,7 +422,9 @@ export function reservedHeight(design, s) {
     const barOnly = /{{bar /.test(line) && !line.replace(/{{[^}]*}}/g, "").trim();
     h += /^\s*{{gap}}\s*$/.test(line) ? fs * GAP_K : barOnly ? Math.max(BAR_H * s, fs * 0.9) : textLineH(st, fs);
   }
-  return h + (2 * st.padY * s);
+  h += 2 * st.padY * s;
+  if ( st.bg?.src && (st.bg.fit !== "tile") ) h = Math.max(h, (2 * (st.bg.frame ?? 20) * s) + 2);   // CARD-30: never shorter than its corners
+  return h;
 }
 
 const measure = new Map();
@@ -334,7 +439,41 @@ function textLineH(st, fs) {
 }
 
 function textStyle(st, fs, colour) {
-  return { fontFamily: st.font ? `${st.font}, Signika, sans-serif` : "Signika, sans-serif", fontSize: fs, fill: colour ?? st.textColor ?? "#ffffff", align: "left" };
+  const style = { fontFamily: st.font ? `${st.font}, Signika, sans-serif` : "Signika, sans-serif", fontSize: fs, fill: colour ?? st.textColor ?? "#ffffff", align: "left" };
+  if ( st.shadow ) Object.assign(style, { dropShadow: true, dropShadowColor: "#000000", dropShadowAlpha: 0.85, dropShadowBlur: Math.max(1, fs / 6), dropShadowDistance: Math.max(1, fs / 12), dropShadowAngle: Math.PI / 2 });
+  return style;
+}
+
+/* -------------------------------------------- */
+/*  Backgrounds (CARD-30)                       */
+/* -------------------------------------------- */
+
+const bgTextures = new Map();   // src|crop -> PIXI.Texture, or a Promise while it loads
+/** The background's texture (cropped, CARD-31), or null while it loads; `then` runs once it's ready. */
+function bgTexture(bg, then) {
+  const c = bg.crop ?? {};
+  const key = `${bg.src}|${c.x},${c.y},${c.w},${c.h}`;
+  const have = bgTextures.get(key);
+  if ( have && !(have instanceof Promise) ) return have;
+  if ( !have ) {
+    bgTextures.set(key, (async () => {
+      try {
+        const tex = await foundry.canvas.loadTexture(bg.src);
+        if ( !tex ) throw new Error("no texture");
+        const bw = tex.baseTexture.width, bh = tex.baseTexture.height;
+        const r = c.w ? new PIXI.Rectangle(Math.min(c.x, bw - 1), Math.min(c.y, bh - 1), Math.min(c.w, bw - c.x), Math.min(c.h, bh - c.y)) : null;
+        const out = r ? new PIXI.Texture(tex.baseTexture, r) : tex;
+        bgTextures.set(key, out);
+        return out;
+      } catch(err) {
+        console.warn(`${MOD} | Could not load the card background ${bg.src}`, err);
+        bgTextures.set(key, false);                      // a missing image: the dark box (CARD-38)
+        return false;
+      }
+    })());
+  }
+  Promise.resolve(bgTextures.get(key)).then(t => { if ( t ) then?.(); });
+  return bgTextures.get(key) === false ? false : null;
 }
 
 /**
@@ -345,8 +484,9 @@ export class CardView {
   constructor({ tween } = {}) {
     this.root = new PIXI.Container();
     this.box = new PIXI.Graphics();
+    this.bgLayer = new PIXI.Container();             // the background image (CARD-30), in place of the box
     this.content = new PIXI.Container();
-    this.root.addChild(this.box, this.content);
+    this.root.addChild(this.box, this.bgLayer, this.content);
     this.tween = tween;
     this.bars = [];                 // the last drawn fraction of each bar, in order, so a change slides (CARD-22)
     this.sig = null;
@@ -362,6 +502,7 @@ export class CardView {
    * @param {object} o        { s: size factor, puppetW, spotW, resolution }
    */
   draw(st, lines, { s, puppetW, spotW, resolution }) {
+    this.last = [st, lines, { s, puppetW, spotW, resolution }];
     const sig = JSON.stringify([st, lines.map(l => ({ ...l, parts: l.parts.map(p => p.map(x => (x.t === "bar" ? { t: "bar", style: x.style } : x))) })), Math.round(s * 1000), Math.round(puppetW), Math.round(spotW)]);
     const fracs = lines.flatMap(l => l.parts.flat().filter(x => x.t === "bar").map(x => x.value / x.max));
     if ( sig === this.sig ) { this.#slideBars(fracs); return; }
@@ -407,14 +548,54 @@ export class CardView {
     }
     this.width = inner + (2 * padX);
     this.height = lines.length ? y + padY : 0;
-    this.content.position.set(-inner / 2, 0);
+    let top = 0;
+    // CARD-30: a framed card is never shorter (or narrower) than its corners; the lines stay centred inside.
+    if ( lines.length && st.bg?.src && (st.bg.fit !== "tile") ) {
+      const f = (st.bg.frame ?? 20) * s;
+      const minH = (2 * f) + 2, minW = (2 * f) + 2;
+      if ( this.height < minH ) { top = (minH - this.height) / 2; this.height = minH; }
+      this.width = Math.max(this.width, minW);
+    }
+    this.content.position.set(-inner / 2, top);
     this.box.clear();
+    for ( const c of this.bgLayer.removeChildren() ) c.destroy();
     if ( lines.length ) {
-      const bx = st.box ?? DARK_BOX;
-      this.box.beginFill(bx.fill, bx.alpha).drawRoundedRect(-this.width / 2, 0, this.width, this.height, (bx.radius ?? 4) * Math.min(1, s)).endFill();
+      const drawn = st.bg?.src ? this.#drawBg(st.bg, s) : false;
+      if ( !drawn ) {
+        const bx = st.box ?? DARK_BOX;
+        this.box.beginFill(bx.fill, bx.alpha).drawRoundedRect(-this.width / 2, 0, this.width, this.height, (bx.radius ?? 4) * Math.min(1, s)).endFill();
+      }
     }
     this.barViews = barsOut;
     this.#slideBars(fracs, { instant: this.bars.length !== fracs.length });
+  }
+
+  /**
+   * CARD-30: the background image, 9-slice (the corners drawn at the Frame size, whatever the image's resolution) or
+   * tiled. Returns false when there's none to draw (still loading, or missing: the dark box shows meanwhile).
+   */
+  #drawBg(bg, s) {
+    const tex = bgTexture(bg, () => { if ( this.last && !this.root.destroyed ) { this.sig = null; this.draw(...this.last); } });
+    if ( !tex ) return false;
+    const W = this.width, H = this.height, f = (bg.frame ?? 20) * s;
+    let o;
+    if ( bg.fit === "tile" ) {
+      o = new PIXI.TilingSprite(tex, W, H);
+      const k = (f * 4) / Math.max(1, Math.min(tex.width, tex.height));
+      o.tileScale.set(k);
+    } else {
+      const ins = bg.insets ?? {};
+      const l = ins.l || Math.round(tex.width * 0.25), t = ins.t || Math.round(tex.height * 0.25);
+      const r = ins.r || l, b = ins.b || t;
+      const k = f / Math.max(1, l, t, r, b);              // the largest corner is drawn Frame size
+      o = new PIXI.NineSlicePlane(tex, l, t, r, b);
+      o.scale.set(k);
+      o.width = W / k; o.height = H / k;
+    }
+    o.alpha = bg.opacity ?? 1;
+    o.position.set(-W / 2, 0);
+    this.bgLayer.addChild(o);
+    return true;
   }
 
   /** CARD-28: left part at the left edge, right part at the right edge, the middle centred on the card. */

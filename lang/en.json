@@ -93,7 +93,7 @@
       "Mirror": "Mirror",
       "Label": "Label",
       "NoLabel": "(no label)",
-      "HideLabel": "Hide label",
+      "HideLabel": "Hide puppet card",
       "Preview": "Sneak Peek",
       "PreviewTip": "Sneak Peek: see the current backstage on your screen only, faded, while it's Stopped or Frozen. Players see nothing.",
       "PreviewTag": "SNEAK PEEK (GM only)",
@@ -191,7 +191,8 @@
       "Face": "Face",
       "Backdrop": "Backdrop",
       "PuppetTransitions": "Puppet Transition Animation",
-      "BackdropTransitions": "Backdrop Transition Animation"
+      "BackdropTransitions": "Backdrop Transition Animation",
+      "Cards": "Puppet Cards"
     },
     "Settings": {
       "puppetHeight": {
@@ -208,7 +209,12 @@
       },
       "puppetCardActive": {
         "Name": "Active puppet card design",
-        "Hint": "What the cards under player characters show: their name, or live values such as AC, HP and level. Every other puppet shows just its name. Default: Name only."
+        "Hint": "What the cards under player characters show: their name, or live values such as AC, HP and level. Every other puppet shows just its name. Make your own designs in the Puppet card designer. Default: Name only."
+      },
+      "puppetCardDesigner": {
+        "Name": "Puppet card designer",
+        "Label": "Open the designer",
+        "Hint": "Make and edit your own card designs: the template, the look, a background image, and Export / Import."
       },
       "puppetCardWho": {
         "Name": "Full card shown to",
@@ -998,6 +1004,85 @@
       "spiritSwirl": "magic, vortex, spirits, summoning, ghosts, swirl"
     },
     "Card": {
+      "Designer": {
+        "Title": "Puppet card designer",
+        "Design": "Design",
+        "BuiltIn": "Built-in",
+        "Yours": "Your designs",
+        "ActiveTag": "active",
+        "New": "New",
+        "NewTip": "A new design, starting from Name only",
+        "Duplicate": "Duplicate",
+        "DuplicateTip": "A copy of this design (with any changes you've made)",
+        "Rename": "Rename",
+        "Delete": "Delete",
+        "Export": "Export",
+        "Import": "Import",
+        "BuiltInNote": "A built-in design can't be changed. Edit it freely here, then Save as a new design.",
+        "Template": "Template",
+        "TemplateError": "The template can't be read: {error}",
+        "RefTitle": "What you can write",
+        "RefBody": "<ul><li><code>{{name}}</code> the puppet's name · <code>{{actor.name}}</code> the actor's own name</li><li><code>{{system.attributes.hp.value}}</code> any value of the character (the path depends on the game system)</li><li><code>{{#if …}} … {{else}} … {{/if}}</code> show something only when a condition holds, e.g. <code>{{#if (eq system.attributes.hp.value 0)}}Dying{{/if}}</code></li><li><code>{{numberFormat value sign=true}}</code> a number with its sign (+3)</li><li><code>[fa-heart]</code> a Font Awesome icon</li><li><code>[bar1]</code> <code>[bar2]</code> the token's bars · <code>[bar:valuePath/maxPath]</code> any two values · add <code>:hp</code> (green to red) or <code>:#c33</code> (a colour)</li><li><code>[|]</code> columns: up to three per line (left, centre, right)</li><li><code>[left]</code> <code>[center]</code> <code>[right]</code> align a line · <code>[large]</code> <code>[small]</code> size a line · <code>[gap]</code> an empty line</li></ul><p>A line that fills in as nothing is hidden.</p>",
+        "Look": "Look",
+        "Align": "Align",
+        "AlignLeft": "Left",
+        "AlignCenter": "Centre",
+        "AlignRight": "Right",
+        "Width": "Width",
+        "WidthFit": "Fit the text",
+        "WidthPuppet": "Match the puppet (%)",
+        "WidthFixed": "Fixed (% of the spot)",
+        "FontSize": "Font size",
+        "Font": "Font",
+        "TextColour": "Text colour",
+        "Shadow": "Text shadow",
+        "Padding": "Padding",
+        "Preview": "Preview",
+        "PreviewAs": "Preview with",
+        "NotPc": "not a player character",
+        "PreviewHint": "Drawn as on a 1080p screen, under a half-body puppet. With a background, the one-line and four-line sample cards show how the frame holds.",
+        "Background": "Background",
+        "Image": "Image",
+        "ImageNone": "none: the dark box",
+        "PickTip": "Pick or upload an image",
+        "ClearTip": "No image (the dark box)",
+        "Fit": "Fit",
+        "FitSlice": "9-slice (frames)",
+        "FitTile": "Tile (textures)",
+        "FrameSize": "Frame size",
+        "Opacity": "Opacity",
+        "Cropped": "Cropped to the plate: {w} × {h} px",
+        "UndoCrop": "Undo crop",
+        "Symmetric": "Symmetric (opposite lines move together)",
+        "Reguess": "Guess again",
+        "InsetsInfo": "Slice lines: left {l}, top {t}, right {r}, bottom {b} px",
+        "TryTile": "No frame was found in this image: it may look better with Fit set to Tile.",
+        "ImageMissing": "Could not load the image {src}",
+        "Save": "Save",
+        "SaveAsNew": "Save as new design…",
+        "SaveActive": "Save and make active",
+        "Cancel": "Cancel",
+        "SaveAsNewTitle": "Save as a new design",
+        "NamePrompt": "Name",
+        "RenameTitle": "Rename the design",
+        "Saved": "Saved {name}.",
+        "SavedActive": "Saved {name}; every player character's card now uses it.",
+        "SaveRefused": "The template can't be read, so it wasn't saved. Fix it first (the error is under the template).",
+        "DropTitle": "Unsaved changes",
+        "DropBody": "Drop your unsaved changes to {name}?",
+        "DeleteTitle": "Delete the design",
+        "DeleteBody": "Delete {name}? This can't be undone.",
+        "DeleteActive": "That's the active design: switch to another design first.",
+        "NewName": "New design",
+        "CopyName": "{name} (copy)",
+        "Untitled": "Untitled design",
+        "Imported": "Imported {name}.",
+        "ImportNoImage": "The design's background {src} isn't in this world: the dark box shows until the image is added.",
+        "ImportNoFont": "The font {font} isn't set up in this world: Foundry's default font is used.",
+        "ImportTooBig": "That file is too big to be a card design.",
+        "ImportNotDesign": "That file isn't a Puppet Art Theater card design.",
+        "ImportVersion": "That design was made by a newer version of Puppet Art Theater."
+      },
       "Level": "Level",
       "Abil": { "str": "Str", "dex": "Dex", "con": "Con", "int": "Int", "wis": "Wis", "cha": "Cha" },
       "Design": {
@@ -1008,7 +1093,8 @@
         "ClassicGeneric": "Classic (Generic)",
         "StatPf2e": "Stat block (PF2e)",
         "StatDnd5e": "Stat block (D&D 5e)"
-      }
+      },
+      "Frame": { "Parchment": "Parchment & iron", "Slate": "Slate & brass" }
     }
 }
 }

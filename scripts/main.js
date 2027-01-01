@@ -2,6 +2,7 @@
 import { MOD } from "./constants.js";
 import { registerSettings } from "./settings.js";
 import { registerSettingsHeadings } from "./settings-headings.js";
+import { registerDesignerSettingsUI } from "./designer.js";
 import { createStageLayer } from "./stage-layer.js";
 import { pathOf, registerButton, registerDefaultButtons, wireAllWindows, buttonsList } from "./image-overlay.js";
 import { registerPopoutButtons } from "./popout-buttons.js";
@@ -26,6 +27,7 @@ Hooks.once("init", () => {
   registerMenuSearch();                                 // PAT-44d: first, so Esc clears a search before anything closes
   registerSettings();
   registerSettingsHeadings();
+  registerDesignerSettingsUI();                         // CARD-37: the Active design dropdown lists every design
   registerBackstageKey();                               // PAT-70: Configure Controls, "Open / close Backstage" (B)
   registerDefaultButtons();
   registerPopoutButtons();
