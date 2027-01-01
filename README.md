@@ -5,10 +5,6 @@
 > [!NOTE]
 > Puppet Art Theater is inspired by [Theatre Inserts](https://foundryvtt.com/packages/theatre), with its use of emoji expressions and presenting actors on the screen.
 
-**At a glance:** the Game Master's screen during a scene. Six puppets stand on the stage over a forest backdrop (Borin beaming, Pagma talking, Foxit up to no good), the Actor Lineup along the top holds the players' tokens and a goblin ambush, and **Backstage**, the Game Master's control window, runs it all. Players see the same stage, without Backstage.
-
-[![The Game Master's screen: six puppets on the stage over a forest backdrop, the Backstage window at the top right, the Actor Lineup at the top and Foundry's hotbar at the bottom](docs/guide/assets/media/gm-screen.webp)](docs/guide/assets/media/gm-screen.webp)
-
 A Foundry VTT (v14) module that turns character art into a live stage over your map. The GM (the **Stage Manager**) runs the show from the **Backstage** window; the players (the **puppet actors**) watch their characters and NPCs step onto the stage, talk, react and emote, over a backdrop that sets the mood. Dynamic characters with idle blinking and expressions, backdrops with weather, creatures and one-time effects, and whole scenes saved as stages you can go live with in one click.
 
 | An example backdrop… | …can express a variety of moods by adding filters |
@@ -28,6 +24,10 @@ A Foundry VTT (v14) module that turns character art into a live stage over your 
 | ![Pagma playing Rage, Confused, Beaming and Love](docs/guide/assets/media/pagma-emotions.webp) |
 
 ## Quick start
+
+**At a glance:** the Game Master's screen during a scene. Six puppets stand on the stage over a forest backdrop (Borin beaming, Pagma talking, Foxit up to no good), the Actor Lineup along the top holds the players' tokens and a goblin ambush, and **Backstage**, the Game Master's control window, runs it all. Players see the same stage, without Backstage.
+
+[![The Game Master's screen: six puppets on the stage over a forest backdrop, the Backstage window at the top right, the Actor Lineup at the top and Foundry's hotbar at the bottom](docs/guide/assets/media/gm-screen.webp)](docs/guide/assets/media/gm-screen.webp)
 
 1. Enable **Puppet Art Theater** in your world.
 2. Press **B** (or the theatre-masks button in the token controls) to open **Backstage**.
