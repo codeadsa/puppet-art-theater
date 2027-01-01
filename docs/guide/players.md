@@ -49,6 +49,7 @@ With the backdrop up you can't see the map, so your tokens wait for you in the *
 
 *An ambush! Your own token (Elowen, selected) comes first. After the line are the tokens the Stage Manager has shared with you: three goblins and two wolves. Grub, the first goblin, is **targeted**: see the orange corner arrows.*
 
+- Each picture is your **token's** image (the one on the map), so it may differ from your portrait on the stage.
 - **Click** your token to select it, just as if you'd clicked it on the map. Your usual token HUD and macros work.
 - **Double-click** it to open your character sheet.
 - **Rest the mouse on any token and press T** to target it (**Shift+T** adds another target). It's a real Foundry target, with the usual arrows, so your **attacks, spells and checks roll against it** as normal.

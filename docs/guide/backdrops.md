@@ -80,6 +80,8 @@ While a backdrop covers the map, players can't see their tokens. The **Actor Lin
 
 ![The GM's Actor Lineup in an ambush: the player's Elowen, then three goblins and two wolves, each with a share eye, and Hide all](assets/shots/actor-lineup.webp)
 
+> **ℹ️ Note:** The lineup shows each **token's own image**, not the actor's portrait, so a character may look different here than on the stage (puppets always use the portrait). That's on purpose: each lineup picture stands in for a token on the map (click it to select, **T** to target); goblins made from one actor can still each have their own look; and a disguised NPC (a token renamed "Hooded Figure") doesn't give itself away with its real portrait. To change how a character looks in the lineup, change its token's image.
+
 **For players**, it shows each token on the scene that they **own**, plus any the GM shares.
 
 - **Click** a token: selects the real token on the map, so your usual token HUD and macros work.
