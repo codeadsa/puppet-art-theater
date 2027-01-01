@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <!-- Puppet Art Theater: Focus Point icon. A simple two-tone teardrop flame (the tip leaning a little), drawn for the module. -->
-  <!-- outer flame (the lighter tone) -->
-  <path d="M70 6 C62 30 28 50 28 82 C28 105 45 121 64 121 C83 121 100 105 100 82 C100 58 80 40 70 6 Z"
-        fill="#b98cff" stroke="#000000" stroke-width="7" stroke-linejoin="round"/>
-  <!-- inner flame (the strong tone) -->
-  <path d="M67 56 C63 74 45 82 45 97 C45 109 54 115 64 115 C74 115 83 109 83 97 C83 82 70 76 67 56 Z"
-        fill="#6a2cff" stroke="#000000" stroke-width="5" stroke-linejoin="round"/>
-</svg>

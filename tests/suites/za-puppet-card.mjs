@@ -173,7 +173,7 @@ test(["CARD-13b", "CARD-28"], "counters: lit and dimmed icons, hide0, four colum
         hidden: f("[pips:0/4:skull:hide0]").length, shown: f("[pips:2/4:skull:hide0]")[0]?.parts[0][0]?.value, noMax: f("[pips:0/0:star]").length,
         four: f("[pips:1/3:star] [|] [pips:0/4:skull:hide0] [|] [pips:1/3:tint:hide0] [|] [pips:2/3:dice-d20]")[0]?.parts.map(p => p.length),
         fifth: JSON.stringify(f("A [|] B [|] C [|] D [|] E")[0]?.parts.at(-1)),
-        img: f("[pips:1/2:img=modules/puppet-art-theater/art/card-icons/focus-flame.svg]")[0]?.parts[0][0]?.icon,
+        img: f("[pips:1/2:img=modules/puppet-art-theater/art/card-icons/focus-star.svg]")[0]?.parts[0][0]?.icon,
         builtinLine: C.builtinDesigns().find(d => d.id === "builtin:classic-pf2e").pc.template.split("\\n").at(-1) }`);
     t.check("a fixed counter: 1 of 3 lit, with its icon and colour", r.fixed?.t === "pips" && r.fixed.value === 1 && r.fixed.max === 3 && r.fixed.icon === "dice-d20" && r.fixed.color === "#d33", JSON.stringify(r.fixed));
     t.check("a path to an object with value and max", r.obj?.value === 24 && r.obj?.max === 10, JSON.stringify(r.obj));
@@ -182,8 +182,8 @@ test(["CARD-13b", "CARD-28"], "counters: lit and dimmed icons, hide0, four colum
     t.check("a max of 0 isn't shown", r.noMax === 0, String(r.noMax));
     t.check("four columns keep their places when a counter hides (the empty one stays)", JSON.stringify(r.four) === "[1,0,1,1]", JSON.stringify(r.four));
     t.check("a fourth divider shows as text", r.fifth.includes("[|]"), r.fifth);
-    t.check("an image icon (img=path)", r.img === "img=modules/puppet-art-theater/art/card-icons/focus-flame.svg", r.img);
-    t.check("Classic (PF2e) ends with the counter line (Focus, Dying, Wounded, Hero Points)", /focus-flame.*dying.*blood-drop.*heroPoints/.test(r.builtinLine), r.builtinLine);
+    t.check("an image icon (img=path)", r.img === "img=modules/puppet-art-theater/art/card-icons/focus-star.svg", r.img);
+    t.check("Classic (PF2e) ends with the counter line (Focus, Dying, Wounded, Hero Points)", /focus-star.*dying.*blood-drop.*heroPoints/.test(r.builtinLine), r.builtinLine);
     const real = await t.g(`const C = await import("/modules/puppet-art-theater/scripts/puppet-card.js"); const a = game.actors.getName("Borin (card test)");
       await a.increaseCondition("dying"); await a.increaseCondition("dying"); await a.increaseCondition("wounded"); await new Promise(res => setTimeout(res, 1200));
       const line = C.fillTemplate(C.builtinDesigns().find(d => d.id === "builtin:classic-pf2e").pc.template, { actor: a, token: null, label: "x" }).lines.at(-1);
