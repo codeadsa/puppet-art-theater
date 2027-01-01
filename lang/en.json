@@ -1044,7 +1044,7 @@
         "Background": "Background",
         "Image": "Image",
         "ImageNone": "none: the dark box",
-        "PickTip": "Choose an image already in Foundry (the file picker)", "Upload": "Upload…", "UploadIcon": "Upload icon…", "UploadIconTip": "Upload a JPG, PNG or SVG (into {dir}) and write img=its-path at the cursor, for a counter's icon. PNG or SVG with a transparent background look best.", "UploadIconType": "A counter icon must be a JPG, PNG or SVG file.", "IconInserted": "Wrote {text} at the cursor: use it as a counter's icon, e.g. [pips:path:{text}].", "UploadTip": "Upload an image from your computer into {dir}", "Uploaded": "Uploaded {path}.", "UploadFailed": "The image couldn't be uploaded.", "UploadNotImage": "That file isn't an image.",
+        "PickTip": "Choose an image already in Foundry (the file picker)", "HelpTip": "Open the template guide: layout, pieces, values and rules", "Upload": "Upload…", "UploadIcon": "Upload icon…", "UploadIconTip": "Upload a JPG, PNG or SVG (into {dir}) and write img=its-path at the cursor, for a counter's icon. PNG or SVG with a transparent background look best.", "UploadIconType": "A counter icon must be a JPG, PNG or SVG file.", "IconInserted": "Wrote {text} at the cursor: use it as a counter's icon, e.g. [pips:path:{text}].", "UploadTip": "Upload an image from your computer into {dir}", "Uploaded": "Uploaded {path}.", "UploadFailed": "The image couldn't be uploaded.", "UploadNotImage": "That file isn't an image.",
         "ClearTip": "No image (the dark box)",
         "Fit": "Fit",
         "FitSlice": "9-slice (frames)",

@@ -459,7 +459,8 @@ function glyph(name) {
 
 const BAR_H = 8;                    // a bar's thickness, px at design size
 const BAR_MIN_W = 120;              // CARD-13
-const GAP_K = 0.6;                  // a [gap] line's height, × the font size
+const GAP_K = 0.6;
+const PIPS_K = 1.35;                // a counter icon's size, × the line's font size (CARD-13b)                  // a [gap] line's height, × the font size
 const SEG_GAP = 4;                  // between segments (an icon and its text), px at design size
 const COL_GAP = 10;                 // the least space between columns, px at design size
 
@@ -493,7 +494,8 @@ export function reservedHeight(design, s) {
     const size = /{{size "large"}}/.test(line) ? 1.25 : /{{size "small"}}/.test(line) ? 0.8 : 1;
     const fs = st.fontSize * size * s;
     const barOnly = /{{(hp)?bar /.test(line) && !line.replace(/{{[^}]*}}/g, "").trim();
-    h += /^\s*{{gap}}\s*$/.test(line) ? fs * GAP_K : barOnly ? Math.max(BAR_H * s, fs * 0.9) : textLineH(st, fs);
+    const pipsH = /{{pips /.test(line) ? (fs * PIPS_K) + (2 * ICON_OUTLINE * s) + (2 * s) : 0;   // counters: as tall as their icons
+    h += /^\s*{{gap}}\s*$/.test(line) ? fs * GAP_K : barOnly ? Math.max(BAR_H * s, fs * 0.9) : Math.max(textLineH(st, fs), pipsH);
   }
   h += 2 * st.padY * s;
   if ( st.bg?.src && (st.bg.fit !== "tile") ) h = Math.max(h, (2 * (st.bg.frame ?? 20) * s) + 2);   // CARD-30: never shorter than its corners
@@ -688,7 +690,10 @@ export class CardView {
       const partW = parts.map(p => p.reduce((a, x) => a + x.w, 0) + (Math.max(0, p.length - 1) * segGap));
       const hasBar = parts.some(p => p.some(x => x.bar));
       const barOnly = hasBar && parts.every(p => p.every(x => x.bar));
-      const h = line.gap && !parts.some(p => p.length) ? fs * GAP_K : barOnly ? Math.max(BAR_H * s, fs * 0.9) : textLineH(st, fs);
+      let h = line.gap && !parts.some(p => p.length) ? fs * GAP_K : barOnly ? Math.max(BAR_H * s, fs * 0.9) : textLineH(st, fs);
+      // A line with counters is tall enough for their icons (taller than text), so they never overlap the line above.
+      const pipsH = Math.max(0, ...parts.flat().filter(x => x.pips).map(x => x.o.height));
+      if ( pipsH ) h = Math.max(h, pipsH + (2 * s));
       return { line, fs, parts, partW, h };
     });
     // 2. The card's inner width (CARD-29), capped at the spot's width (CARD-24).
@@ -768,7 +773,7 @@ export class CardView {
    */
   #pips(seg, fs, s, resolution) {
     const c = new PIXI.Container();
-    const gap = Math.max(1, 2.5 * s), size = fs * 1.35, d = ICON_OUTLINE * s;
+    const gap = Math.max(1, 2.5 * s), size = fs * PIPS_K, d = ICON_OUTLINE * s;
     const isImg = seg.icon.startsWith("img=");
     const tex = isImg ? iconTexture(seg.icon.slice(4), () => this.#redrawLate()) : null;
     const ch = isImg ? "" : glyph(seg.icon);

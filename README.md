@@ -51,10 +51,10 @@ New to it? The guide's **[Getting started](docs/guide/getting-started.md)** walk
 
 ### Puppet cards
 - Each puppet stands on a **card** with its name. For **player characters** it can show **live values from the character sheet**: AC, HP with a bar, speed, level and class, ability modifiers. It updates as they take damage or level up.
-- Ready-made **designs** for PF2e, D&D 5e and any system, or make your own in the **Puppet card designer**: icons, bars, up to three columns, a live preview, and a **background image** of your choice that keeps its frame crisp at any size (two framed backgrounds included).
+- Ready-made **designs** for PF2e, D&D 5e and any system, or make your own in the **Puppet card designer**: icons, an HP bar with temp HP, counters (Focus, Dying, Wounded, Hero Points…), up to four columns, a live preview, and a **background image** of your choice that keeps its frame crisp at any size (two framed backgrounds included).
 - Choose who sees the numbers: everyone, only the character's owner and the GM, or nobody.
 
-*More in the guide:* [Puppet cards](docs/guide/puppet-cards.md) · [Making a plate that slices well](docs/guide/puppet-cards.md#making-a-plate-that-slices-well)
+*More in the guide:* [Puppet cards](docs/guide/puppet-cards.md) · [Templates: layout, features and rules](docs/guide/puppet-card-templates.md) · [Making a plate that slices well](docs/guide/puppet-cards.md#making-a-plate-that-slices-well)
 
 ### Dynamic characters
 - Faces are found in the art automatically, so puppets come alive: **idle blinking**, a **talking mouth**, and **expressions** drawn right onto the portrait.

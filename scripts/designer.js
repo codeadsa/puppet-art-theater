@@ -12,6 +12,8 @@ const { ApplicationV2, DialogV2 } = foundry.applications.api;
 const loc = (k, data) => (data ? game.i18n.format(`PAT.Card.Designer.${k}`, data) : game.i18n.localize(`PAT.Card.Designer.${k}`));
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 const PREVIEW_W = 440, PREVIEW_H = 330;
+/** The guide's reference for templates: layout, pieces, values and rules (the ? button in the title bar). */
+export const TEMPLATE_GUIDE_URL = "https://codeadsa.github.io/puppet-art-theater/puppet-card-templates.html";
 /** Sizes the preview pretends: a half-body puppet and its spot on a 1080p screen (CARD-25). */
 const PREVIEW_PUPPET_W = 307, PREVIEW_SPOT_W = 320;
 
@@ -57,10 +59,25 @@ export class PuppetCardDesigner extends ApplicationV2 {
 
   _replaceHTML(result, content) {
     content.replaceChildren(result);
+    this.#helpButton();
     this.#mountPreview(content);
     this.#wire(content);
     this.#refreshPreview();
     if ( this.draft.pc.bg.src ) this.#loadImage({ guess: false });
+  }
+
+  /** A ? button in the title bar, before the close button: opens the template reference in the browser. */
+  #helpButton() {
+    const header = this.window?.header;
+    if ( !header || header.querySelector(".pat-dz-help") ) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "header-control icon fa-solid fa-circle-question pat-dz-help";
+    b.dataset.tooltip = loc("HelpTip");
+    b.setAttribute("aria-label", loc("HelpTip"));
+    b.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); window.open(TEMPLATE_GUIDE_URL, "_blank", "noopener"); });
+    const close = header.querySelector('[data-action="close"]');
+    if ( close ) header.insertBefore(b, close); else header.append(b);
   }
 
   _onClose(options) {

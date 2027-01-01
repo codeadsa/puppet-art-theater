@@ -19,8 +19,8 @@ The module comes with these built-in designs:
 | Design | Shows |
 |---|---|
 | **Name only** (the default) | Just the name, exactly like the old label |
-| **Name + HP bar** | The name and an HP bar (any game system) |
-| **Classic (PF2e)** / **Classic (D&D 5e)** | Name; AC, HP and speed in three columns; an HP bar; level and class; counters (PF2e: Focus Points, Dying, Wounded, Hero Points; D&D 5e: Inspiration, death saves at 0 HP, Exhaustion) |
+| **Name + HP bar** | The name and an HP bar with temp HP (any game system) |
+| **Classic (PF2e)** / **Classic (D&D 5e)** | Name; AC, HP (with temp HP) and speed in three columns; an HP bar; level and class; a row of counters (PF2e: Focus Points, Dying and Wounded when above 0, Hero Points; D&D 5e: Inspiration, death saves at 0 HP, Exhaustion when above 0) |
 | **Classic (Generic)** | Name and the token's two bars (any game system) |
 | **Stat block (PF2e)** / **Stat block (D&D 5e)** | Classic, plus the six ability modifiers |
 | **Classic … – Parchment & iron** / **– Slate & brass** | Classic, on a framed background |
@@ -52,7 +52,7 @@ The floor bar grows by itself to fit the active design's tallest card, so puppet
 
 ## The designer
 
-Open **Game Settings → Puppet Art Theater → Puppet card designer** to make your own designs.
+Open **Game Settings → Puppet Art Theater → Puppet card designer** to make your own designs. The **?** button in its title bar opens the [template reference](puppet-card-templates.md).
 
 ![The Puppet card designer](assets/shots/card-designer.webp)
 
@@ -60,7 +60,7 @@ Open **Game Settings → Puppet Art Theater → Puppet card designer** to make y
   - **New** starts from Name only. **Duplicate** copies the design you're looking at, with your changes.
   - **Rename** and **Delete** work on your own designs. The active design can't be deleted: switch to another first.
   - **Export** saves the design as a small file. **Import** loads one, for example from another world or another GM.
-- **Template** (left): what the card shows, one line per card line. See [Writing a template](#writing-a-template).
+- **Template** (left): what the card shows, one line per card line. See [Writing a template](#writing-a-template). **Upload icon…** beside it adds an image for a counter.
 - **Look**: alignment, width, font size, font, text colour, text shadow and padding.
 - **Preview** (right): the card, filled in for the character you pick, drawn as on a 1080p screen.
 - **Background** (below): an image behind the card. See [Backgrounds](#backgrounds).
@@ -70,51 +70,38 @@ Open **Game Settings → Puppet Art Theater → Puppet card designer** to make y
 
 ## Writing a template
 
-A template is text with values in double braces. It uses **Handlebars**, the template language Foundry itself uses, plus a few short pieces in square brackets.
+A template is text with values in double braces, one line per card line. It uses **Handlebars**, the template language Foundry itself uses, plus short pieces in square brackets for icons, bars, counters and layout. This is the built-in *Classic (PF2e)*:
 
 ```
 [large]{{name}}
-[fa-shield] {{system.attributes.ac.value}} [|] [fa-heart] {{system.attributes.hp.value}}/{{system.attributes.hp.max}} [|] [fa-person-running] {{system.movement.speeds.land.value}}
+[fa-shield] {{system.attributes.ac.value}} [|] [fa-heart] {{system.attributes.hp.value}}/{{system.attributes.hp.max}}{{#if system.attributes.hp.temp}} (+{{system.attributes.hp.temp}}){{/if}} [|] [fa-person-running] {{system.movement.speeds.land.value}}
 [hpbar]
 Level {{system.details.level.value}}{{#if class}}: {{class.name}}{{/if}}
+[pips:system.resources.focus:img=…/focus-star.svg] [|] [pips:system.attributes.dying:img=…/skull.svg:hide0] [|] [pips:system.attributes.wounded:img=…/blood-drop.svg:hide0] [|] [pips:system.resources.heroPoints:img=…/d20.svg]
 ```
+
+The essentials:
 
 | Write | To get |
 |---|---|
-| `{{name}}` | The puppet's name (its token name, or the name you typed in Backstage) |
-| `{{actor.name}}` | The actor's own name |
-| `{{system.…}}` | Any value of the character. The paths depend on the game system (see below). |
-| `{{#if …}} … {{else}} … {{/if}}` | Something only when a condition holds, e.g. `{{#if (eq system.attributes.hp.value 0)}}[fa-skull] Dying{{/if}}` |
-| `{{numberFormat value sign=true}}` | A number with its sign: `+3` |
-| `[fa-heart]` | Any Font Awesome icon Foundry has (search [fontawesome.com](https://fontawesome.com/icons) for names) |
-| `[hpbar]` | An HP bar: reads the character's HP (`system.attributes.hp`: current, max and temp), or the token's Bar 1 if it has none. Temp HP shows as a light blue segment after the fill. |
-| `[hpbar:system.health]` | The same, from an HP object elsewhere (with `value`, `max` and `temp` inside) |
-| `[hpbar:currentPath/maxPath/tempPath]` | The same, from three paths you give (temp is optional) |
-| `[bar1]` `[bar2]` | A bar for the token's Bar 1 or Bar 2 (the same value as on the map): for other resources, such as Focus Points |
-| `[pips:path:icon]` | A counter: one icon per point up to the max, the current number lit and the rest greyed, e.g. `[pips:system.resources.heroPoints:dice-d20:#d33]` for Hero Points. The path can also be `value/max`. |
-| `:hide0` at the end of a counter | Only shown once it's above 0 (Dying, Wounded) |
-| `img=path` as a counter's icon | An image instead of a Font Awesome icon: **Upload icon…** (beside the template) uploads a JPG, PNG or SVG and writes this at the cursor. PNG or SVG with a transparent background look best (the card outlines the image's shape). |
-| `[bar:valuePath/maxPath]` | A bar for any two values |
-| `:green-red` or `:#c33` after a bar | Colour only (it doesn't choose the value): green to red as it empties, or a colour of your choice. `[hpbar]` is green-red unless you give a colour. |
-| `[\|]` | Columns: up to four on a line (with four, each is centred in its quarter) |
-| `[left]` `[center]` `[right]` | Align one line |
-| `[large]` `[small]` | Make one line bigger or smaller |
-| `[gap]` | An empty line |
+| `{{name}}` · `{{system.…}}` | The puppet's name · any value of the character |
+| `{{#if …}} … {{/if}}` | Something only when a condition holds |
+| `[fa-heart]` | A Font Awesome icon |
+| `[hpbar]` | An HP bar, with temp HP as a light blue segment |
+| `[bar1]` `[bar2]` | The token's Bar 1 / Bar 2 |
+| `[pips:path:icon]` | A counter: one icon per point, the current number lit (add `:hide0` to show it only above 0) |
+| `[\|]` | Columns: up to four on a line |
+| `[large]` `[small]` · `[left]` `[center]` `[right]` · `[gap]` | Size or align a line · an empty line |
 
-A line that fills in as nothing (a value the character doesn't have, or an `{{#if}}` that doesn't hold) is hidden. If a template can't be read (a missing `{{/if}}`, say), the designer shows the problem under the box and won't save it.
+**Every piece, every rule and many examples are in [Puppet card templates: layout, features and rules](puppet-card-templates.md)**, which the **?** button in the designer's title bar opens.
 
-> **💡 Tip:** Handlebars can read a character's values but can never run anything. A template can't change or delete an actor.
+> **💡 Tip:** A line that fills in as nothing is hidden, so a value a character doesn't have, or a condition that doesn't hold, leaves no gap. A template can read a character's values but never change anything.
 
-**Finding a value's path:** open the character's actor in the browser console (`game.actors.getName("Borin").system`) and follow the names down. Some common ones:
+### Counter icons
 
-| | PF2e | D&D 5e |
-|---|---|---|
-| AC | `system.attributes.ac.value` | `system.attributes.ac.value` |
-| HP | `system.attributes.hp.value` / `.max` | `system.attributes.hp.value` / `.max` |
-| Speed | `system.movement.speeds.land.value` | `system.attributes.movement.walk` |
-| Level | `system.details.level.value` | `system.details.level` |
-| Class | `{{class.name}}` | `{{#each classes}}{{name}}{{/each}}` |
-| Strength modifier | `system.abilities.str.mod` | `system.abilities.str.mod` |
+Counters draw one icon per point: lit in colour for the current number, the rest the same mid-grey. Every counter icon has the same thin black outline, so it reads on any background. Four icons come with the module, drawn for it: a two-tone purple **star** (Focus Points), a white **skull** (Dying, D&D 5e's failed death saves), a **blood drop** (Wounded) and a red **d20** (Hero Points).
+
+For your own, **Upload icon…** (beside the template) uploads a JPG, PNG or SVG into your world's `puppet-cards` folder and writes `img=its-path` at the cursor, ready to use in a counter. PNG or SVG with a transparent background look best.
 
 ## Backgrounds
 
