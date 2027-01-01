@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Puppet Art Theater: Focus Point icon (a curling spirit flame). Drawn for the module. -->
+  <defs>
+    <linearGradient id="fill" x1="0.35" y1="0" x2="0.55" y2="1">
+      <stop offset="0" stop-color="#e35cff"/>
+      <stop offset="0.45" stop-color="#8a5cff"/>
+      <stop offset="0.8" stop-color="#5b8dff"/>
+      <stop offset="1" stop-color="#5ff2ff"/>
+    </linearGradient>
+  </defs>
+  <!-- the flame: a sharp tip that flows down the right side into a round base, the left edge curling inward -->
+  <path d="M66 6 C74 20 102 34 108 58 C114 82 104 112 78 118 C54 124 34 110 36 88 C37 74 46 66 52 60 C58 54 58 46 54 40 C50 30 56 16 66 6 Z"
+        fill="url(#fill)" stroke="#000000" stroke-width="7" stroke-linejoin="round"/>
+  <!-- the small flick on the left -->
+  <path d="M30 50 C20 58 20 74 30 80 C37 84 42 76 38 68 C35 62 35 56 37 50 C35 48 32 48 30 50 Z"
+        fill="url(#fill)" stroke="#000000" stroke-width="6" stroke-linejoin="round"/>
+  <!-- the inner curl of the body -->
+  <path d="M80 98 C70 102 62 92 68 85 C74 78 85 82 83 91" fill="none" stroke="#000000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- highlights -->
+  <path d="M82 24 C92 34 98 44 99 56" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="4" stroke-linecap="round"/>
+  <path d="M100 86 C100 96 96 104 88 110" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -100,7 +100,10 @@ export class PuppetCardDesigner extends ApplicationV2 {
           <h4>${esc(loc("Template"))}</h4>
           <textarea name="template" spellcheck="false" rows="9">${esc(pc.template)}</textarea>
           <p class="pat-dz-error" hidden></p>
-          <details class="pat-dz-ref"><summary>${esc(loc("RefTitle"))}</summary>${loc("RefBody")}</details>
+          <div class="pat-dz-tplbar">
+            <details class="pat-dz-ref"><summary>${esc(loc("RefTitle"))}</summary>${loc("RefBody")}</details>
+            <button type="button" data-act="uploadIcon" data-tooltip="${esc(loc("UploadIconTip", { dir: uploadDir() }))}"><i class="fa-solid fa-upload"></i> ${esc(loc("UploadIcon"))}</button>
+          </div>
           <h4>${esc(loc("Look"))}</h4>
           <div class="pat-dz-grid">
             <label>${esc(loc("Align"))} ${sel("align", pc.align, { left: loc("AlignLeft"), center: loc("AlignCenter"), right: loc("AlignRight") })}</label>
@@ -283,6 +286,24 @@ export class PuppetCardDesigner extends ApplicationV2 {
               const path = await uploadCardImage(file);
               ui.notifications.info(loc("Uploaded", { path }));
               await this.#setImage(path);
+            } catch(err) { ui.notifications.error(String(err?.message ?? err)); }
+          }, { once: true });
+          return input.click();
+        }
+        case "uploadIcon": {                             // CARD-13b: an image for a counter's icon: uploaded, then img=path at the cursor
+          const input = document.createElement("input");
+          input.type = "file"; input.accept = "image/*";
+          input.addEventListener("change", async () => {
+            const file = input.files?.[0];
+            if ( !file ) return;
+            try {
+              const path = await uploadCardImage(file);
+              const ta = this.element.querySelector("textarea[name=template]");
+              const at = ta.selectionStart ?? ta.value.length, text = `img=${path}`;
+              ta.value = ta.value.slice(0, at) + text + ta.value.slice(ta.selectionEnd ?? at);
+              ta.dispatchEvent(new Event("input", { bubbles: true }));
+              ta.focus(); ta.setSelectionRange(at + text.length, at + text.length);
+              ui.notifications.info(loc("IconInserted", { text }));
             } catch(err) { ui.notifications.error(String(err?.message ?? err)); }
           }, { once: true });
           return input.click();

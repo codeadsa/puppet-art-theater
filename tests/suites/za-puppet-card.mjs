@@ -16,7 +16,7 @@ async function cardStage(t, { design = "builtin:classic-pf2e", who = "everyone" 
   const ids = await t.g(`const p1 = game.users.getName("Player 1");
     const old = game.actors.getName("Borin (card test)"); if ( old ) await old.delete();
     const a = await Actor.create({ name: "Borin (card test)", type: "npc", img: "pat-test-art/Puppet_Dwarf.png", ownership: { default: 0, [p1.id]: 3 },
-      system: { attributes: { hp: { value: 24, max: 31 }, ac: { value: 19 } }, details: { level: { value: 3 } } } });
+      system: { attributes: { hp: { value: 24, max: 31 }, ac: { value: 19 } }, details: { level: { value: 3 } }, resources: { focus: { value: 1, max: 2 } } } });
     const pc = await S.addPuppet({ img: a.img, actorUuid: a.uuid, label: "Borin" }); await S.movePuppet(pc, 0, 0); await S.toggleEye(pc);
     const npc = await S.addPuppet({ img: "pat-test-art/Puppet_Samurai.png", label: "Kenji" }); await S.movePuppet(npc, 5, 0); await S.toggleEye(npc);
     await S.showStage(); return { pc, npc, actor: a.id }`);
@@ -161,5 +161,34 @@ test(["CARD-13a", "CARD-14"], "temp HP shows in the Classic design's text and as
       return C.fillTemplate("[hpbar]", { actor: a, token: null, label: "x" }).lines[0].parts[0][0]`);
     t.check("[hpbar] carries the temp HP", st.temp === 5, JSON.stringify(st));
     t.info("the segment's look (light blue after the fill, the bar rescaling past max) is drawing only; checked by eye");
+  } finally { await cleanup(t); }
+});
+
+test(["CARD-13b", "CARD-28"], "counters: lit and dimmed icons, hide0, four columns", async t => {
+  await cardStage(t);
+  try {
+    const r = await t.g(`const C = await import("/modules/puppet-art-theater/scripts/puppet-card.js"); const a = game.actors.getName("Borin (card test)");
+      const f = src => C.fillTemplate(src, { actor: a, token: null, label: "x" }).lines;
+      return { fixed: f("[pips:1/3:dice-d20:#d33]")[0]?.parts[0][0], obj: f("[pips:system.attributes.hp:circle]")[0]?.parts[0][0],
+        hidden: f("[pips:0/4:skull:hide0]").length, shown: f("[pips:2/4:skull:hide0]")[0]?.parts[0][0]?.value, noMax: f("[pips:0/0:star]").length,
+        four: f("[pips:1/3:star] [|] [pips:0/4:skull:hide0] [|] [pips:1/3:tint:hide0] [|] [pips:2/3:dice-d20]")[0]?.parts.map(p => p.length),
+        fifth: JSON.stringify(f("A [|] B [|] C [|] D [|] E")[0]?.parts.at(-1)),
+        img: f("[pips:1/2:img=modules/puppet-art-theater/art/card-icons/focus-flame.svg]")[0]?.parts[0][0]?.icon,
+        builtinLine: C.builtinDesigns().find(d => d.id === "builtin:classic-pf2e").pc.template.split("\\n").at(-1) }`);
+    t.check("a fixed counter: 1 of 3 lit, with its icon and colour", r.fixed?.t === "pips" && r.fixed.value === 1 && r.fixed.max === 3 && r.fixed.icon === "dice-d20" && r.fixed.color === "#d33", JSON.stringify(r.fixed));
+    t.check("a path to an object with value and max", r.obj?.value === 24 && r.obj?.max === 10, JSON.stringify(r.obj));
+    t.check("hide0 at 0: not shown (the line hides)", r.hidden === 0, String(r.hidden));
+    t.check("hide0 above 0: shown like any counter", r.shown === 2, String(r.shown));
+    t.check("a max of 0 isn't shown", r.noMax === 0, String(r.noMax));
+    t.check("four columns keep their places when a counter hides (the empty one stays)", JSON.stringify(r.four) === "[1,0,1,1]", JSON.stringify(r.four));
+    t.check("a fourth divider shows as text", r.fifth.includes("[|]"), r.fifth);
+    t.check("an image icon (img=path)", r.img === "img=modules/puppet-art-theater/art/card-icons/focus-flame.svg", r.img);
+    t.check("Classic (PF2e) ends with the counter line (Focus, Dying, Wounded, Hero Points)", /focus-flame.*dying.*blood-drop.*heroPoints/.test(r.builtinLine), r.builtinLine);
+    const real = await t.g(`const C = await import("/modules/puppet-art-theater/scripts/puppet-card.js"); const a = game.actors.getName("Borin (card test)");
+      await a.increaseCondition("dying"); await a.increaseCondition("dying"); await a.increaseCondition("wounded"); await new Promise(res => setTimeout(res, 1200));
+      const line = C.fillTemplate(C.builtinDesigns().find(d => d.id === "builtin:classic-pf2e").pc.template, { actor: a, token: null, label: "x" }).lines.at(-1);
+      return line.parts.map(p => p[0] ? p[0].value + "/" + p[0].max : "-")`);
+    t.check("real PF2e data: Focus 1/2, Dying 2/4, Wounded 1/3 (an NPC has no Hero Points: that quarter stays empty)", JSON.stringify(real) === JSON.stringify(["1/2", "2/4", "1/3", "-"]), JSON.stringify(real));
+    t.info("a counter's value is capped at its max, and at most 10 icons are drawn; HP 24 of max 31 counted as 10 icons above");
   } finally { await cleanup(t); }
 });

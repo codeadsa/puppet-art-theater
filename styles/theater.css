@@ -581,7 +581,9 @@ body.pat-backdrop-up #token-hud, body.pat-backdrop-up #pf2e-hud-token, body.pat-
 .pat-designer .pat-dz-main { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 12px; }
 .pat-designer textarea[name=template] { width: 100%; min-height: 150px; font-family: var(--font-mono, monospace); font-size: 12px; resize: vertical; }
 .pat-designer .pat-dz-error { margin: 2px 0; color: #ff8a80; font-size: 0.9em; white-space: pre-wrap; }
-.pat-designer .pat-dz-ref { font-size: 0.88em; margin: 4px 0; }
+.pat-designer .pat-dz-ref { font-size: 0.88em; margin: 4px 0; flex: 1 1 auto; }
+.pat-designer .pat-dz-tplbar { display: flex; gap: 8px; align-items: flex-start; }
+.pat-designer .pat-dz-tplbar > button { width: auto; flex: 0 0 auto; padding: 0 8px; line-height: 24px; }
 .pat-designer .pat-dz-ref ul { margin: 4px 0; padding-left: 18px; }
 .pat-designer .pat-dz-ref code { font-size: 0.95em; }
 .pat-designer .pat-dz-grid { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }

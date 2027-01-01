@@ -10,6 +10,7 @@ import { effectiveLabel, isPlayerPuppet } from "./state.js";
 /** CARD-25: every size in a design is given as it looks on a screen this many pixels high. */
 export const DESIGN_H = 1080;
 const MARK = "\u0001";
+const ColorMatrix = PIXI.ColorMatrixFilter ?? PIXI.filters?.ColorMatrixFilter;   // dims a counter's image icons (CARD-13b)
 const L = key => game.i18n.localize(`PAT.Card.${key}`);
 
 /* -------------------------------------------- */
@@ -27,13 +28,14 @@ const CARD_STYLE = { font: "", fontSize: 13, textColor: "#ffffff", align: "cente
  * guesses 150 / 91), on the image already cropped to the plate.
  */
 const FRAME_ROOT = `modules/${MOD}/art/card-frames`;
+const ICON_ROOT = `modules/${MOD}/art/card-icons`;   // CARD-13b: the Focus flame and the bleeding wound (drawn for the module)
 const FRAMES = {
   parchment: { key: "Parchment", textColor: "#2a1e14", shadow: false,
     bg: { src: `${FRAME_ROOT}/parchment-iron.webp`, fit: "slice", crop: { x: 0, y: 0, w: 0, h: 0 }, insets: { l: 127, t: 112, r: 127, b: 112 }, frame: 20, opacity: 1 } },
   slate: { key: "Slate", textColor: "#f0e8d2", shadow: true,
     bg: { src: `${FRAME_ROOT}/slate-brass.webp`, fit: "slice", crop: { x: 0, y: 0, w: 0, h: 0 }, insets: { l: 150, t: 136, r: 150, b: 136 }, frame: 20, opacity: 1 } }
 };
-const framed = f => ({ ...CARD_STYLE, padX: 18, padY: 12, textColor: f.textColor, shadow: f.shadow, bg: foundry.utils.deepClone(f.bg) });
+const framed = f => ({ ...CARD_STYLE, padX: 20, padY: 16, textColor: f.textColor, shadow: f.shadow, bg: foundry.utils.deepClone(f.bg) });
 
 /** The built-ins, with their words taken from the language file when they're asked for (CARD-36). */
 export function builtinDesigns() {
@@ -43,19 +45,26 @@ export function builtinDesigns() {
   const hpDnd = `{{system.attributes.hp.value}}/{{#if system.attributes.hp.effectiveMax}}{{system.attributes.hp.effectiveMax}}{{else}}{{system.attributes.hp.max}}{{/if}}${temp}`;
   const pf2 = {
     ac: "{{system.attributes.ac.value}}", hp: hpPf2, speed: "{{system.movement.speeds.land.value}}",
-    level: "{{system.details.level.value}}", cls: "{{#if class}}: {{class.name}}{{/if}}"
+    level: "{{system.details.level.value}}", cls: "{{#if class}}: {{class.name}}{{/if}}",
+    // CARD-13b: Focus Points, Dying and Wounded (only while above 0), Hero Points.
+    counters: `[pips:system.resources.focus:img=${ICON_ROOT}/focus-flame.svg] [|] [pips:system.attributes.dying:skull:#e8e2d0:hide0] [|] `
+      + `[pips:system.attributes.wounded:img=${ICON_ROOT}/blood-drop.svg:hide0] [|] [pips:system.resources.heroPoints:dice-d20:#d33]`
   };
   const dnd = {
     ac: "{{system.attributes.ac.value}}", hp: hpDnd, speed: "{{system.attributes.movement.walk}}",
-    level: "{{system.details.level}}", cls: "{{#if classes}}: {{#each classes}}{{name}}{{#unless @last}} / {{/unless}}{{/each}}{{/if}}"
+    level: "{{system.details.level}}", cls: "{{#if classes}}: {{#each classes}}{{name}}{{#unless @last}} / {{/unless}}{{/each}}{{/if}}",
+    // CARD-13b: Heroic Inspiration; death-save failures and successes (only at 0 HP); Exhaustion (only while above 0).
+    counters: "[pips:system.attributes.inspiration/1:star:#f2c94c] [|] {{#if (eq system.attributes.hp.value 0)}}[pips:system.attributes.death.failure/3:skull:#e8e2d0]{{/if}} [|] "
+      + "{{#if (eq system.attributes.hp.value 0)}}[pips:system.attributes.death.success/3:heart-circle-check:#6abf40]{{/if}} [|] [pips:system.attributes.exhaustion/6:face-dizzy:#b48ee0:hide0]"
   };
   const abil = (path, keys) => keys.map(k => `${L(`Abil.${k}`)} {{#if ${path}.${k}.mod includeZero=true}}{{numberFormat ${path}.${k}.mod sign=true}}{{/if}}`);
   const classic = s => [
     "[large]{{name}}",
     `[fa-shield] ${s.ac} [|] [fa-heart] ${s.hp} [|] [fa-person-running] ${s.speed}`,
     "[hpbar]",
-    `${L("Level")} ${s.level}${s.cls}`
-  ].join("\n");
+    `${L("Level")} ${s.level}${s.cls}`,
+    s.counters
+  ].filter(Boolean).join("\n");
   const stat = (s, path) => {
     const a = abil(path, ["str", "dex", "con", "int", "wis", "cha"]);
     return [classic(s), `${a[0]} [|] ${a[1]} [|] ${a[2]}`, `${a[3]} [|] ${a[4]} [|] ${a[5]}`].join("\n");
@@ -220,6 +229,24 @@ function handlebars() {
     if ( !Number.isFinite(value) || !Number.isFinite(max) || (max <= 0) ) return "";
     return mark("bar", { value, max, temp: tmp, style });
   });
+  /**
+   * CARD-13b: a counter: `max` icons, the first `value` of them lit, the rest dimmed. `spec` is a path to an object with
+   * value and max, or "valuePath/maxPath" (max may be a number). hide0: not shown while the value is 0. A max of 0: not shown.
+   */
+  HB.registerHelper("pips", function(spec, options) {
+    const actor = options.data?.pat?.actor;
+    if ( !actor ) return "";
+    const get = p => (/^\d+$/.test(p) ? Number(p) : foundry.utils.getProperty(actor, p));
+    const paths = String(spec ?? "").split("/").map(p => p.trim()).filter(Boolean);
+    let value, max;
+    if ( paths.length === 1 ) { const o = get(paths[0]); value = o?.value; max = o?.max; }
+    else { value = get(paths[0]); max = get(paths[1]); }
+    value = Number(value === true ? 1 : value === false ? 0 : value); max = Math.round(Number(max));
+    if ( !Number.isFinite(value) || !Number.isFinite(max) || (max <= 0) ) return "";
+    value = Math.max(0, Math.min(max, Math.round(value)));
+    if ( options.hash?.hide0 && (value < 1) ) return "";
+    return mark("pips", { value, max: Math.min(max, 10), icon: String(options.hash?.icon ?? "circle"), color: String(options.hash?.color ?? "") });
+  });
   HB.registerHelper("bar", function(...args) {
     const options = args.pop();
     const style = String(options.hash?.style ?? "");
@@ -261,6 +288,18 @@ export function expandPieces(src) {
         else return null;
       }
       return `{{hpbar "${spec}"${colour ? ` style="${colour}"` : ""}}}`;
+    }
+    if ( /^pips:/i.test(body) ) {                           // [pips:spec:icon(:colour)(:hide0)]
+      const [, spec, ...rest] = body.split(":");
+      if ( !/^[\w.\-[\]\/ ]+$/.test(spec ?? "") ) return null;
+      let icon = "circle", colour = "", hide0 = false;
+      for ( const part of rest ) {
+        if ( part === "hide0" ) hide0 = true;
+        else if ( /^#[0-9a-f]{3,6}$/i.test(part) ) colour = part;
+        else if ( /^img=[^"{}<>]+$/i.test(part) || /^[a-z0-9-]+$/i.test(part) ) icon = part;
+        else return null;
+      }
+      return `{{pips "${spec}" icon="${icon}"${colour ? ` color="${colour}"` : ""}${hide0 ? " hide0=true" : ""}}}`;
     }
     if ( body === "|" ) return "{{col}}";
     if ( ["left", "center", "right"].includes(body) ) return `{{align "${body}"}}`;
@@ -347,7 +386,8 @@ function parseOutput(out) {
       switch ( m[1] ) {
         case "icon": line.parts.at(-1).push({ t: "icon", name: data }); break;
         case "bar": line.parts.at(-1).push({ t: "bar", ...data }); break;
-        case "col": if ( line.parts.length < 3 ) line.parts.push([]); else text("[|]"); break;   // CARD-28: a third divider shows as text
+        case "pips": line.parts.at(-1).push({ t: "pips", ...data }); break;
+        case "col": if ( line.parts.length < 4 ) line.parts.push([]); else text("[|]"); break;   // CARD-28: up to four columns; a fourth divider shows as text
         case "gap": line.gap = true; break;
         case "align": line.align = data; break;
         case "size": line.size = data; break;
@@ -355,7 +395,7 @@ function parseOutput(out) {
     }
     text(raw.slice(last));
     for ( const part of line.parts ) trimPart(part);
-    const hasContent = line.parts.some(part => part.some(seg => (seg.t === "bar") || ((seg.t === "text") && seg.s.trim())));
+    const hasContent = line.parts.some(part => part.some(seg => (seg.t === "bar") || (seg.t === "pips") || ((seg.t === "text") && seg.s.trim())));
     if ( hasContent || line.gap ) lines.push(line);
   }
   return lines;
@@ -554,6 +594,7 @@ export class CardView {
           const o = new PIXI.Text(ch, { ...textStyle(st, fs), fontFamily: iconFamily || "\"Font Awesome 7 Pro\"", fontWeight: "900" });
           o.resolution = resolution; return { seg, o, w: o.width };
         }
+        if ( seg.t === "pips" ) { const o = this.#pips(seg, fs, s, resolution); return { seg, o, w: o.width, pips: true }; }
         return { seg, o: new PIXI.Graphics(), w: BAR_MIN_W * s, bar: true };
       }).filter(Boolean));
       const partW = parts.map(p => p.reduce((a, x) => a + x.w, 0) + (Math.max(0, p.length - 1) * segGap));
@@ -576,7 +617,8 @@ export class CardView {
       const cols = b.parts.length;
       const slots = cols === 1 ? [{ x0: 0, w: inner, align }]
         : cols === 2 ? [{ x0: 0, w: (inner / 2) - (colGap / 2), align: "left" }, { x0: (inner / 2) + (colGap / 2), w: (inner / 2) - (colGap / 2), align: "right" }]
-          : this.#threeSlots(inner, b.partW, colGap);
+          : cols === 3 ? this.#threeSlots(inner, b.partW, colGap)
+            : [0, 1, 2, 3].map(i => ({ x0: (inner / 4) * i, w: inner / 4, align: "center" }));   // CARD-28: four, each centred in its quarter
       b.parts.forEach((part, i) => this.#placePart(part, slots[i], y, b.h, segGap, st, b.fs, s, barsOut, inner));
       y += b.h;
     }
@@ -632,6 +674,47 @@ export class CardView {
     return true;
   }
 
+  /**
+   * CARD-13b: a counter's icons in a row: the first `value` lit, the rest dimmed (greyed and faded). A Font Awesome icon
+   * takes the counter's colour; an image (img=path) keeps its own colours, greyed when dimmed.
+   */
+  #pips(seg, fs, s, resolution) {
+    const c = new PIXI.Container();
+    const gap = Math.max(1, 2 * s), size = fs * 1.35;
+    const isImg = seg.icon.startsWith("img=");
+    const tex = isImg ? bgTexture({ src: seg.icon.slice(4), crop: {} }, () => { if ( this.last && !this.root.destroyed ) { this.sig = null; this.draw(...this.last); } }) : null;
+    const ch = isImg ? "" : glyph(seg.icon);
+    for ( let i = 0; i < seg.max; i++ ) {
+      const lit = i < seg.value;
+      let o;
+      if ( isImg && tex ) {
+        // A black outline whatever the image (in case the card's background is a similar colour): black silhouettes of the
+        // image, nudged all round, behind it.
+        o = new PIXI.Container();
+        const k = size / Math.max(tex.width, tex.height), d = Math.max(1, 1.2 * s);
+        for ( const [dx, dy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d, -d], [d, -d], [-d, d], [d, d]] ) {
+          const back = new PIXI.Sprite(tex); back.scale.set(k); back.tint = 0x000000; back.position.set(dx + d, dy + d); o.addChild(back);
+        }
+        const front = new PIXI.Sprite(tex); front.scale.set(k); front.position.set(d, d);
+        if ( !lit ) {                                   // dimmed: grey and lightened, the outline faded with it (not a black blob)
+          const m = new ColorMatrix(); m.desaturate(); m.brightness(1.6, true); front.filters = [m];
+          for ( const b of o.children ) b.alpha = 0.6;
+        }
+        o.addChild(front);
+      } else if ( !isImg && ch ) {
+        o = new PIXI.Text(ch, { fontFamily: iconFamily || "\"Font Awesome 7 Pro\"", fontWeight: "900", fontSize: fs, fill: lit ? (seg.color || "#ffffff") : "#8a8a8a",
+          stroke: "#000000", strokeThickness: Math.max(2, fs / 6), lineJoin: "round" });   // a black outline, in case the background matches
+        o.resolution = resolution;
+      } else {                                           // an image still loading (or a missing icon): a dot
+        o = new PIXI.Graphics().beginFill(lit ? 0xffffff : 0x8a8a8a).drawCircle(size / 2, size / 2, size / 3).endFill();
+      }
+      o.alpha = lit ? 1 : (isImg ? 0.5 : 0.35);
+      o.position.set(i * (size + gap), (size - o.height) / 2);
+      c.addChild(o);
+    }
+    return c;
+  }
+
   /** CARD-28: left part at the left edge, right part at the right edge, the middle centred on the card. */
   #threeSlots(inner, partW, colGap) {
     const [lw, , rw] = partW;
@@ -650,6 +733,12 @@ export class CardView {
       for ( const x of bars ) x.w = each;
     }
     let total = part.reduce((a, x) => a + x.w, 0) + (Math.max(0, part.length - 1) * segGap);
+    const pipsW = part.filter(x => x.pips).reduce((a, x) => a + x.w, 0);
+    if ( (total > slot.w) && pipsW ) {                   // CARD-13b: a long counter (Exhaustion 6) shrinks to fit its column
+      const k = Math.max(0.4, (slot.w - (total - pipsW)) / pipsW);
+      for ( const x of part.filter(p => p.pips) ) { x.o.scale.set(k); x.w *= k; }
+      total = part.reduce((a, x) => a + x.w, 0) + (Math.max(0, part.length - 1) * segGap);
+    }
     if ( total > slot.w ) {
       const lastText = part.findLast(x => x.seg.t === "text");
       if ( lastText ) { total -= lastText.w; lastText.w = fitText(lastText.o, Math.max(0, slot.w - total)); total += lastText.w; }

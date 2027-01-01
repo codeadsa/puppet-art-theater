@@ -20,7 +20,7 @@ The module comes with these built-in designs:
 |---|---|
 | **Name only** (the default) | Just the name, exactly like the old label |
 | **Name + HP bar** | The name and an HP bar (any game system) |
-| **Classic (PF2e)** / **Classic (D&D 5e)** | Name; AC, HP and speed in three columns; an HP bar; level and class |
+| **Classic (PF2e)** / **Classic (D&D 5e)** | Name; AC, HP and speed in three columns; an HP bar; level and class; counters (PF2e: Focus Points, Dying, Wounded, Hero Points; D&D 5e: Inspiration, death saves at 0 HP, Exhaustion) |
 | **Classic (Generic)** | Name and the token's two bars (any game system) |
 | **Stat block (PF2e)** / **Stat block (D&D 5e)** | Classic, plus the six ability modifiers |
 | **Classic … – Parchment & iron** / **– Slate & brass** | Classic, on a framed background |
@@ -91,9 +91,12 @@ Level {{system.details.level.value}}{{#if class}}: {{class.name}}{{/if}}
 | `[hpbar:system.health]` | The same, from an HP object elsewhere (with `value`, `max` and `temp` inside) |
 | `[hpbar:currentPath/maxPath/tempPath]` | The same, from three paths you give (temp is optional) |
 | `[bar1]` `[bar2]` | A bar for the token's Bar 1 or Bar 2 (the same value as on the map): for other resources, such as Focus Points |
+| `[pips:path:icon]` | A counter: one icon per point up to the max, the current number lit and the rest greyed, e.g. `[pips:system.resources.heroPoints:dice-d20:#d33]` for Hero Points. The path can also be `value/max`. |
+| `:hide0` at the end of a counter | Only shown once it's above 0 (Dying, Wounded) |
+| `img=path` as a counter's icon | An image instead of a Font Awesome icon: **Upload icon…** (beside the template) uploads one and writes this at the cursor |
 | `[bar:valuePath/maxPath]` | A bar for any two values |
 | `:green-red` or `:#c33` after a bar | Colour only (it doesn't choose the value): green to red as it empties, or a colour of your choice. `[hpbar]` is green-red unless you give a colour. |
-| `[\|]` | Columns: up to three on a line (left, centre, right) |
+| `[\|]` | Columns: up to four on a line (with four, each is centred in its quarter) |
 | `[left]` `[center]` `[right]` | Align one line |
 | `[large]` `[small]` | Make one line bigger or smaller |
 | `[gap]` | An empty line |
