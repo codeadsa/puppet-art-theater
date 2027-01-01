@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **Sneak Peek:** a press shorter than half a second on a stage's peek icon now counts as a click (it was 0.35 s), so a slow click or a touchpad tap shows the 5 s peek instead of flashing it away.
+- **Emotion search:** *frustrated* finds Anger.
+
+### Guide
+- The players' guide shows all six of a player's settings in one picture, listed in the order the settings window shows them, and says that a stopwatch emotion ends on No emotion.
+- The README's download badges read **Downloads (latest version)** and **Total downloads**.
+
 ## 1.2.0 (2027-01-01)
 
 ### New

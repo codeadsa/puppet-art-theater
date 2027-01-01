@@ -1,7 +1,7 @@
 # Puppet Art Theater — Puppet Cards (plan)
 
 Working document for **puppet cards**, released in **v1.1.0** (2027-01-01). A puppet card replaces the name label under each puppet (`requirements.md` PAT-21 to 21d).
-Each requirement has an ID (`CARD-nn`) so we can say "change CARD-07". Status: **Agreed** (you stated it) · **Proposed** (my suggestion) · **Open** (to decide).
+Each requirement has an ID (`CARD-nn`) so we can say "change CARD-07". Status: **Agreed** (you stated it) · **Proposed** (my suggestion) · **Open** (to decide) · **Dropped** (decided against; kept so it isn't suggested again).
 Words like Stage Manager (the GM), puppet actors (players), Backstage, spot, eye and emotion mean what `requirements.md` says.
 
 **In one line:** the Stage Manager writes one template (Handlebars, Foundry's own template language, plus short pieces for icons, bars and layout), one line per card line, and every player character's puppet shows it filled in with that character's numbers, on a background image of the Stage Manager's choosing, updating as the character changes.
@@ -32,14 +32,14 @@ Words like Stage Manager (the GM), puppet actors (players), Backstage, spot, eye
 | ID | Requirement | Status |
 |---|---|---|
 | CARD-01 | **Name:** the feature is the **puppet card**. It replaces the name label: the setting "Show labels" becomes "Show puppet cards", and a puppet's "Hide label" becomes "Hide puppet card". ("Cast card" was considered and dropped: "cast" isn't a term the module uses.) | Agreed |
-| CARD-02 | **The Stage Manager customizes it for player characters only.** A player character is a puppet whose token or actor has a player (non-GM) owner, the same test as players' own talk and emotions (PAT-51c, 44b; also used by PAT-35j). Every other puppet's card shows just its name, as today (NPC templates: CARD-51). | Agreed |
+| CARD-02 | **The Stage Manager customizes it for player characters only.** A player character is a puppet whose token or actor has a player (non-GM) owner, the same test as players' own talk and emotions (PAT-51c, 44b; also used by PAT-35j). Every other puppet's card shows just its name, as today (cards for NPCs were dropped: CARD-51). | Agreed |
 | CARD-03 | **Dynamic character information in a template:** each line can mix text, Font Awesome icons and the character's live values, e.g. `[fa-shield] AC …`, `[fa-heart] HP … / …`, `Level …: …` (class). | Agreed |
 | CARD-04 | **Bars:** a template line can hold a bar (like an HP bar) that fills to value ÷ max. | Agreed |
 | CARD-05 | **Background image:** the Stage Manager can pick or upload an image as the card's background (a design that fits the adventure's theme). | Agreed |
 | CARD-06 | **9-slice, guessed by a script:** a framed background keeps its corners when the card grows, and the module guesses where the frame's corners end (CARD-31). | Agreed |
 | CARD-07 | **The guide explains how to make a plate that slices well**, including a prompt for AI image generators (see [For the guide](#for-the-guide-making-a-plate-that-slices-well)). | Agreed |
 | CARD-08 | **Where the settings live:** the quick switches sit **directly in Game Settings → Puppet Art Theater**: Show puppet cards, **Active puppet card design** (a dropdown of all designs, CARD-37), **Full card shown to** (CARD-20) and **Card scale on this screen** (per player, CARD-25). Switching designs never needs the sub-form. Everything that needs room is in a **Puppet card designer** window (a sub-form: the first one in PAT, allowed by the amended PAT-39c), opened by a **"Puppet card designer…"** button in the same settings list (CARD-09). | Agreed |
-| CARD-09 | **The Puppet card designer** (GM only), one window:<br>• **Design** (top): a dropdown of all designs, with **New**, **Duplicate**, **Rename**, **Delete**, **Export** and **Import** (CARD-35 to 38). Everything below edits the design chosen here.<br>• **Template** (left): the multi-line template box (CARD-10) and a short reference of values, conditions, formatting and the pieces (`{{path}}`, `{{#if}}`, `{{numberFormat}}`, `[fa-name]`, `[bar1]`, `[bar:…/…]`, colours, `[left]` `[center]` `[right]`, `[\|]`, `[gap]`).<br>• **Preview** (right): a player character picker and its card filled in live as you type (CARD-16), drawn exactly as on stage, background included.<br>• **Background** (below): the image picker, Fit, Text colour and shadow, Opacity, Padding, Font (CARD-25, CARD-30) and the slice editor (CARD-32), with its one-line and four-line preview cards.<br>• **Buttons:** **Save** (saves the design; if it's the active one, the stage changes at once, for everyone), **Save and make active** (then closes the designer), and **Cancel** (drops the changes). The buttons stay pinned to the bottom of the window; the rest scrolls above them. A built-in design can't be saved over: editing one offers **Save as new design…** instead.<br>• **?** in the title bar (before close) opens the guide's template reference, `docs/guide/puppet-card-templates.md` (layout, pieces, values, rules, recipes, troubleshooting), on the guide site. (Added 2027-01-01.)<br>Built with room for an NPC tab later (CARD-51). | Agreed |
+| CARD-09 | **The Puppet card designer** (GM only), one window:<br>• **Design** (top): a dropdown of all designs, with **New**, **Duplicate**, **Rename**, **Delete**, **Export** and **Import** (CARD-35 to 38). Everything below edits the design chosen here.<br>• **Template** (left): the multi-line template box (CARD-10) and a short reference of values, conditions, formatting and the pieces (`{{path}}`, `{{#if}}`, `{{numberFormat}}`, `[fa-name]`, `[bar1]`, `[bar:…/…]`, colours, `[left]` `[center]` `[right]`, `[\|]`, `[gap]`).<br>• **Preview** (right): a player character picker and its card filled in live as you type (CARD-16), drawn exactly as on stage, background included.<br>• **Background** (below): the image picker, Fit, Text colour and shadow, Opacity, Padding, Font (CARD-25, CARD-30) and the slice editor (CARD-32), with its one-line and four-line preview cards.<br>• **Buttons:** **Save** (saves the design; if it's the active one, the stage changes at once, for everyone), **Save and make active** (then closes the designer), and **Cancel** (drops the changes). The buttons stay pinned to the bottom of the window; the rest scrolls above them. A built-in design can't be saved over: editing one offers **Save as new design…** instead.<br>• **?** in the title bar (before close) opens the guide's template reference, `docs/guide/puppet-card-templates.md` (layout, pieces, values, rules, recipes, troubleshooting), on the guide site. (Added 2027-01-01.) | Agreed |
 
 ### The template
 
@@ -112,8 +112,8 @@ Words like Stage Manager (the GM), puppet actors (players), Backstage, spot, eye
 | ID | Requirement | Status |
 |---|---|---|
 | CARD-50 | **Party panel** (placeholder name): a panel listing every player character's card side by side (a party view), built from the same template. | Proposed |
-| CARD-51 | **NPC template:** a second template (and background) for puppets without a player owner, e.g. a red wax or black iron plate for villains. Its own **Full card shown to**: **Everyone** / **GM only** / **Nobody (name only)**. Built so the settings for player characters don't change when it arrives. | Proposed |
-| CARD-52 | **Condition words** `[state:bar1]`: *Unhurt / Hurt / Bloodied / Near death* instead of numbers, mainly for NPCs whose exact HP players shouldn't see. | Proposed |
+| CARD-51 | ~~**NPC template:** a second template (and background) for puppets without a player owner, with its own Full card shown to~~. **Dropped** (2027-01-01): NPCs' cards aren't something players have open during fights, so NPCs keep showing just their name (CARD-02). | Dropped |
+| CARD-52 | ~~**Condition words** `[state:bar1]`: *Unhurt / Hurt / Bloodied / Near death* instead of numbers~~. **Dropped** (2027-01-01) with CARD-51: it was mainly for NPCs' HP. | Dropped |
 | CARD-53 | **Per-actor override:** a different template or background for one character (a summoner and eidolon, a special plate for the paladin). | Proposed |
 | CARD-54 | **Bar extras:** tick marks (spell slots, hero points), a flash when a bar changes. (The temp-HP segment moved into v1.1.0 with `[hpbar]`, CARD-13a.) | Proposed |
 | CARD-55 | ~~Conditions and formatting~~: moved into v1.1.0 with Handlebars (CARD-19). | — |
@@ -133,7 +133,7 @@ Template: `{{name}}` / `[fa-heart] HP {{…hp.value}} / {{…hp.max}}` / `[bar1:
 | Borin | GM | Only its owner and the GM | Borin · HP 24 / 31 · bar |
 | Borin | Player 2 | Everyone | Borin · HP 24 / 31 · bar |
 | Borin | anyone, the GM included | Nobody (name only) | Borin (name only) |
-| Snagtooth (NPC) | anyone | any | Snagtooth (name only, until CARD-51) |
+| Snagtooth (NPC) | anyone | any | Snagtooth (name only) |
 | Borin, Hide puppet card ticked | anyone | any | nothing |
 | Any puppet, Show puppet cards off | anyone | any | nothing (the master switch) |
 
@@ -296,7 +296,7 @@ puppetCardActive: "builtin:name-only",         // CARD-37; shown in Game Setting
 // Only the Stage Manager's own designs are stored; built-ins live in the module's code (CARD-36).
 puppetCardDesigns: [
   { id: "k3j9…", name: "My classic – stone", version: 1,   // format version (CARD-38)
-    pc: {                                     // an "npc" entry joins later (CARD-51)
+    pc: {                                     // player characters' cards (NPCs show just their name, CARD-02)
       template: "{{name}}\n…",               // CARD-10 (Handlebars, CARD-11)
       align: "center",                        // CARD-27
       width: { mode: "fit" | "puppet" | "fixed", pct: 90 },  // CARD-29: % of the puppet or of the spot

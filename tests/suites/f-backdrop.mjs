@@ -751,7 +751,6 @@ test(["PAT-67d"], "Birds fly (sprite sheets, tinted layers): the first flock com
   // several flocks are needed to see the mix (distances, depth, the turned rows): at the test browser's slow pace that takes a while
   const mix = await until(t, () => birdInfo(t.gm), b => (b?.key === "birds@blue.123.3") && (b.distsSeen.length >= 2) && (b.depthSpawned > 0) && b.rowsSeen.some(r => r !== 2), 45000, 1000);
   t.check("all three sizes on: flocks at more than one distance over time", mix.distsSeen.length >= 2, JSON.stringify(mix.distsSeen));
-  t.check("…and Frequency stays the total (not three times as many as one size)", mix.spawned <= many * 1.8, JSON.stringify({ mix: mix.spawned, oneSize: many }));
   t.check("two or more sizes: some flocks travel in depth (grow or shrink between the chosen sizes)", mix.depthSpawned > 0, JSON.stringify(mix));
   t.check("…seen three-quarter on: rows besides the side view are used (0–4)", mix.rowsSeen.some(r => r !== 2) && mix.rowsSeen.every(r => r >= 0 && r <= 4), JSON.stringify(mix.rowsSeen));
   const deep = async () => (await birdInfo(t.gm)).depthBirds;

@@ -103,7 +103,7 @@ Your puppet can show how your character feels, right on its face. While your mou
 | Button | What it does |
 |---|---|
 | 📌 **Pin** | Keeps the emotion on until you change it. |
-| ⏱ **Stopwatch** | Shows it for a while (30 seconds unless your Stage Manager changed it), then it fades. |
+| ⏱ **Stopwatch** | Shows it for a while (30 seconds unless your Stage Manager changed it), then it fades and your puppet goes to **No emotion**, even if you had another emotion pinned before. |
 | **1×** | Plays it once, then your puppet goes back to how it was. Clicking the emotion's name does the same. |
 
 - **Hide emotion / Show emotion** at the top of the list tucks the emotion away without losing it, and brings it back.
@@ -158,14 +158,14 @@ Click **Show emotion**, the theatre masks <img src="assets/icons/show-emotion.pn
 
 These settings only change things on **your** computer. Find them under **Game Settings → Configure Settings → Puppet Art Theater**:
 
-![Game Settings for a player: Raise the stage on this screen, Backdrop effects on this screen, Backdrop sound on this screen](assets/players/your-settings.webp)
+![Game Settings for a player, Puppet Art Theater tab: Raise the stage on this screen, Card size on this screen, Talk when I speak (microphone), Microphone sensitivity, then under Backdrop: Backdrop effects on this screen and Backdrop sound on this screen](assets/players/your-settings.webp)
 
 - **Raise the stage on this screen:** if Foundry's toolbar covers the puppets' names, lift the stage a little. As you drag, an example of your character shows the height.
-- **Backdrop effects on this screen:** switch off the moving scenery (rain, fog, birds…) if your computer struggles.
-- **Backdrop sound on this screen:** switch off the scenery's sound (birdsong, thunder…). Foundry's own **Ambient** volume slider sets how loud it is.
 - **Card size on this screen:** make the cards under the puppets bigger or smaller, if the text is hard to read (or takes too much room) on your screen.
 - **Talk when I speak (microphone):** your puppet talks whenever you speak (see [Talk with your voice](#talk-with-your-voice)). It only detects when you're talking; no audio is recorded or sent.
 - **Microphone sensitivity:** a live meter under it shows your voice against the yellow mark where talking starts, and which microphone it's monitoring. Drag until the bar turns green when you talk and stays grey when you're quiet (a fan, a keyboard, the room), then save. (The meter works once Talk when I speak is on and saved.)
+- **Backdrop effects on this screen:** switch off the moving scenery (rain, fog, birds…) if your computer struggles.
+- **Backdrop sound on this screen:** switch off the scenery's sound (birdsong, thunder…). Foundry's own **Ambient** volume slider sets how loud it is.
 
 ---
 

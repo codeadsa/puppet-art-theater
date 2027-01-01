@@ -963,7 +963,7 @@
     "EmotionAka": {
       "clear": "none, nothing, neutral, clear, remove, reset, blank, normal",
       "mad": "angry, cross, upset, irate, ticked off, sore, huffy",
-      "anger": "angry, wrath, outrage, heated, hostile, hot-headed",
+      "anger": "angry, frustrated, wrath, outrage, heated, hostile, hot-headed",
       "rage": "furious, livid, fury, berserk, seething, enraged, tantrum",
       "annoyed": "peeved, irritated, irked, bugged, miffed, grumpy, vexed, put out",
       "dizzy": "spinning, disoriented, seeing stars, dazed, whirling",

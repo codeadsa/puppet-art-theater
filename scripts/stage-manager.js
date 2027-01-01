@@ -351,7 +351,7 @@ Hooks.on(PEEK_HOOK, () => {
 });
 
 /** A press shorter than this on the peek icon is a click (5 s); longer is a hold (until let go). */
-const PEEK_CLICK_MS = 350;
+const PEEK_CLICK_MS = 500;                                 // a common long-press limit: slow clicks and touchpad taps still count as clicks
 
 export function openStageManager() {
   if ( !game.user.isGM ) return;
