@@ -28,13 +28,13 @@ You don't install or set up anything. If your GM has the module switched on, it'
 
 ## When the curtain rises
 
-![The view from a player's seat: a forest backdrop, three puppets on the stage, and a token at the top](assets/players/stage-from-your-seat.webp)
+![The view from a player's seat: a forest backdrop; Borin beaming, the Anarchist in a rage and Elowen on the stage; the Actor Lineup with goblins and wolves at the top](assets/players/stage-from-your-seat.webp)
 
 This is what you'll see when the Stage Manager raises the curtain:
 
 1. **The backdrop** fills the screen behind everyone. The map is still there, just hidden behind the scenery for now.
-2. **The puppets** stand along the bottom, each with its name on the floor below it. Here Borin and Pagma are the Stage Manager's characters; **Elowen, on the right, is yours**.
-3. **The Actor Lineup**, at the top middle, shows your own tokens.
+2. **The puppets** stand along the bottom, each with its name on the floor below it. Here Borin (beaming) and the Anarchist (in a rage) are the Stage Manager's characters; **Elowen, on the right, is yours**.
+3. **The Actor Lineup**, at the top middle, shows your own tokens, plus any the Stage Manager shares with you: here, the goblins and wolves of an ambush.
 4. **The theatre masks** <img src="assets/icons/masks.png" alt="theatre-masks button" height="18"> button in the toolbar on the left lets you ask for the spotlight (see Act IV).
 
 The rest of Foundry works as usual: chat, dice, your character sheet and the hotbar are all still there.

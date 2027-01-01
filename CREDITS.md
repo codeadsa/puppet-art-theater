@@ -38,6 +38,6 @@ The thunder for the Thunderstorm filter (`sounds/thunder/`), all from [Pixabay](
 ## README and guide images
 
 - The forest backdrop (`docs/guide/assets/media/forest-base.webp`, `forest-feels.webp`, `stage-layout.webp`, `stage-emotions.webp`; the original is `docs/media/source/Forest_Fantasy.jpeg`): generated with **Nano Banana** (Google's Gemini image model). The animated version shows the module's own filters over it.
-- The characters (the dwarf, the samurai, the unicorn, Pagma, Foxit, the Elf Maiden and the monk; originals in `docs/media/source/`): all generated with **Nano Banana** (Google's Gemini image model). They appear on the stage in the README and throughout the guide's screenshots (`docs/guide/assets/`); the emotions are the module's own, drawn on the art.
+- The characters (the dwarf, the samurai, the unicorn, Pagma, Foxit, the Elf Maiden, the monk and the Anarchist; originals in `docs/media/source/`): all generated with **Nano Banana** (Google's Gemini image model). They appear on the stage in the README and throughout the guide's screenshots (`docs/guide/assets/`); the emotions are the module's own, drawn on the art.
 - Pagma on her own (`docs/guide/assets/media/pagma-emotions.webp`; the original is `docs/media/source/Pagma_Alpha.png`): generated with **Nano Banana**. The animation shows the module's own emotions on her.
 - The goblins and wolves of the guide's ambush (`docs/media/source/Portrait_Goblin.png`, `Portrait_Wolf.png`): generated with **Nano Banana**.

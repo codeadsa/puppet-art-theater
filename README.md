@@ -134,7 +134,7 @@ See **[CREDITS.md](CREDITS.md)** for the full list with the changes made to each
 - Face and pose tracking: Google's [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache License 2.0).
 - Creatures rendered from 3D models, all [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/): ["Animated Flying Fluttering Butterfly Loop"](https://skfb.ly/o9Bsw) by LasquetiSpice · ["Updated Bird Alex"](https://skfb.ly/oDvRX) by ahitch3 · ["Animated Crow"](https://skfb.ly/pJVLX) by emptypen2477 · ["seagull v1"](https://skfb.ly/6SIsY) by Julian Johnson-Mortimer · ["phoenix bird"](https://skfb.ly/6vLBp) by NORBERTO-3D.
 - Thunder sound effects from [Pixabay](https://pixabay.com/sound-effects/) (Pixabay Content License) by u_q2hb2391vb, freesound_community, Aman Kumar, Universfield and Paul (PWLPL).
-- README and guide images: the forest backdrop, the characters (the dwarf, the samurai, the unicorn, Pagma, Foxit, the Elf Maiden and the monk) and the goblins and wolves were generated with **Nano Banana** (Google's Gemini image model).
+- README and guide images: the forest backdrop, the characters (the dwarf, the samurai, the unicorn, Pagma, Foxit, the Elf Maiden, the monk and the Anarchist) and the goblins and wolves were generated with **Nano Banana** (Google's Gemini image model).
 
 ## License
 Free to use, change, fork and share for **non-commercial** purposes, with credit:
