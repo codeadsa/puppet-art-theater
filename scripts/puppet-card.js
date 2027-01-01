@@ -691,7 +691,7 @@ export class CardView {
         // A black outline whatever the image (in case the card's background is a similar colour): black silhouettes of the
         // image, nudged all round, behind it.
         o = new PIXI.Container();
-        const k = size / Math.max(tex.width, tex.height), d = Math.max(1, 1.2 * s);
+        const k = size / Math.max(tex.width, tex.height), d = ICON_OUTLINE * s;
         for ( const [dx, dy] of [[-d, 0], [d, 0], [0, -d], [0, d], [-d, -d], [d, -d], [-d, d], [d, d]] ) {
           const back = new PIXI.Sprite(tex); back.scale.set(k); back.tint = 0x000000; back.position.set(dx + d, dy + d); o.addChild(back);
         }
@@ -703,7 +703,7 @@ export class CardView {
         o.addChild(front);
       } else if ( !isImg && ch ) {
         o = new PIXI.Text(ch, { fontFamily: iconFamily || "\"Font Awesome 7 Pro\"", fontWeight: "900", fontSize: fs, fill: lit ? (seg.color || "#ffffff") : "#8a8a8a",
-          stroke: "#000000", strokeThickness: Math.max(2, fs / 6), lineJoin: "round" });   // a black outline, in case the background matches
+          stroke: "#000000", strokeThickness: 2 * ICON_OUTLINE * s, lineJoin: "round" });   // the same black outline (half the stroke shows outside)
         o.resolution = resolution;
       } else {                                           // an image still loading (or a missing icon): a dot
         o = new PIXI.Graphics().beginFill(lit ? 0xffffff : 0x8a8a8a).drawCircle(size / 2, size / 2, size / 3).endFill();
@@ -780,6 +780,8 @@ export class CardView {
   }
 }
 
+/** CARD-13b: every counter icon's black outline, the width visible outside its shape, px at design size (1080p). */
+const ICON_OUTLINE = 1.1;
 const TEMP_COLOUR = 0x7fc8ff;         // CARD-14: temp HP, a light blue "shield" after the fill
 /**
  * A bar's state: c, how full it is for its colour (current ÷ max); f and t, where the fill and the temp segment end along
