@@ -61,7 +61,7 @@ export class PuppetCardDesigner extends ApplicationV2 {
     content.replaceChildren(result);
     this.#helpButton();
     this.#mountPreview(content);
-    this.#wire(content);
+    this.#wire(result);                              // the freshly drawn contents (replaced on every redraw): one set of handlers only
     this.#refreshPreview();
     if ( this.draft.pc.bg.src ) this.#loadImage({ guess: false });
   }
@@ -219,6 +219,10 @@ export class PuppetCardDesigner extends ApplicationV2 {
 
   /* ---- events ---- */
 
+  /**
+   * Event handlers on the freshly drawn contents. (Not on the window's content area, which outlives redraws: handlers
+   * added there piled up with every redraw, so one click ran an action several times, e.g. several Delete popups.)
+   */
   #wire(content) {
     content.addEventListener("input", ev => this.#onInput(ev));
     content.addEventListener("change", ev => { if ( ["design", "previewActor", "bgSrc", "symmetric"].includes(ev.target.name) ) this.#onChange(ev); });
@@ -368,6 +372,7 @@ export class PuppetCardDesigner extends ApplicationV2 {
     const saved = await saveDesign(d);
     if ( makeActive ) await game.settings.set(MOD, "puppetCardActive", saved.id);
     ui.notifications.info(loc(makeActive ? "SavedActive" : "Saved", { name: saved.name }));
+    if ( makeActive ) return this.close();             // done: the cards now use it
     this.#select(saved.id);
     this.render();
   }

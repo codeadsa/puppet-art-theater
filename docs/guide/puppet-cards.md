@@ -64,7 +64,7 @@ Open **Game Settings → Puppet Art Theater → Puppet card designer** to make y
 - **Look**: alignment, width, font size, font, text colour, text shadow and padding.
 - **Preview** (right): the card, filled in for the character you pick, drawn as on a 1080p screen.
 - **Background** (below): an image behind the card. See [Backgrounds](#backgrounds).
-- **Save** keeps the design. **Save and make active** also switches every player character's card to it.
+- **Save** keeps the design and leaves the designer open. **Save and make active** also switches every player character's card to it, and closes the designer. These buttons stay at the bottom of the window however much you scroll.
 
 > **ℹ️ Note:** Exported files carry the background's file path, not the image itself. In another world, copy the image to the same path, or the card shows the dark box.
 

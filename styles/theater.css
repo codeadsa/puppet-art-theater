@@ -606,4 +606,6 @@ body.pat-backdrop-up #token-hud, body.pat-backdrop-up #pf2e-hud-token, body.pat-
 .pat-designer .pat-dz-slicectl { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-size: 0.9em; }
 .pat-designer .pat-dz-slicectl p { margin: 0; }
 .pat-designer .pat-dz-tilehint { color: #ffd86b; }
-.pat-designer .pat-dz-foot { display: flex; gap: 6px; justify-content: flex-end; border-top: 1px solid rgba(255, 255, 255, 0.15); padding-top: 8px; }
+/* The Save bar stays pinned to the bottom of the window; everything above it scrolls. */
+.pat-designer .pat-dz-foot { display: flex; gap: 6px; justify-content: flex-end; border-top: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 0;
+  position: sticky; bottom: -8px; z-index: 2; margin-bottom: -8px; background: var(--color-cool-5, #1b1e26); box-shadow: 0 -6px 10px rgba(0, 0, 0, 0.35); }

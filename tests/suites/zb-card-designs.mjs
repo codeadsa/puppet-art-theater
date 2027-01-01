@@ -137,3 +137,23 @@ test(["CARD-30"], "Upload puts an image from the computer into the world's puppe
   t.check("a file that isn't an image is refused", !!r.notImage, r.notImage);
   t.info("the uploaded test file (zb-upload-test.jpg) stays in the test world's puppet-cards folder; it's overwritten each run");
 });
+
+test(["CARD-09", "CARD-35"], "the designer: one click is one action after redraws; Save and make active closes it; the Save bar stays in view", async t => {
+  await clear(t);
+  try {
+    const r = await t.g(`${C} for ( const n of ["Del A", "Del B", "Del C"] ) await C.saveDesign({ id: "d" + n.slice(-1), name: n, pc: C.builtinDesigns().find(d => d.id === "builtin:classic-pf2e-parchment").pc });
+      const app = new D.PuppetCardDesigner(); await app.render(true); await new Promise(res => setTimeout(res, 1200));
+      for ( const id of ["dA", "dB", "dC", "dA", "dB"] ) { const sel = app.element.querySelector("select[name=design]"); sel.value = id; sel.dispatchEvent(new Event("change", { bubbles: true })); await new Promise(res => setTimeout(res, 700)); }
+      const win = app.element, foot = win.querySelector(".pat-dz-foot").getBoundingClientRect(), box = win.getBoundingClientRect();
+      const footInView = foot.bottom <= Math.min(box.bottom, innerHeight) + 1 && foot.top >= box.top;
+      window.__confirms = []; window.__confirmAnswer = true;
+      win.querySelector("[data-act=delete]").click(); await new Promise(res => setTimeout(res, 1500));
+      const popups = window.__confirms.length, left = C.customDesigns().map(d => d.name);
+      app.element.querySelector("[data-act=saveActive]").click(); await new Promise(res => setTimeout(res, 1500));
+      return { popups, left, footInView, open: !!document.querySelector("#puppet-art-theater-card-designer") }`);
+    t.check("after five redraws, one Delete click asks once", r.popups === 1, String(r.popups));
+    t.check("…and deletes just that design", JSON.stringify(r.left) === JSON.stringify(["Del A", "Del C"]), JSON.stringify(r.left));
+    t.check("the Save bar is in view (pinned to the bottom) with a framed design's slice editor showing", r.footInView);
+    t.check("Save and make active closes the designer", r.open === false);
+  } finally { await clear(t); }
+});
