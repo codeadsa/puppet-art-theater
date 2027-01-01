@@ -5,6 +5,8 @@
 ### New: puppet cards
 - The name label under each puppet is now a **puppet card**. For player characters it can show live values from the character sheet: AC, HP with a bar, speed, level and class, ability modifiers. It updates as the character changes. NPCs still show just their name.
 - **Designs:** 13 built-in designs (Name only, the default, looks exactly like the old label; Name + HP bar; Classic and Stat block for PF2e and D&D 5e; Classic Generic; and framed versions), plus your own in the new **Puppet card designer**: a template in Handlebars (Foundry's own template language) with short pieces for icons, bars, columns, alignment and size, a live preview, Export and Import.
+- **HP bar and counters:** `[hpbar]` draws a green-to-red HP bar with temporary HP as an extra segment. Counters draw a row of icons, lit and dimmed: the PF2e designs show Focus Points, Dying, Wounded and Hero Points, and the D&D 5e designs show Heroic Inspiration, death saves and Exhaustion. Four icons come with the module (a Focus star, a skull, a blood drop and a red d20), and **Upload icon…** adds your own (JPG, PNG or SVG).
+- **Template guide:** a full guide to writing card templates, opened from the **?** button in the designer's title bar.
 - **Backgrounds:** any image behind the card, fitted by 9-slice (corners stay crisp) or tiled. The designer crops off a plain surround and guesses where the corners end; drag the slice lines to correct it. Two framed backgrounds come with the module: Parchment & iron and Slate & brass.
 - **Who sees the numbers:** Everyone, only the character's owner and the GM, or nobody.
 - Cards grow and shrink with each screen like the puppets, and each player can set **Card size on this screen**.
