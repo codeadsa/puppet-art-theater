@@ -17,12 +17,23 @@ Settings marked **(you)** are client settings: each player and the GM sets their
 |---|---|---|
 | **Puppet max height (% of screen height)** | 40 | The tallest a puppet is drawn, keeping its shape. A very wide image is drawn smaller to fit its spot. |
 | **Raise the stage on this screen (px)** (you) | 50 | Moves the floor bar and puppets up or down on your screen only: higher to clear a toolbar along the bottom, lower (down to 0) if there is none. |
-| **Show name labels under puppets** | On | The master switch for labels. Each puppet can still hide its own. |
 | **Activate stage when first puppet is added** | On | Adding a puppet to an empty stage shows it and goes live at once, without a backdrop. |
 | **Hide stage when the scene changes** | Off | Hides the stage when the GM activates a different scene (just viewing one doesn't count). |
 | **NPC emotion when a loaded stage has none** | Switch emotion off | When a stage goes live with no emotion for an NPC already on stage: switch it off (kept) or keep showing it. See [Saved stages](stages.md#what-happens-to-characters-in-both-stages). |
 
 The **Cut-out edge** (None, Dark outline, Rim light, Bokeh) is chosen in Backstage's bottom panel, not here.
+
+## Puppet Cards
+
+See [Puppet cards](puppet-cards.md).
+
+| Setting | Default | What it does |
+|---|---|---|
+| **Show puppet cards** | On | The master switch for the card under every puppet. Each puppet can still hide its own. |
+| **Active puppet card design** | Name only | What player characters' cards show. Every other puppet shows just its name. |
+| **Puppet card designer** | (a button) | Opens the designer, to make and edit your own designs. |
+| **Full card shown to** | Everyone | Who sees a player character's full card: Everyone, Only its owner and the GM, or Nobody (name only). |
+| **Card size on this screen** (you) | 1 | Bigger or smaller cards on your screen only. |
 
 ## Talk Animation & Spotlight
 

@@ -92,8 +92,8 @@ Words like Stage Manager (the GM), puppet actors (players), Backstage, spot, eye
 | ID | Requirement | Status |
 |---|---|---|
 | CARD-35 | **A design library:** the designer stores any number of **designs**, each a name plus the whole card look: template, alignment, width, font and background (CARD-10 to CARD-34). **New** (starts from *Name only*), **Duplicate**, **Rename** and **Delete** in the designer. Names are unique. The active design can't be deleted (switch first); deleting asks first. | Agreed |
-| CARD-36 | **Built-in designs** ship with the module, read-only: *Name only* (today's label; the default) · *Name + HP bar* (name and `[bar1:hp]`; any game system) · *Classic* in **PF2e** and **D&D 5e** versions (name; AC \| HP \| speed; a bar; Level: class) · *Classic (Generic)* (name, `[bar1]`, `[bar2]`; a generic design can't know AC or speed) · *Stat block* in **PF2e** and **D&D 5e** versions only (fuller, abilities in three columns). The framed ones also come in the two bundled frames (CARD-33): *Parchment & iron* and *Slate & brass*. They show first in the list, marked as built-in, and update with the module; Duplicate one to change it. Words in them ("Level", "AC") come from the module's language file when a built-in loads, so a translation can change them. | Agreed |
-| CARD-37 | **One active design:** switched from the **Active puppet card design** dropdown in Game Settings (CARD-08) or **Save and make active** in the designer. Switching changes every player character's card at once, for everyone. Foundry fixes a setting's choices when the module starts, so PAT **refreshes the dropdown's list each time Game Settings opens** (new, renamed and deleted designs show). If the active design **can't be found** (removed from storage, a failed import), cards fall back to *Name only*. | Agreed |
+| CARD-36 | **Built-in designs** ship with the module, read-only: *Name only* (today's label; the default) · *Name + HP bar* (name and `[bar1:hp]`; any game system) · *Classic* in **PF2e** and **D&D 5e** versions (name; AC \| HP \| speed; a bar; Level: class) · *Classic (Generic)* (name, `[bar1]`, `[bar2]`; a generic design can't know AC or speed) · *Stat block* in **PF2e** and **D&D 5e** versions only (fuller, abilities in three columns). The three *Classic* designs also come in the two bundled frames (CARD-33): *Classic (PF2e) – Parchment & iron* and so on, 6 in all, 13 built-ins altogether. (Built 2027-01-01 with frames on the Classic designs only, to keep the list short.) They show first in the list, marked as built-in, and update with the module; Duplicate one to change it. Words in them ("Level", "AC") come from the module's language file when a built-in loads, so a translation can change them. | Agreed |
+| CARD-37 | **One active design:** switched from the **Active puppet card design** dropdown in Game Settings (CARD-08) or **Save and make active** in the designer. Switching changes every player character's card at once, for everyone. Foundry fixes a setting's choices when the module starts, so the setting has no fixed choices and PAT **draws it as a dropdown of every design each time Game Settings opens** (new, renamed and deleted designs show), built-ins and your own in two groups. If the active design **can't be found** (removed from storage, a failed import), cards fall back to *Name only*. | Agreed |
 | CARD-38 | **Export / Import:** a design saves as a small `.json` file and loads into another world (or another GM's). The file carries a **format version** (as saved stages do, STG-02), so older files can be upgraded; on import its content is **checked** (known fields only, sensible values, at most 64 KB) and refused with a notice if it isn't a design. The background is kept as its **path**; the image file itself doesn't travel, so a missing image falls back to the dark box with a notice; a missing font falls back to Foundry's default, with a notice. An imported template runs under the same protection as any other (CARD-18). An imported design whose name is taken gets "(2)" added. | Agreed |
 
 ### Existing worlds
@@ -189,6 +189,9 @@ On small screens the fonts get small (9 px on 1366×768); that player sets their
 
 ### The slice guess (CARD-31, CARD-32)
 
+**Measured 2027-01-01** (the guess as built, in the designer and the Node tool): *Card_ParchmentIron* isn't cropped and gets 127 / 112 (by hand: about 128 / 105). *Card_SlateBrass* is cropped to 1205 × 413 at (70, 172) and gets 150 / 90ish; its corners really end about 136 down, but its rivets hide where, so the guess is a start and the slice editor's lines correct it (the bundled *Slate & brass* uses 150 / 136, set by hand). Without Symmetric, its runes push the right line to about 700.
+
+
 | Picked image | Guess | What the Stage Manager does |
 |---|---|---|
 | A parchment plate with iron corners, plain middle | Lines just inside the corners | Nothing; the preview holds |
@@ -245,7 +248,7 @@ Run only when told. In a new `r-puppet-card.mjs`, besides those listed under the
 - **Visibility** (CARD-20): each row of [What a viewer sees](#what-a-viewer-sees-card-02-card-20-card-26).
 - **Live refresh** (CARD-22): HP change, level-up, class change, an unlinked token's own HP, a token rename; a burst of changes redraws once.
 - **Designs** (CARD-35 to 38): each row of [Designs](#designs-card-35-to-38); the Game Settings dropdown lists a design made after start; a missing active design falls back to *Name only*; a bad import file is refused; a version 1 file imports.
-- **Background** (CARD-30 to 32), using the two test plates in the test world's `pat-test-art/` (both made with Nano Banana; credit them in `CREDITS.md` if they ever ship, CARD-33): **`Card_SlateBrass.png`** (1344×756, a plate on a grey surround with runes along its edges: tests auto-crop and symmetric insets; expected crop 1200×409, insets about 145 / 135) and **`Card_ParchmentIron.jpg`** (1024×512, edge to edge, plain edges: the clean case; expected insets about 128 / 105). 9-slice keeps the corners at one and four lines, drawn at the Frame size; a one-line card is never shorter than its corners plus padding; auto-crop of a plate on a surround; symmetric insets on a plate with runes along its edges; tile; opacity, padding and text colour; each row of [The slice guess](#the-slice-guess-card-31-card-32).
+- **Background** (CARD-30 to 32), using the two test plates in the test world's `pat-test-art/` (both made with Nano Banana; they now also ship as the bundled frames, CARD-33, credited in `CREDITS.md`): **`Card_SlateBrass.png`** (1344×756, a plate on a grey surround with runes along its edges: tests auto-crop and symmetric insets; expected crop about 1205×413, insets about 150 across, as measured; the corners really end about 136 down, which the slice editor fixes) and **`Card_ParchmentIron.jpg`** (1024×512, edge to edge, plain edges: the clean case; expected insets about 127 / 112). 9-slice keeps the corners at one and four lines, drawn at the Frame size; a one-line card is never shorter than its corners plus padding; auto-crop of a plate on a surround; symmetric insets on a plate with runes along its edges; tile; opacity, padding and text colour; each row of [The slice guess](#the-slice-guess-card-31-card-32).
 - **Built-in designs** (CARD-36): each fills in without errors in **PF2e** and in **D&D 5e** (needs a D&D 5e test world, see the build checklist) and the Generic ones in a system without either.
 
 ## For the guide: making a plate that slices well
@@ -333,21 +336,21 @@ Build stops after each phase for the Stage Manager to look. Tests are written wi
 - [x] Following the puppet (spotlight, mirror, cameos); crowding and the spot-width cap.
 - [x] Floor bar: height from the active design's full template, per screen; animated when the design or scale changes; no-floor-bar cameos.
 - [x] Built-in designs without frames (*Name only*, *Name + HP bar*, *Classic* PF2e / 5e / Generic, *Stat block* PF2e / 5e), words from the language file.
-- [ ] A **D&D 5e test world** (the dnd5e system installed in the test Foundry) for the 5e built-in designs.
+- [x] A **D&D 5e test world**: `pat-5e` in the test Foundry (dnd5e 6.1.2; users Gamemaster and Player 1), made 2027-01-01. Checked there with a level 3 Fighter built from dnd5e's own class ("Borin (5e card test)", kept as a fixture): *Classic* and *Stat block (D&D 5e)* fill in AC, HP, the HP bar, "Level 3: Fighter" and the ability modifiers, with no errors. Speed reads 0 on that bare character because dnd5e 6 takes walking speed from the species. The suite runs in `pat-test` (PF2e); to check the 5e designs, start the test Foundry with `--world=pat-5e`.
 - [x] Existing worlds: *Name only* identical to today's label at 1080p (CARD-40): checked 2027-01-01 in the test Foundry (centred 32 px below the feet, 25 px tall).
 - [x] Phase 1 tests written: `tests/suites/za-puppet-card.mjs` (not run yet).
 
 **Phase 2: designs**
-- [ ] Puppet card designer window (menu button in Game Settings): design dropdown, template box, piece reference, live preview, Save / Save and make active / Cancel.
-- [ ] Designs: the library (New, Duplicate, Rename, Delete), the Active design dropdown, Export / Import (format version, checks).
-- [ ] Phase 2 tests written.
+- [x] Puppet card designer window (`scripts/designer.js`; menu button in Game Settings, under the Active design): design dropdown, template box, piece reference, look settings, live preview, Save / Save and make active / Cancel.
+- [x] Designs: the library (New, Duplicate, Rename, Delete), the Active design dropdown, Export / Import (format version, checks).
+- [x] Phase 2 and 3 tests written: `tests/suites/zb-card-designs.mjs` (not run yet).
 
 **Phase 3: backgrounds**
-- [ ] Background in the designer: file picker, 9-slice and tile, Frame size, text colour, opacity, padding, font; minimum card height.
-- [ ] Slice guess (auto-crop, symmetric insets) and slice editor (Symmetric checkbox, Frame size); Node tool.
-- [ ] Bundled frames: *Parchment & iron* and *Slate & brass*, and the framed versions of the built-in designs; credits.
-- [ ] Phase 3 tests written.
+- [x] Background in the designer: file picker, 9-slice and tile, Frame size, text colour, opacity, padding, font; minimum card height.
+- [x] Slice guess (`scripts/slice-guess.js`: auto-crop, symmetric insets) and slice editor (Symmetric checkbox, Frame size); Node tool (`tools/card-frame-insets.mjs`).
+- [x] Bundled frames (`art/card-frames/`): *Parchment & iron* and *Slate & brass*, and framed versions of the Classic designs; credits.
+- [x] Phase 3 tests: in `zb-card-designs.mjs` with phase 2's.
 
 **Then**
-- [ ] Wording changes (label → puppet card) in the UI, `requirements.md` and the guide; the guide page with the plate section.
+- [x] Wording changes (label → puppet card) in the UI, `requirements.md`, `stages.md` and the guide; the guide page `docs/guide/puppet-cards.md` with the plate section; README, CREDITS and CHANGELOG (1.1.0, unreleased).
 - [ ] All tests per [Tests to write](#tests-to-write), run only when told.

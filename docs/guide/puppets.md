@@ -83,8 +83,8 @@ New puppets place themselves:
 Select a puppet (click its thumbnail); the right panel shows:
 
 - **Mirror:** flips the picture left to right, for example so a character faces the middle of the stage.
-- **Label:** empty means the automatic label (the token name). Typing makes it your own label, which no longer follows token renames.
-- **Hide label:** hides just this puppet's label. (The module setting **Show name labels under puppets** switches all labels off.)
+- **Label:** the name on the puppet's card. Empty means the automatic name (the token name). Typing makes it your own, which no longer follows token renames.
+- **Hide puppet card:** hides just this puppet's card. (The module setting **Show puppet cards** switches all cards off.) See [Puppet cards](puppet-cards.md).
 - **Half body**, **Face features**, **Mark face… / Adjust face…:** see [Faces and emotions](faces-emotions.md).
 
 > **⚡ Shortcut:** **Click a puppet on the stage** to select it in Backstage: its thumbnail flashes and the right panel shows it.
@@ -92,7 +92,7 @@ Select a puppet (click its thumbnail); the right panel shows:
 ## How puppets look on the stage
 
 - **Size:** puppets are drawn up to **Puppet max height** (a setting, 40% of the screen height by default), keeping their shape. A very wide picture is drawn smaller so it fits its spot.
-- **Floor bar:** a dark bar along the bottom (64 px) that the puppets stand on; their labels sit inside it.
+- **Floor bar:** a dark bar along the bottom (64 px) that the puppets stand on; their [cards](puppet-cards.md) sit inside it. It grows by itself when the active card design needs more room.
 - **Raise the stage on this screen:** each player (and the GM) can move the floor bar and puppets up or down on their own screen: higher so a toolbar along the bottom doesn't cover them, lower if there is none. While you drag the slider, an example of your character shows the height.
 - **Cut-out edge** (Backstage's bottom panel), for art with a transparent background:
   - **Dark outline:** a soft dark halo all the way round;

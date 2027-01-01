@@ -104,7 +104,7 @@ Settings for the selected puppet:
 - **Where it came from:** for an actor, its true name as a link that opens its sheet.
 - **Emotion:** the emotion list (see [Faces and emotions](faces-emotions.md)).
 - **Mirror:** flips the picture left to right.
-- **Label** and **Hide label:** the name shown under the puppet.
+- **Label** and **Hide puppet card:** the name on the puppet's [card](puppet-cards.md), and hiding that card.
 - **Face features** and **Half body:** whether the face drawings and the half-body zoom are used for this puppet, with a note saying what was found in the picture.
 - **Mark face… / Adjust face…:** <img src="assets/icons/markface.png" alt="Adjust face button" height="22"> place the eyes and mouth by hand.
 

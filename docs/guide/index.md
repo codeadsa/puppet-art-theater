@@ -30,7 +30,8 @@ Puppet Art Theater is a module for **Foundry VTT v14**. The GM, who this guide c
 | [A theatrical guideline on how to be a great actor](players.md) | **For players:** everything you can do from your seat, with pictures from a player's screen |
 | [Getting started](getting-started.md) | Installing, the first scene in five minutes, the words this guide uses |
 | [Backstage](backstage.md) | A tour of the Stage Manager's window, part by part |
-| [Puppets and spots](puppets.md) | Adding puppets, the six spots and their queues, labels, mirroring, transitions |
+| [Puppets and spots](puppets.md) | Adding puppets, the six spots and their queues, names, mirroring, transitions |
+| [Puppet cards](puppet-cards.md) | The card under each puppet: player characters' live AC, HP and level, designs, backgrounds |
 | [Faces and emotions](faces-emotions.md) | Face detection, half-body zoom, Mark the face, the emotions and how long they last |
 | [Talk and spotlight](talk-spotlight.md) | Who's speaking, the talk animation, spotlights |
 | [Backdrops and the Actor Lineup](backdrops.md) | The backdrop row, transitions, the default backdrop, players' tokens while a backdrop is up |

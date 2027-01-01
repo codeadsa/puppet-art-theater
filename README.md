@@ -44,10 +44,17 @@ New to it? The guide's **[Getting started](docs/guide/getting-started.md)** walk
 - **Six spots, each with a queue of up to four:** line up to 24 puppets in Backstage before the scene starts, all in view at once. Only **one puppet per spot is visible** on stage at a time.
 - **Swap in a click:** open another puppet's eye in the same spot, or double-click its thumbnail, and it swaps in, so you can cycle a crowd of speakers through one place.
 - **Puppets place themselves:** the first two take the corners, the rest fill in, and new ones wait hidden until you show them. Drag any puppet to another spot or position, or add one straight into a spot with its **+**.
-- **Labels**, mirroring, half-body framing, and a **cut-out edge** (dark outline, rim light or bokeh) for art with a transparent background.
+- **Puppet cards** (see below), mirroring, half-body framing, and a **cut-out edge** (dark outline, rim light or bokeh) for art with a transparent background.
 - Puppets **enter, move and leave with transitions** (slide, fade, rise…) at the speed you choose.
 
 *More in the guide:* [Puppets and spots](docs/guide/puppets.md) · [Backstage, part by part](docs/guide/backstage.md)
+
+### Puppet cards
+- Each puppet stands on a **card** with its name. For **player characters** it can show **live values from the character sheet**: AC, HP with a bar, speed, level and class, ability modifiers. It updates as they take damage or level up.
+- Ready-made **designs** for PF2e, D&D 5e and any system, or make your own in the **Puppet card designer**: icons, bars, up to three columns, a live preview, and a **background image** of your choice that keeps its frame crisp at any size (two framed backgrounds included).
+- Choose who sees the numbers: everyone, only the character's owner and the GM, or nobody.
+
+*More in the guide:* [Puppet cards](docs/guide/puppet-cards.md) · [Making a plate that slices well](docs/guide/puppet-cards.md#making-a-plate-that-slices-well)
 
 ### Dynamic characters
 - Faces are found in the art automatically, so puppets come alive: **idle blinking**, a **talking mouth**, and **expressions** drawn right onto the portrait.

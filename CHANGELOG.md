@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 (unreleased)
+
+### New: puppet cards
+- The name label under each puppet is now a **puppet card**. For player characters it can show live values from the character sheet: AC, HP with a bar, speed, level and class, ability modifiers. It updates as the character changes. NPCs still show just their name.
+- **Designs:** 13 built-in designs (Name only, the default, looks exactly like the old label; Name + HP bar; Classic and Stat block for PF2e and D&D 5e; Classic Generic; and framed versions), plus your own in the new **Puppet card designer**: a template in Handlebars (Foundry's own template language) with short pieces for icons, bars, columns, alignment and size, a live preview, Export and Import.
+- **Backgrounds:** any image behind the card, fitted by 9-slice (corners stay crisp) or tiled. The designer crops off a plain surround and guesses where the corners end; drag the slice lines to correct it. Two framed backgrounds come with the module: Parchment & iron and Slate & brass.
+- **Who sees the numbers:** Everyone, only the character's owner and the GM, or nobody.
+- Cards grow and shrink with each screen like the puppets, and each player can set **Card size on this screen**.
+- The floor bar grows by itself to fit the active design's cards.
+
+### Changed
+- The **Stage floor bar height** setting is gone: the bar is 64 px (or taller for cards), and each person raises or lowers it with **Raise the stage on this screen**.
+- "Show name labels under puppets" is now **Show puppet cards**; "Hide label" in Backstage is now **Hide puppet card**.
+
 ## 1.0.1 (2026-12-31)
 
 ### Changed
