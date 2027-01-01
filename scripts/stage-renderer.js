@@ -116,7 +116,9 @@ function usableWidth() {
   return (left > 0) && (left < W) ? left : W;
 }
 
-const floorHeight = () => Math.max(0, Number(game.settings.get(MOD, "floorHeight")) || 0);
+/** PAT-30: the floor bar is a fixed 64 px (no setting); each screen moves it up or down with its own lift (PAT-30c). */
+const FLOOR_BAR = 64;
+const floorHeight = () => FLOOR_BAR;
 /** PAT-30c: this screen's own lift (px): the floor bar and the puppets on it sit this much higher. */
 const stageRaise = () => Math.max(0, Number(raiseOverride ?? game.settings.get(MOD, "stageRaise")) || 0);
 

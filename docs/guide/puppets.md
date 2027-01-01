@@ -92,8 +92,8 @@ Select a puppet (click its thumbnail); the right panel shows:
 ## How puppets look on the stage
 
 - **Size:** puppets are drawn up to **Puppet max height** (a setting, 40% of the screen height by default), keeping their shape. A very wide picture is drawn smaller so it fits its spot.
-- **Floor bar:** a dark bar along the bottom (64 px by default) that the puppets stand on; their labels sit inside it.
-- **Raise the stage on this screen:** each player (and the GM) can lift the floor bar and puppets on their own screen, so a toolbar along the bottom doesn't cover them. While you drag the slider, an example of your character shows the height.
+- **Floor bar:** a dark bar along the bottom (64 px) that the puppets stand on; their labels sit inside it.
+- **Raise the stage on this screen:** each player (and the GM) can move the floor bar and puppets up or down on their own screen: higher so a toolbar along the bottom doesn't cover them, lower if there is none. While you drag the slider, an example of your character shows the height.
 - **Cut-out edge** (Backstage's bottom panel), for art with a transparent background:
   - **Dark outline:** a soft dark halo all the way round;
   - **Rim light** (the default): a warm rim along the top and left edges, like a spotlight from the top left;

@@ -22,7 +22,7 @@ test(["PAT-30b", "PAT-23", "PAT-30"], "each spot has a fixed place; height 40%; 
   const ids = await stageUp(t, [0, 1, 2, 3, 4, 5].map(i => ({ img: TALL, label: `T${i}`, spot: i })));
   const s = await t.snap();
   const W = await usable(t), share = W / 6;
-  const innerH = await t.g(`return window.innerHeight`), raise = await t.g(`return game.settings.get(MOD, "stageRaise")`), bar = await t.g(`return game.settings.get(MOD, "floorHeight")`);
+  const innerH = await t.g(`return window.innerHeight`), raise = await t.g(`return game.settings.get(MOD, "stageRaise")`), bar = 64;   // PAT-30: a fixed 64 px floor bar
   t.check("stage is live and all six are drawn", s.mode === "live" && s.puppets.filter(p => p.visible).length === 6, `${s.puppets.length} views`);
   for ( let i = 0; i < 6; i++ ) {
     const p = byId(s, ids[i]);
@@ -72,15 +72,15 @@ test(["PAT-30b"], "positions are worked out left of an open sidebar", async t =>
   await t.g(`await ui.sidebar.collapse(); return true`);
 });
 
-test(["PAT-30", "PAT-30c"], "floor bar height setting (0 = none) and the per-screen 'raise the stage'", async t => {
+test(["PAT-30", "PAT-30c"], "the floor bar is a fixed 64 px (no setting); each screen raises or lowers the stage", async t => {
   const [a] = await stageUp(t, [{ img: TALL, label: "A", spot: 0 }]);
   const innerH = await t.g(`return window.innerHeight`);
-  await t.set("floorHeight", 0);
+  t.check("there's no floor bar height setting any more", await t.g(`return !game.settings.settings.has("puppet-art-theater.floorHeight")`));
+  await t.set("stageRaise", 0);
   await t.sleep(900);
   let s = await t.snap();
-  t.check("floor 0 = no bar", s.floor.h === 0, JSON.stringify(s.floor));
-  t.check("…the label sits just above the bottom edge instead", byId(s, a).label.y < 0, String(byId(s, a).label.y));
-  await t.set("floorHeight", 64);
+  t.check("raise 0 lowers the stage to the bottom edge: feet 64 px up, on the bar", Math.abs((byId(s, a).rect.y + byId(s, a).rect.h) - (innerH - 64)) < 3, `${byId(s, a).rect.y + byId(s, a).rect.h}`);
+  t.check("…the bar is 64 px, reaching the bottom", Math.abs(s.floor.h - 64) < 2 && Math.abs((s.floor.y + s.floor.h) - innerH) < 2, JSON.stringify(s.floor));
   await t.set("stageRaise", 100);
   await t.sleep(900);
   s = await t.snap();

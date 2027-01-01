@@ -16,8 +16,7 @@ Settings marked **(you)** are client settings: each player and the GM sets their
 | Setting | Default | What it does |
 |---|---|---|
 | **Puppet max height (% of screen height)** | 40 | The tallest a puppet is drawn, keeping its shape. A very wide image is drawn smaller to fit its spot. |
-| **Stage floor bar height (px)** | 64 | The dark bar the puppets stand on; their labels sit inside it. 0 = no bar. |
-| **Raise the stage on this screen (px)** (you) | 50 | Lifts the floor bar and puppets on your screen only, clear of a toolbar along the bottom. |
+| **Raise the stage on this screen (px)** (you) | 50 | Moves the floor bar and puppets up or down on your screen only: higher to clear a toolbar along the bottom, lower (down to 0) if there is none. |
 | **Show name labels under puppets** | On | The master switch for labels. Each puppet can still hide its own. |
 | **Activate stage when first puppet is added** | On | Adding a puppet to an empty stage shows it and goes live at once, without a backdrop. |
 | **Hide stage when the scene changes** | Off | Hides the stage when the GM activates a different scene (just viewing one doesn't count). |

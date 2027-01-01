@@ -6,7 +6,7 @@ suite("b-settings");
 
 // spec row -> [setting key, default, scope, listed in Configure Settings]
 const TABLE = [
-  ["PAT-23", "puppetHeight", 40, "world", true], ["PAT-30", "floorHeight", 64, "world", true], ["PAT-21", "showLabels", true, "world", true],
+  ["PAT-23", "puppetHeight", 40, "world", true], ["PAT-21", "showLabels", true, "world", true],
   ["PAT-24a", "puppetEdge", "rim", "world", false], ["PAT-32c", "activateOnFirst", true, "world", true], ["PAT-72", "hideOnSceneChange", false, "world", true], ["STG-20", "npcEmotionCarry", "off", "world", true],
   ["PAT-51", "hoverDelay", 450, "world", true], ["PAT-51e", "stageHoverDelay", 700, "world", true], ["PAT-51d", "gmHoverTalk", true, "world", true], ["PAT-51c", "playersHoverTalk", true, "world", true], ["PAT-44b", "playersSetEmotion", true, "world", true],
   ["PAT-65j", "playersRequestStage", true, "world", true], ["PAT-95c", "playersCameo", true, "world", true], ["PAT-95c", "playersStealShow", true, "world", true],

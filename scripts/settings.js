@@ -20,8 +20,7 @@ export function registerSettings() {
   // Puppets and stage
   const refresh = () => Hooks.callAll(`${MOD}.refreshStage`);
   world("puppetHeight", { type: Number, default: 40, range: { min: 10, max: 90, step: 1 }, onChange: refresh });
-  world("floorHeight", { type: Number, default: 64, range: { min: 0, max: 200, step: 4 }, onChange: refresh });
-  // PAT-30c: each player (and the GM) can lift the stage clear of a toolbar along the bottom of their own screen.
+  // PAT-30c: each player (and the GM) moves the stage up or down on their own screen (the floor bar itself is a fixed 64 px).
   game.settings.register(MOD, "stageRaise", { name: "PAT.Settings.stageRaise.Name", hint: "PAT.Settings.stageRaise.Hint",
     scope: "client", config: true, type: Number, default: 50, range: { min: 0, max: 300, step: 2 }, onChange: refresh });
   world("showLabels", { type: Boolean, default: true, onChange: refresh });

@@ -198,13 +198,9 @@
         "Name": "Puppet max height (% of screen height)",
         "Hint": "The tallest a puppet is drawn, keeping its shape; a very wide image is drawn smaller so it fits its spot. Default: 40."
       },
-      "floorHeight": {
-        "Name": "Stage floor bar height (px)",
-        "Hint": "A dark bar along the bottom while the stage shows; puppets stand on it and their name labels sit inside it, clear of Foundry's toolbar. 0 = no bar. Default: 64."
-      },
       "stageRaise": {
         "Name": "Raise the stage on this screen (px)",
-        "Hint": "Lifts the floor bar and the puppets standing on it, on your screen only, so a toolbar along the bottom of your screen doesn't cover them. The stage moves as you drag; with no stage showing, an example of your character appears so you can see it. 0 = right at the bottom. Default: 50."
+        "Hint": "Moves the floor bar and the puppets standing on it up or down, on your screen only: higher to clear a toolbar along the bottom of your screen, lower if there is none. The stage moves as you drag; with no stage showing, an example of your character appears so you can see it. 0 = right at the bottom. Default: 50."
       },
       "showLabels": {
         "Name": "Show name labels under puppets",
