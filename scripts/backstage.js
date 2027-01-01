@@ -1265,6 +1265,29 @@ export class Backstage extends ApplicationV2 {
       + ((seen && (seen.id !== st.id)) ? `<span class="pat-stagebar-seen">${esc(loc("Stages.PlayersSee", { name: seen.name }))}</span>` : "")
       + btn("stageSave", "fa-floppy-disk", "Stages.SaveTip", dirty && !live) + btn("stageNew", "fa-plus", "Stages.NewTip") + btn("stageCopy", "fa-clone", "Stages.CopyTip")
       + btn("stageRevert", "fa-rotate-left", "Stages.RevertTip", dirty && !live) + btn("stageLink", "fa-link", "Stages.LinkTip") + btn("stageList", "fa-list", "Stages.ListTip");
+    this.#applyNameFlash();
+  }
+
+  /**
+   * STG-17: after a stage link's Load, the stage name in the title bar flashes gold once, so the GM sees it loaded and
+   * which stage it is. The title bar is redrawn on every change, so the flash is re-applied after each redraw and its
+   * animation carries on where it was (a negative delay) instead of starting again.
+   */
+  flashStageName(ms = 1800) {
+    this._nameFlashAt = Date.now();
+    this._nameFlashMs = ms;
+    this.#applyNameFlash();
+  }
+
+  #applyNameFlash() {
+    const el = this.window?.header?.querySelector(".pat-stagebar-name");
+    if ( !el ) return;
+    const t = Date.now() - (this._nameFlashAt ?? 0);
+    if ( t >= (this._nameFlashMs ?? 0) ) { el.classList.remove("pat-name-flash"); return; }
+    el.classList.add("pat-name-flash");
+    el.style.animationDelay = `-${t}ms`;
+    clearTimeout(this._nameFlashTimer);
+    this._nameFlashTimer = setTimeout(() => this.#applyNameFlash(), this._nameFlashMs - t + 20);
   }
 
   async _onRender(context, options) {

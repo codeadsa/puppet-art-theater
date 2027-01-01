@@ -7,6 +7,9 @@ nav_order: 10
 
 Give each backdrop its own looping sound, and let a thunderstorm rumble.
 
+![Where to find it in Backstage: the Ambience button at the right of the backdrop row, and the speaker on a backdrop's thumbnail.](assets/shots/where-sound.webp)
+*Where to find it in Backstage: the **Ambience** button at the right of the backdrop row, and the speaker on a backdrop's thumbnail.*
+
 ---
 
 ## Ambience

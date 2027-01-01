@@ -7,6 +7,9 @@ nav_order: 9
 
 **Filters** set a backdrop's mood and stay on. **Effects** are one-time moments that play once for everyone.
 
+![Where to find it in Backstage: the Filters and Effects buttons at the right of the backdrop row, and the Filters icon on a backdrop's thumbnail.](assets/shots/where-filters.webp)
+*Where to find it in Backstage: the **Filters** and **Effects** buttons at the right of the backdrop row, and the Filters icon on a backdrop's thumbnail.*
+
 ---
 
 | One backdrop… | …many moods |

@@ -875,3 +875,44 @@ test(["STG-29", "STG-07", "STG-13", "STG-17"], "copy a stage link: the link icon
   t.check("…and Shift+click copies @Stage[The tavern] at once", (await clip()) === "@Stage[The tavern]", String(await clip()));
   t.check("copying changed nothing: still on The tavern", (await cur(t)) === "The tavern");
 });
+
+test(["STG-17"], "stage link Load brings Backstage up on the loaded stage with its name flashing; Go live keeps the journal in view (Backstage stays closed)", async t => {
+  await nameCurrent(t, "The tavern");
+  await makeStage(t, "The castle", 1);
+  await load(t, "The tavern");
+  const bsOpen = () => t.g(`return !!foundry.applications.instances.get(MOD + "-backstage")?.rendered`);
+  const closeBs = async () => { await t.g(`await foundry.applications.instances.get(MOD + "-backstage")?.close(); return true`); await t.sleep(500); };
+  await t.g(`const old = game.journal.getName("STG-17 links"); if ( old ) await old.delete();
+    const j = await JournalEntry.create({ name: "STG-17 links", pages: [{ name: "Links", type: "text", text: { content: "<p>@Stage[The castle]{To the castle}</p><p>@Stage[The tavern]{Back to the tavern}</p>" } }] });
+    await j.sheet.render(true); return true`);
+  await t.waitFor(t.gm, `document.querySelectorAll(".pat-stage-link").length >= 2`, 8000);
+  const at = sel => t.g(`const e = document.querySelector(${JSON.stringify(sel)}); if ( !e ) return null; const b = e.getBoundingClientRect(); return { cx: b.x + b.width / 2, cy: b.y + b.height / 2 }`);
+  const press = async (sel, extra = {}) => { const r = await at(sel); if ( r ) await t.gm.click(r.cx, r.cy, extra); return !!r; };
+
+  // Load (⇩) with Backstage closed
+  await closeBs();
+  t.check("(Backstage is closed)", !(await bsOpen()));
+  await press('.pat-stage-link[data-stage="The castle"] .pat-stage-act[data-act="load"]');
+  await t.waitFor(t.gm, `!!foundry.applications.instances.get(MOD + "-backstage")?.rendered`, 8000);
+  await t.sleep(600);
+  t.check("⇩ Load: Backstage opens", await bsOpen());
+  t.check("…on the loaded stage (its title shows The castle)", (await cur(t)) === "The castle" && /The castle/.test(await t.g(`return document.querySelector(".pat-backstage .pat-stagebar-name")?.textContent ?? ""`)));
+  t.check("…its name flashing", await t.g(`return !!document.querySelector(".pat-backstage .pat-stagebar-name.pat-name-flash")`));
+  await t.sleep(2400);
+  t.check("…once: the flash ends after about 2 s", !(await t.g(`return !!document.querySelector(".pat-backstage .pat-stagebar-name.pat-name-flash")`)));
+  t.check("…and nothing went live", (await t.state()).stage !== "showing");
+
+  // Shift+click the label (also a Load) with Backstage already open: it stays open on the loaded stage and flashes again
+  await press('.pat-stage-link[data-stage="The tavern"] .pat-stage-label', { modifiers: 8 });
+  await t.sleep(1200);
+  t.check("Shift+click the label: Backstage shows The tavern, its name flashing", (await cur(t)) === "The tavern" && await bsOpen() && await t.g(`return !!document.querySelector(".pat-backstage .pat-stagebar-name.pat-name-flash")`));
+  await t.sleep(2400);
+
+  // Go live (▶) with Backstage closed: it stays closed
+  await closeBs();
+  await press('.pat-stage-link[data-stage="The castle"] .pat-stage-act[data-act="live"]');
+  await t.sleep(2500);
+  t.check("▶ Go live: The castle is live", (await cur(t)) === "The castle" && (await t.state()).stage === "showing");
+  t.check("…and Backstage stays closed (the journal stays in view)", !(await bsOpen()));
+  await t.g(`await game.journal.getName("STG-17 links")?.delete(); return true`);
+});

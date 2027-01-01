@@ -7,6 +7,9 @@ nav_order: 5
 
 A puppet is any picture on the stage: an actor's portrait, a token's actor, or a plain image.
 
+![Where to find it in Backstage: the six spot columns, where the puppets queue.](assets/shots/where-puppets.webp)
+*Where to find it in Backstage: the six spot columns, where the puppets queue.*
+
 ---
 
 ## Adding a puppet

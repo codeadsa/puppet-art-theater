@@ -7,6 +7,9 @@ nav_order: 6
 
 Puppets come alive: they blink, their mouths move as they talk, and emotions are drawn right onto their faces.
 
+![Where to find it in Backstage: the right panel, for the selected puppet: its Emotion list, the face checkboxes and Adjust face….](assets/shots/where-faces.webp)
+*Where to find it in Backstage: the right panel, for the selected puppet: its **Emotion** list, the face checkboxes and **Adjust face…**.*
+
 ---
 
 | One puppet, played once into each emotion |

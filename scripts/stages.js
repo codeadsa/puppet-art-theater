@@ -900,7 +900,14 @@ function onLinkClick(event) {
   const st = stageByName(a.closest(".pat-stage-link").dataset.stage);
   if ( !st ) return void ui.notifications.warn(loc("Stages.LinkMissing", { name: a.closest(".pat-stage-link").dataset.stage }));
   const load = (a.dataset.act === "load") || event.shiftKey;
-  switchTo(st.id, { live: !load });
+  const done = switchTo(st.id, { live: !load });
+  // STG-17: Load brings Backstage up (opened, or to the front) on the loaded stage, its name flashing once.
+  // Go live doesn't open it: the journal stays in view.
+  if ( load ) Promise.resolve(done).then(async () => {
+    const { openBackstage } = await import("./backstage.js");
+    const app = await openBackstage();
+    app?.flashStageName?.();
+  });
 }
 
 /* -------------------------------------------- */

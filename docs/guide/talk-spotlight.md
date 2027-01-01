@@ -7,6 +7,11 @@ nav_order: 7
 
 Show who's speaking while you do the voices, and keep the important characters bright.
 
+![Where to find it in Backstage: the talk and spotlight icons at the bottom corners of each puppet's thumbnail (here Pagma: spotlit, and talking).](assets/shots/where-talk.webp)
+*Where to find it in Backstage: the **talk** and **spotlight** icons at the bottom corners of each puppet's thumbnail (here Pagma: spotlit, and talking).*
+
+![A puppet thumbnail, close up: the talk icon at the bottom right and the spotlight icon at the bottom left](assets/shots/thumbnail-icons.webp)
+
 ---
 
 ## The talk animation

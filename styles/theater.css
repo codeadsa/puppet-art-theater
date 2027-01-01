@@ -558,3 +558,12 @@ body.pat-backdrop-up #token-hud, body.pat-backdrop-up #pf2e-hud-token, body.pat-
 .pat-backstage .pat-menu-row:hover > .pat-menu-sub { display: flex; }
 /* Keyboard controls set aside for now: put back ", .pat-backstage .pat-menu-row:focus-within > .pat-menu-sub" in the rule above. */
 .pat-backstage .pat-menu-sub::before { content: ""; position: absolute; left: -8px; top: 0; bottom: 0; width: 8px; }   /* a bridge, so moving across the gap keeps it open */
+
+/* STG-17: after a stage link's Load, the stage name in Backstage's title bar flashes gold once. */
+@keyframes pat-name-flash {
+  0%, 100% { background: transparent; box-shadow: none; }
+  18% { background: rgba(247, 201, 72, 0.85); color: #1b1b1b; box-shadow: 0 0 10px rgba(247, 201, 72, 0.9); }
+  55% { background: rgba(247, 201, 72, 0.35); box-shadow: 0 0 6px rgba(247, 201, 72, 0.5); }
+}
+.pat-backstage .window-header .pat-stagebar-name.pat-name-flash { animation: pat-name-flash 1.8s ease-out both; border-radius: 4px; }
+

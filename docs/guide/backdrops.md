@@ -7,6 +7,9 @@ nav_order: 8
 
 A backdrop covers the map behind the puppets, like a curtain, and sets the scene.
 
+![Where to find it in Backstage: the backdrop row along the top, with the backdrop transition and speed at its right end.](assets/shots/where-backdrops.webp)
+*Where to find it in Backstage: the backdrop row along the top, with the backdrop transition and speed at its right end.*
+
 ---
 
 ## What a backdrop is

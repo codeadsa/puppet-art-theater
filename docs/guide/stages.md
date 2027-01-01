@@ -7,6 +7,9 @@ nav_order: 11
 
 Prepare behind the curtain, go live when you're ready, and keep whole scenes to play again.
 
+![Where to find it in Backstage: the stage's name and icons in the title bar, and Freeze / Go live, Back and Next in the bottom panel.](assets/shots/where-stages.webp)
+*Where to find it in Backstage: the stage's name and icons in the title bar, and **Freeze** / **Go live**, **Back** and **Next** in the bottom panel.*
+
 ---
 
 ## Stopped, Live and Frozen
@@ -139,7 +142,7 @@ A **stage link** puts a stage in any journal page, as a button that goes live wi
 @Stage[The tavern]{Enter the tavern}
 ```
 
-In view mode, the GM (only) sees it as a small button: **▶** goes live with the stage, **⇩** loads it, followed by the label (or the stage's name, without a label). **Shift+click** ▶ or the label to load instead. A link to a stage that doesn't exist shows in red with ⚠. Players see nothing of it.
+In view mode, the GM (only) sees it as a small button: **▶** goes live with the stage, **⇩** loads it, followed by the label (or the stage's name, without a label). **Shift+click** ▶ or the label to load instead. **Loading brings Backstage up** (or to the front) on that stage, with its name flashing gold for a moment so you can see it loaded; going live leaves Backstage alone, so your journal stays in view. A link to a stage that doesn't exist shows in red with ⚠. Players see nothing of it.
 
 ![A stage link in a journal page](assets/shots/stage-link.webp)
 
