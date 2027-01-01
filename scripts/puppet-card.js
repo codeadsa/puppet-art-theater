@@ -235,7 +235,7 @@ function handlebars() {
   HB.registerHelper("pips", function(spec, options) {
     const actor = options.data?.pat?.actor;
     if ( !actor ) return "";
-    const get = p => (/^\d+$/.test(p) ? Number(p) : foundry.utils.getProperty(actor, p));
+    const get = p => (/^-?\d+$/.test(p) ? Number(p) : foundry.utils.getProperty(actor, p));
     const paths = String(spec ?? "").split("/").map(p => p.trim()).filter(Boolean);
     let value, max;
     if ( paths.length === 1 ) { const o = get(paths[0]); value = o?.value; max = o?.max; }
@@ -677,7 +677,7 @@ export class CardView {
     const built = lines.map(line => {
       const fs = st.fontSize * (line.size || 1) * s;
       const parts = line.parts.map(part => part.map(seg => {
-        if ( seg.t === "text" ) { const o = new PIXI.Text(seg.s, textStyle(st, fs)); o.resolution = resolution; return { seg, o, w: o.width }; }
+        if ( seg.t === "text" ) { const o = new PIXI.Text(seg.s, textStyle(st, fs)); o.resolution = resolution; o.patText = true; return { seg, o, w: o.width }; }
         if ( seg.t === "icon" ) {
           const ch = glyph(seg.name);
           if ( !ch ) return null;

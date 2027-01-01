@@ -194,9 +194,9 @@ test(["CARD-24"], "a very long name ends in … inside its spot; Unicode names d
   await t.sleep(2000);
   const s = await t.snap(), share = await t.g(`const sb = ui.sidebar; const W = (!sb?.expanded || !sb.element) ? window.innerWidth : Math.min(window.innerWidth, sb.element.getBoundingClientRect().left); return W / 6`);
   const long = byId(s, ids.long).label, uni = byId(s, ids.uni).label;
-  t.check("the long name is cut with …", long.text.endsWith("…"), long.text);
+  t.check("the long name is drawn cut with …", long.drawn.endsWith("…") && long.drawn.length < long.text.length, long.drawn);
   t.check("…and its card fits its spot", long.w <= share * 0.96 + 1, `${long.w} vs ${share}`);
-  t.check("the Unicode name is drawn as typed", uni.text === "Łukasz Ærøskøbing 龍 🐉", uni.text);
+  t.check("the Unicode name is drawn as typed", uni.text === "Łukasz Ærøskøbing 龍 🐉" && uni.drawn === uni.text, uni.drawn);
 });
 
 test(["CARD-26"], "a very long template: the floor bar stops at 40% of the screen's height", async t => {
@@ -233,8 +233,9 @@ test(["CARD-13a"], "HP bar at the edges: over max, negative temp, no max, zero m
   try {
     const r = await t.g(`${C} ${MK} const over = await mkPc("Zc Over", undefined, [40, 31, -5]); const zero = await mkPc("Zc Zero", undefined, [0, 0, 0]);
       const f = (a, src) => C.fillTemplate(src, { actor: a, token: null, label: "x" }).lines;
-      return { over: f(over, "[hpbar]")[0]?.parts[0][0], zero: f(zero, "[hpbar]").length, noMax: f(over, "[hpbar:system.attributes.hp.value/system.no.such]").length }`);
-    t.check("HP over max still draws (the bar is simply full)", r.over?.value === 40 && r.over?.max === 31, JSON.stringify(r.over));
+      // PF2e caps stored HP at its max, so "over max" is made with paths: current = max HP (31), max = the AC (19)
+      return { over: f(over, "[hpbar]")[0]?.parts[0][0], overPaths: f(over, "[hpbar:system.attributes.hp.max/system.attributes.ac.value]")[0]?.parts[0][0], zero: f(zero, "[hpbar]").length, noMax: f(over, "[hpbar:system.attributes.hp.value/system.no.such]").length }`);
+    t.check("HP over max still draws (the bar is simply full)", r.overPaths?.t === "bar" && r.overPaths.value > r.overPaths.max, JSON.stringify(r.overPaths));
     t.check("negative temp HP counts as 0", r.over?.temp === 0, JSON.stringify(r.over));
     t.check("max HP 0: no bar", r.zero === 0, String(r.zero));
     t.check("a max path that doesn't exist: no bar", r.noMax === 0, String(r.noMax));

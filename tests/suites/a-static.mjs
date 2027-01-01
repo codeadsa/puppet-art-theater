@@ -39,7 +39,8 @@ test("PAT-46", "face model and pose model are shipped locally; no outside code i
   const total = sized.reduce((a, [, s]) => a + s, 0) / 1e6;
   t.check("lib/mediapipe is about 19 MB (13.5 MB face + 5.8 MB pose, spec)", total > 15 && total < 60, `${total.toFixed(1)} MB`);
   const remote = [];
-  for ( const [f, src] of scripts() ) if ( /https?:\/\/(?!www\.w3\.org)[^\s"'`)]+/.test(stripComments(src)) ) remote.push(f);
+  // The module's own guide (the card designer's ? button) is only opened in a browser tab, never loaded as code.
+  for ( const [f, src] of scripts() ) if ( /https?:\/\/(?!www\.w3\.org|codeadsa\.github\.io\/puppet-art-theater\/)[^\s"'`)]+/.test(stripComments(src)) ) remote.push(f);
   t.check("no script loads anything from a URL (works offline)", !remote.length, remote.join(", "));
 }, { static: true });
 
@@ -84,7 +85,9 @@ test("PAT-39a", "language file: every key the scripts ask for exists", async t =
   const get = path => path.split(".").reduce((o, k) => (o && typeof o === "object") ? o[k] : undefined, lang);
   const missing = new Set();
   for ( const [f, src] of scripts() ) {
-    for ( const m of src.matchAll(/\bloc\(\s*["'`]([A-Za-z0-9_.]+)["'`]/g) ) if ( get(m[1]) === undefined ) missing.add(`${f}: ${m[1]}`);
+    // each script's loc() adds "PAT." and maybe more (the designer: "PAT.Card.Designer.")
+    const prefix = src.match(/const loc = [^\n]*?`PAT\.([A-Za-z0-9_.]*)\$\{/)?.[1] ?? "";
+    for ( const m of src.matchAll(/\bloc\(\s*["'`]([A-Za-z0-9_.]+)["'`]/g) ) if ( get(prefix + m[1]) === undefined ) missing.add(`${f}: ${prefix}${m[1]}`);
     for ( const m of src.matchAll(/["'`]PAT\.([A-Za-z0-9_.]+)["'`]/g) ) if ( get(m[1]) === undefined ) missing.add(`${f}: PAT.${m[1]}`);
   }
   t.check("no missing language keys", !missing.size, [...missing].join("; "));

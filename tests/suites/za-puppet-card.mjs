@@ -109,7 +109,7 @@ test(["CARD-11", "CARD-17", "CARD-18", "CARD-19", "CARD-28"], "templates: values
       const out = {
         name: text(f("{{name}}")), actor: text(f("{{actor.name}}")), missing: text(f("{{no.such.path}}")),
         cond: text(f("{{#if (eq system.attributes.hp.value 24)}}[fa-heart] Healthy{{/if}}")), fmt: text(f("{{numberFormat system.attributes.ac.value sign=true}}")),
-        cols3: text(f("A [|] B [|] C")), cols4: text(f("A [|] B [|] C [|] D")), gap: f("[gap]").lines.length, unknown: text(f("[hello] x")),
+        cols3: text(f("A [|] B [|] C")), cols4: text(f("A [|] B [|] C [|] D")), cols5: text(f("A [|] B [|] C [|] D [|] E")), gap: f("[gap]").lines.length, unknown: text(f("[hello] x")),
         bar: text(f("[bar:system.attributes.hp.value/system.attributes.hp.max]")), bar1: text(f("[bar1:green-red]")), amp: text(f("A & B <b>x</b>")),
         broken: !!f("{{#if class}}x").error, method: text(f("x{{delete}}y{{actor.update}}z")),
         hpAuto: f("[hpbar]").lines[0]?.parts[0][0], hpObj: f("[hpbar:system.attributes.hp]").lines[0]?.parts[0][0],
@@ -125,8 +125,9 @@ test(["CARD-11", "CARD-17", "CARD-18", "CARD-19", "CARD-28"], "templates: values
     t.check("a missing path fills in as nothing, and the empty line is hidden (CARD-17)", r.missing === "", JSON.stringify(r.missing));
     t.check("a condition and an icon", r.cond === "<heart> Healthy", r.cond);
     t.check("numberFormat sign=true", r.fmt === "+19", r.fmt);
-    t.check("[|] makes up to three columns", r.cols3 === "A | B | C", r.cols3);
-    t.check("a third divider shows as text", r.cols4.includes("[|]"), r.cols4);
+    t.check("[|] makes columns: three…", r.cols3 === "A | B | C", r.cols3);
+    t.check("…and up to four", r.cols4 === "A | B | C | D", r.cols4);
+    t.check("a fourth divider shows as text", r.cols5.includes("[|]"), r.cols5);
     t.check("[gap] keeps an empty line", r.gap === 1);
     t.check("an unknown [word] stays as typed", r.unknown === "[hello] x", r.unknown);
     t.check("[bar:value/max]", r.bar === "<bar 24/31>", r.bar);
@@ -146,8 +147,9 @@ test(["CARD-11", "CARD-17", "CARD-18", "CARD-19", "CARD-28"], "templates: values
 
 test(["CARD-12"], "icons come from Foundry's own Font Awesome; an unknown name shows nothing", async t => {
   const r = await t.g(`${C} const a = game.actors.contents[0]; const f = src => C.fillTemplate(src, { actor: a, token: null, label: "x" }).lines;
-    return { known: f("[fa-shield]")[0]?.parts[0][0], unknown: f("[fa-no-such-icon-xyz] x")[0]?.parts[0].length }`);
+    return { known: f("[fa-shield] x")[0]?.parts[0][0], alone: f("[fa-shield]").length, unknown: f("[fa-no-such-icon-xyz] x")[0]?.parts[0].length }`);
   t.check("[fa-shield] becomes an icon piece", r.known?.t === "icon" && r.known?.name === "shield", JSON.stringify(r.known));
+  t.check("CARD-17: a line with only icons hides (no lone icon when its value is missing)", r.alone === 0, String(r.alone));
   t.info("whether an unknown icon draws nothing is checked when drawing (glyph lookup); here only that the template keeps it as an icon piece");
 });
 

@@ -459,7 +459,7 @@ Behaviour:
 
 ## 9b. Module settings
 
-All listed directly under Game Settings → Configure Settings → Puppet Art Theater (PAT-39c). All are world settings (the GM sets them for everyone). They're shown in six groups, each under a heading with a divider line: **Puppets & Stage** · **Talk Animation & Spotlight** · **Face** · **Backdrop** · **Puppet Transition Animation** (Slow/Fast speed and the six durations) · **Backdrop Transition Animation**. Durations are in seconds, labelled "(sec)".
+All listed directly under Game Settings → Configure Settings → Puppet Art Theater (PAT-39c). All are world settings (the GM sets them for everyone). They're shown in seven groups, each under a heading with a divider line: **Puppets & Stage** · **Puppet Cards** (`puppet-card.md`) · **Talk Animation & Spotlight** · **Face** · **Backdrop** · **Puppet Transition Animation** (Slow/Fast speed and the six durations) · **Backdrop Transition Animation**. Durations are in seconds, labelled "(sec)".
 
 | Setting | Type | Default | From |
 |---|---|---|---|

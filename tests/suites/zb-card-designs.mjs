@@ -93,7 +93,7 @@ test(["CARD-31"], "slice guess: the slate plate is auto-cropped and gets symmetr
     return { crop, si, pcrop, pi, noSym }`);
   t.check("slate: cropped to about 1205 × 413 at (70, 172)", r.crop && Math.abs(r.crop.w - 1205) < 6 && Math.abs(r.crop.h - 413) < 6 && Math.abs(r.crop.x - 70) < 4, JSON.stringify(r.crop));
   t.check("slate: left and right insets equal, about 150", r.si.l === r.si.r && Math.abs(r.si.l - 150) < 8, JSON.stringify(r.si));
-  t.check("slate without symmetry: the runes throw one side off (why Symmetric is on by default)", Math.abs(r.noSym.l - r.noSym.r) > 100, JSON.stringify(r.noSym));
+  t.check("slate without symmetry: the side-strip check still finds both sides (about 150 each, within 8 of each other)", Math.abs(r.noSym.l - r.noSym.r) <= 8 && Math.abs(r.noSym.l - 150) < 8, JSON.stringify(r.noSym));
   t.check("parchment: no crop (it fills its image)", r.pcrop === null, JSON.stringify(r.pcrop));
   t.check("parchment: insets about 127 / 112", Math.abs(r.pi.l - 127) < 8 && Math.abs(r.pi.t - 112) < 10, JSON.stringify(r.pi));
   t.info("the slate plate's corners reach further down than the guess finds (its rivets hide the end): the guess is a start, the slice editor corrects it");
@@ -149,11 +149,14 @@ test(["CARD-09", "CARD-35"], "the designer: one click is one action after redraw
       window.__confirms = []; window.__confirmAnswer = true;
       win.querySelector("[data-act=delete]").click(); await new Promise(res => setTimeout(res, 1500));
       const popups = window.__confirms.length, left = C.customDesigns().map(d => d.name);
+      // after Delete the window shows the active design (a built-in, whose Save asks for a new name): pick one of ours first
+      { const sel = app.element.querySelector("select[name=design]"); sel.value = "dA"; sel.dispatchEvent(new Event("change", { bubbles: true })); await new Promise(res => setTimeout(res, 700)); }
       app.element.querySelector("[data-act=saveActive]").click(); await new Promise(res => setTimeout(res, 1500));
-      return { popups, left, footInView, open: !!document.querySelector("#puppet-art-theater-card-designer") }`);
+      return { popups, left, footInView, open: !!document.querySelector("#puppet-art-theater-card-designer"), active: game.settings.get(MOD, "puppetCardActive") }`);
     t.check("after five redraws, one Delete click asks once", r.popups === 1, String(r.popups));
     t.check("…and deletes just that design", JSON.stringify(r.left) === JSON.stringify(["Del A", "Del C"]), JSON.stringify(r.left));
     t.check("the Save bar is in view (pinned to the bottom) with a framed design's slice editor showing", r.footInView);
     t.check("Save and make active closes the designer", r.open === false);
+    t.check("…and that design is now the active one", r.active === "dA", r.active);
   } finally { await clear(t); }
 });

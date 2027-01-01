@@ -902,7 +902,12 @@ test(["STG-17"], "stage link Load brings Backstage up on the loaded stage with i
   t.check("…once: the flash ends after about 2 s", !(await t.g(`return !!document.querySelector(".pat-backstage .pat-stagebar-name.pat-name-flash")`)));
   t.check("…and nothing went live", (await t.state()).stage !== "showing");
 
-  // Shift+click the label (also a Load) with Backstage already open: it stays open on the loaded stage and flashes again
+  // Shift+click the label (also a Load) with Backstage already open: it stays open on the loaded stage and flashes again.
+  // Backstage opened on top of the journal, so bring the journal forward first (as a person would, by clicking it).
+  await t.g(`game.journal.getName("STG-17 links").sheet.bringToFront(); return true`); await t.sleep(300);
+  const hit = await t.g(`const e = document.querySelector('.pat-stage-link[data-stage="The tavern"] .pat-stage-label'), b = e.getBoundingClientRect();
+    return e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))`);
+  t.check("(the link is uncovered: the click reaches it)", hit);
   await press('.pat-stage-link[data-stage="The tavern"] .pat-stage-label', { modifiers: 8 });
   await t.sleep(1200);
   t.check("Shift+click the label: Backstage shows The tavern, its name flashing", (await cur(t)) === "The tavern" && await bsOpen() && await t.g(`return !!document.querySelector(".pat-backstage .pat-stagebar-name.pat-name-flash")`));

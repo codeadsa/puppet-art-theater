@@ -48,10 +48,10 @@ test(["PAT-39a", "PAT-39b"], "each duration/speed setting's hint states its defa
   for ( const r of rows ) t.check(`${r.k}: hint mentions ${r.def}`, r.hint.includes(String(r.def)), r.hint);
 });
 
-test("SPEC", "spec lint: the settings window's group headings match §9b (seven groups, incl. Extras)", async t => {
+test("SPEC", "spec lint: the settings window's group headings match §9b (seven groups, incl. Puppet Cards)", async t => {
   const src = readFileSync(join(MODULE_DIR, "scripts/settings-headings.js"), "utf8");
   const n = (src.match(/\{ first:/g) ?? []).length;
-  t.info(`${n} group headings in the code; the spec's §9b says seven groups ending with 'Extras'`);
+  t.info(`${n} group headings in the code; the spec's §9b says seven groups, Puppet Cards second`);
   const word = readFileSync(join(MODULE_DIR, "docs/requirements.md"), "utf8").match(/shown in (\w+) groups/)?.[1];
   const said = { five: 5, six: 6, seven: 7, eight: 8 }[word];
   t.check("heading count matches the number of groups the spec names", n === said, `${n} in code; the spec says ${word}`);
