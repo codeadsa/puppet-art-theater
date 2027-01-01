@@ -31,7 +31,7 @@ A Foundry VTT (v14) module that turns character art into a live stage over your 
 4. Click the puppet's **eye** to show it, then **Go live**: your players see it step onto the stage.
 5. Click its **talk** icon to give it the talk animation, or its **emotion** badge to pick an emotion.
 
-New to it? The guide's **[Getting started](docs/guide/getting-started.md)** walks through a first scene and the words it uses. The whole guide: **[docs/guide](docs/guide/index.md)**.
+New to it? The guide's **[Getting started](docs/guide/getting-started.md)** walks through a first scene and the words it uses. The whole guide: **[docs/guide](docs/guide/index.md)**. Hand out to your players the theatrical guidelines: **[A theatrical guideline on how to be a great actor](docs/guide/players.md)**.
 
 ## Features
 
