@@ -1,6 +1,6 @@
 # Puppet Art Theater — Puppet Cards (plan)
 
-Working document for **puppet cards**, planned for **v1.1.0**. A puppet card replaces the name label under each puppet (`requirements.md` PAT-21 to 21d).
+Working document for **puppet cards**, released in **v1.1.0** (2027-01-01). A puppet card replaces the name label under each puppet (`requirements.md` PAT-21 to 21d).
 Each requirement has an ID (`CARD-nn`) so we can say "change CARD-07". Status: **Agreed** (you stated it) · **Proposed** (my suggestion) · **Open** (to decide).
 Words like Stage Manager (the GM), puppet actors (players), Backstage, spot, eye and emotion mean what `requirements.md` says.
 

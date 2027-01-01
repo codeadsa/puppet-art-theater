@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2027-01-01)
 
 ### New: puppet cards
 - The name label under each puppet is now a **puppet card**. For player characters it can show live values from the character sheet: AC, HP with a bar, speed, level and class, ability modifiers. It updates as the character changes. NPCs still show just their name.
