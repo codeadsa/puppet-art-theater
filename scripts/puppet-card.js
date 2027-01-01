@@ -10,7 +10,6 @@ import { effectiveLabel, isPlayerPuppet } from "./state.js";
 /** CARD-25: every size in a design is given as it looks on a screen this many pixels high. */
 export const DESIGN_H = 1080;
 const MARK = "\u0001";
-const ColorMatrix = PIXI.ColorMatrixFilter ?? PIXI.filters?.ColorMatrixFilter;   // dims a counter's image icons (CARD-13b)
 const L = key => game.i18n.localize(`PAT.Card.${key}`);
 
 /* -------------------------------------------- */
