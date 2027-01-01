@@ -22,7 +22,7 @@ export function emptyState() {
     backdrops: [],               // the backdrop row (phase 3)
     activeBackdrop: null,
     sharedTokens: [],            // token UUIDs the GM shares in players' Actor Lineups (PAT-65d)
-    defaultBackdropFx: {},       // the pinned default backdrop's effects { effect: degree } (PAT-67); others keep theirs in .fx
+    defaultBackdropFx: null,     // the pinned default backdrop's effects { effect: degree } (PAT-67); null = not chosen yet (PAT-71i: Dust motes on the curtain); others keep theirs in .fx
     defaultBackdropFxOff: false  // its effects switched off with the sparkle (choices kept); others keep .fxOff
   };
 }

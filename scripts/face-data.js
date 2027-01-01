@@ -472,21 +472,37 @@ export async function saveManualFace(img, pts) {
   const url = pictureUrl(img);
   if ( !url || !game.user.isGM ) return false;
   const image = await loadImage(url);
-  const entry = manualEntry(image, pts, outline(image));
+  const entry = manualEntry(image, pts, outline(image), { frame: keptFrame(img) });
   if ( !entry ) return false;
   await remember(img, entry, { force: true });
   return true;
 }
 
-/** The face entry for three hand-placed points (null if the eyes are too close together). Also used for the editor's live preview. */
-export function manualEntry(image, { eyeL, eyeR, mouth }, shape) {
+/**
+ * PAT-46c: the half-body frame detection found for this picture, which a face placed by hand keeps (the markers then
+ * only move the eyes and mouth). Null when detection found no frame, or the picture was never detected.
+ */
+export function keptFrame(img) {
+  const f = allFaces()[img];
+  if ( !f || f.none ) return null;
+  return (!f.manual || (f.cropFrom === "detection")) ? (f.crop ?? null) : null;
+}
+
+/**
+ * The face entry for three hand-placed points (null if the eyes are too close together). Also used for the editor's live
+ * preview. `frame`: detection's half-body frame, kept in place of one worked out from the points (PAT-46c).
+ */
+export function manualEntry(image, { eyeL, eyeR, mouth }, shape, { frame = null } = {}) {
   const d = Math.hypot(eyeR.x - eyeL.x, eyeR.y - eyeL.y);
   if ( !(d > 4) ) return null;
   const mid = { x: (eyeL.x + eyeR.x) / 2, y: (eyeL.y + eyeR.y) / 2 };
   const em = Math.max(0.5 * d, Math.hypot(mouth.x - mid.x, mouth.y - mid.y));      // eyes to mouth
-  // The face's box the way detection's landmarks span it: hairline to chin, cheek to cheek.
-  const box = { minX: mid.x - (1.15 * d), maxX: mid.x + (1.15 * d), minY: mid.y - (1.05 * em), maxY: mouth.y + (0.8 * em) };
-  return buildFaceEntry({ eyeL, eyeR, mouth, box }, image, shape, { source: "manual", manual: true });
+  // The face's box the way detection's landmarks span it: hairline to chin, cheek to cheek. The heights above the eyes and
+  // below the mouth match detection's box on its own faces (median 1.01 over 13 detected pictures, 2027-01-01).
+  const box = { minX: mid.x - (1.15 * d), maxX: mid.x + (1.15 * d), minY: mid.y - (0.79 * em), maxY: mouth.y + (0.6 * em) };
+  const entry = buildFaceEntry({ eyeL, eyeR, mouth, box }, image, shape, { source: "manual", manual: true });
+  if ( frame ) { entry.crop = { ...frame }; entry.cropFrom = "detection"; }
+  return entry;
 }
 
 /** The picture's outline (a cut-out's top and sides), for manualEntry; read once per picture. */

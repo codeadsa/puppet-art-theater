@@ -33,6 +33,7 @@ See [Puppet cards](puppet-cards.md).
 | **Active puppet card design** | Name only | What player characters' cards show. Every other puppet shows just its name. |
 | **Puppet card designer** | (a button) | Opens the designer, to make and edit your own designs. |
 | **Full card shown to** | Everyone | Who sees a player character's full card: Everyone, Only its owner and the GM, or Nobody (name only). |
+| **Card position** | On the stage | **On the stage, like subtitles**: cards rest on the floor bar's top edge, in front of the bottom of each puppet (the bar stays 64 px). **In the floor bar**: under each puppet, inside the bar (it grows to fit them). |
 | **Card size on this screen** (you) | 1 | Bigger or smaller cards on your screen only. |
 
 ## Talk Animation & Spotlight
@@ -43,6 +44,9 @@ See [Puppet cards](puppet-cards.md).
 | **Hover delay on the stage (ms)** | 700 | The same for puppets on the stage (the GM's hover on any, a player's on their own). |
 | **GM hover-to-talk on the stage** | On | The GM resting the mouse on a puppet on the stage makes it talk. |
 | **Players can talk by hovering their puppet** | On | See [A theatrical guideline on how to be a great actor](players.md). |
+| **Talk when I speak (microphone)** (you) | Off | Players: your puppet talks while your microphone hears you. No sound leaves your computer. |
+| **Microphone sensitivity** (you) | 50 | How quiet a voice still counts as talking. A live meter under it shows your microphone against the threshold, and which microphone it's monitoring. |
+| **Players talk in Foundry's voice chat** | On | For tables on Foundry's own voice chat: speaking there animates the player's puppet. |
 | **Players can set their puppet's emotion** | On | The emoji button on their own puppet. |
 | **Players can request to be on stage** | On | Request spotlight. |
 | **Players can show cameos** | On | Cameos from the token HUD, Actor Lineup or the Show Emotion macro. |

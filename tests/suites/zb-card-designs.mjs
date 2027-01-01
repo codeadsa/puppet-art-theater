@@ -20,7 +20,7 @@ test(["CARD-35", "CARD-36"], "the library: built-ins are read-only, names stay u
       let activeRefused = false; try { await C.deleteDesign(a.id); } catch(e) { activeRefused = true; }
       await C.deleteDesign(b.id);
       return { builtins: C.builtinDesigns().length, builtinRefused, a: a.name, b: b.name, c: c.name, activeRefused, left: C.customDesigns().map(d => d.name) }`);
-    t.check("13 built-in designs (7, plus Classic × 3 systems × 2 frames)", r.builtins === 13, String(r.builtins));
+    t.check("19 built-in designs (9, plus Classic × 3 systems and Compact × 2 systems, each on 2 frames)", r.builtins === 19, String(r.builtins));
     t.check("a built-in can't be saved over", r.builtinRefused);
     t.check("a taken name gets (2), whatever its case", r.b === "mine (2)", r.b);
     t.check("a built-in's name is taken too", r.c === "Classic (PF2e) (2)", r.c);

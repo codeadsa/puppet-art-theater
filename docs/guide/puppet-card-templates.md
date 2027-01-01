@@ -138,6 +138,23 @@ Example, "Bloodied" at half HP or less: `{{#if (lte system.attributes.hp.value 1
 - **Colour:** green (full) to yellow (half) to red (empty), unless you give one: `[hpbar:#c33]`, `[hpbar:path:#c33]`.
 - No HP to show (no max, or max 0): no bar, and the line hides if nothing else is on it.
 
+### Numbers in the bar: `:showValues`
+
+Add `:showValues` to a bar and it carries its numbers inside it, so the card needs no separate HP line:
+
+| Write | Shows |
+|---|---|
+| `[hpbar:showValues]` | A red heart, then **229/250** in the middle of the bar; with temp HP, **292+26/386** (current + temp / max) |
+| `[hpbar:#c33:showValues]` | The same in a fixed colour (the options can come in any order) |
+| `[hpbar:system.health:showValues]` | The numbers from an HP object elsewhere |
+| `[bar1:showValues]`, `[bar:valuePath/maxPath:showValues]` | Any other bar's numbers, without the heart |
+
+- The numbers are white with a black outline, so they read on green, yellow and red alike. The heart has the same outline as the counter icons.
+- The bar grows to the height of its numbers (they're a little smaller than the card's text); a plain bar stays thin.
+- When HP changes, the numbers change at once and the fill slides to its new length.
+- A bar narrower than its numbers (a narrow card or column) shrinks the numbers to fit inside it.
+- Spelled differently (`:showvalues`, `:SHOWVALUES`) it still works; anything else after the colon that isn't a colour leaves the piece as typed text, so a typo shows up on the card.
+
 ### Other bars
 
 | Write | Reads |
@@ -145,6 +162,7 @@ Example, "Bloodied" at half HP or less: `{{#if (lte system.attributes.hp.value 1
 | `[bar1]` / `[bar2]` | The token's **Bar 1** / **Bar 2** attribute (the same value as the bar on the map): the token the puppet came from, or the actor's prototype token. For other resources, such as spell points. |
 | `[bar:valuePath/maxPath]` | Any two values |
 | `:green-red` or `:#c33` after it | The colour. It only colours; it never chooses the value. Without it, a neutral gold. |
+| `:showValues` after it | Its numbers inside it (see [Numbers in the bar](#numbers-in-the-bar-showvalues)) |
 
 All bars: at least 120 px wide (design size), filling their line or column; when a value changes, the bar slides to it.
 
@@ -202,6 +220,14 @@ Open the browser console (F12) and look at a character: `game.actors.getName("Bo
 | Exhaustion | — | `system.attributes.exhaustion` (0–6) |
 
 ## Recipes
+
+**A compact card** (the built-in Compact (PF2e) design): the name, level and class, HP with its numbers in the bar, and the counters:
+```
+[large]{{name}}
+Level {{system.details.level.value}}{{#if class}}: {{class.name}}{{/if}}
+[hpbar:showValues]
+[pips:system.resources.focus:img=modules/puppet-art-theater/art/card-icons/focus-star.svg] [|] [pips:system.attributes.dying:img=modules/puppet-art-theater/art/card-icons/skull.svg:hide0] [|] [pips:system.attributes.wounded:img=modules/puppet-art-theater/art/card-icons/blood-drop.svg:hide0] [|] [pips:system.resources.heroPoints:img=modules/puppet-art-theater/art/card-icons/d20.svg]
+```
 
 **PF2e counters** (the built-in Classic line): Focus, Dying and Wounded only while above 0, Hero Points:
 ```

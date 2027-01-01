@@ -54,7 +54,7 @@ export class FacePlayer {
     this.exprLayer.addChild(this.mouthLayer);
     this.layer.addChild(this.flapLayer, this.lidLayer, this.exprLayer);
     // Right after the picture (found, not a fixed index: the edge layers Bokeh, Glow and Rim sit before it).
-    view.body.addChildAt(this.layer, view.body.getChildIndex(view.sprite) + 1);
+    view.sprite.parent.addChildAt(this.layer, view.sprite.parent.getChildIndex(view.sprite) + 1);   // drawn on the picture (lowered with it, PAT-23a)
     this.face = null;
     this.frame = null;
     this.emotion = "";

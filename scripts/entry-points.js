@@ -1,4 +1,4 @@
-// Adding from sheets, the Actors sidebar and tokens (PAT-15b, 15c, 18, 21a, 21c, 25). GM only.
+// Adding from sheets, the Actors sidebar and tokens (PAT-15b, 15c, 18, 21a, 21c, 21e, 25). GM only.
 // Every puppet made from an actor or token uses the actor's portrait (PAT-15c); its label is
 // the token name, or from a sheet/sidebar the prototype token's name (PAT-21a).
 import { addToStage } from "./actions.js";
@@ -154,11 +154,31 @@ function registerRenameFollow() {
   });
 }
 
+/* -------------------------------------------- */
+/*  Pictures follow portrait changes (PAT-21e)  */
+/* -------------------------------------------- */
+
+function registerPortraitFollow() {
+  // Every puppet made from this actor (or, for a token's own copy of its actor, that token) takes the portrait it now
+  // shows, however far behind it was, unless it was added with a picture of its own (ownPicture, set by addPuppet).
+  Hooks.on("updateActor", (actor, changes) => {
+    if ( !("img" in changes) || !actor.img ) return;
+    if ( !game.user.isGM || (game.users.activeGM && (game.users.activeGM !== game.user)) ) return;   // the active GM saves it
+    const token = actor.isToken ? actor.token : null;
+    const shown = p => (token ? actor.img : (p.tokenUuid && fromUuidSync(p.tokenUuid, { strict: false })?.actor?.img) || actor.img);
+    const mine = p => !p.ownPicture && (token ? (p.tokenUuid === token.uuid) : (p.actorUuid === actor.uuid));
+    const hits = Object.values(getState().puppets).filter(mine).map(p => [p.id, shown(p)]).filter(([id, img]) => img && (img !== getState().puppets[id].img));
+    if ( !hits.length ) return;
+    commit(st => { for ( const [id, img] of hits ) if ( st.puppets[id] ) st.puppets[id].img = img; });
+  });
+}
+
 export function registerEntryPoints() {
   registerSheetButton();
   registerSidebarEntry();
   registerTokenHud();
   registerAxeomHud();
   registerRenameFollow();
+  registerPortraitFollow();
 }
 

@@ -17,6 +17,7 @@ A backdrop covers the map behind the puppets, like a curtain, and sets the scene
 - A **picture or a video** (webm, mp4) that fills the whole map area behind the puppets. Videos play looping and muted on every screen.
 - If its shape doesn't match the screen, the gaps are filled with a blurred, enlarged copy of the picture.
 - It covers **everything on the map**: the scene, tiles, tokens and lighting. So vision, walls and fog don't matter while it's up, and nobody can click a hidden token by accident.
+- The map keeps running underneath: tokens, combat, dice, weather and effects, and its **sounds** (a weather loop is still heard). While the backdrop fully covers the screen, the map simply isn't drawn, which saves the graphics card; it's drawn again as soon as the backdrop starts to leave.
 - Foundry's interface (sidebar, chat, hotbar, sheets) stays on top and usable. Players can still open sheets and roll.
 - A backdrop is optional. Without one, the puppets simply stand over the live map.
 
@@ -52,6 +53,8 @@ Either way, you then choose **Show now** (make it the active backdrop) or **Add 
 ### The default backdrop
 
 The leftmost place in the row can hold a **default backdrop**, marked with a pin <img src="assets/icons/bd-pin.png" alt="pin icon" height="18">: a neutral backdrop (the module ships a curtain) for when a scene's own backdrop doesn't fit. It's never shown on its own, only when you click it. It can't be removed or moved, and it stays through Remove backdrops and Remove all. Change it, or empty it to turn it off, in the setting **Default backdrop**.
+
+In a new world the curtain starts with the **Dust motes** Filter, so it has a little life from the start. Change its Filters however you like and your choice is kept; a default picture of your own starts with none.
 
 ### Filters and sound go with the backdrop
 

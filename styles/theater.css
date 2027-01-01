@@ -439,6 +439,11 @@ body.pat-backdrop-up #token-hud, body.pat-backdrop-up #pf2e-hud-token, body.pat-
 
 /* PAT-46c: the Mark face button in Backstage's right panel, and the face editor window. */
 .pat-backstage .pat-facerow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 2px 0; }
+/* PAT-48a: the picture's Zoom, under Half body */
+.pat-backstage .pat-side .pat-zoom { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; }
+.pat-backstage .pat-side .pat-zoom input[type=range] { flex: 1; min-width: 0; }
+.pat-backstage .pat-side .pat-zoom-val { width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.pat-backstage .pat-side .pat-zoom-reset { flex: 0 0 auto; width: 26px; height: 24px; padding: 0; line-height: 1; }
 .pat-backstage .pat-facebtn { width: auto; padding: 1px 8px; white-space: nowrap; }
 .pat-facemark .pat-fm { display: grid; grid-template-columns: auto 130px; gap: 6px 10px; align-items: start; padding: 4px; outline: none; }
 .pat-facemark .pat-fm > .pat-hint { grid-column: 1 / -1; margin: 0; }
@@ -609,3 +614,11 @@ body.pat-backdrop-up #token-hud, body.pat-backdrop-up #pf2e-hud-token, body.pat-
 /* The Save bar stays pinned to the bottom of the window; everything above it scrolls. */
 .pat-designer .pat-dz-foot { display: flex; gap: 6px; justify-content: flex-end; border-top: 1px solid rgba(255, 255, 255, 0.15); padding: 8px 0;
   position: sticky; bottom: -8px; z-index: 2; margin-bottom: -8px; background: var(--color-cool-5, #1b1e26); box-shadow: 0 -6px 10px rgba(0, 0, 0, 0.35); }
+
+/* PAT-51f: the live meter under Microphone sensitivity in Configure Settings */
+.pat-voice-test { flex: 0 0 100%; display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.pat-voice-test .pat-voice-meter { position: relative; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.55); overflow: hidden; }
+.pat-voice-test .pat-voice-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #7d7d7d; transition: width 60ms linear; }
+.pat-voice-test .pat-voice-fill.talking { background: #5fd35f; }
+.pat-voice-test .pat-voice-mark { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: #ffd24a; }
+.pat-voice-test .pat-voice-device { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

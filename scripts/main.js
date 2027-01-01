@@ -14,6 +14,7 @@ import { initStageRenderer } from "./stage-renderer.js";
 import { registerEmotionTimers, registerSceneChangeHide } from "./stage.js";
 import { loadEmotions } from "./emotions.js";
 import { registerSpeaking } from "./speaking.js";
+import { registerVoice } from "./voice.js";
 import { registerAmbience } from "./ambience.js";
 import { registerPlayerEmotes } from "./player-emotes.js";
 import { registerMenuSearch } from "./menu-search.js";
@@ -62,6 +63,7 @@ Hooks.once("ready", async () => {
   createStageLayer();
   initStageRenderer();
   registerSpeaking();
+  registerVoice();                                      // PAT-51f: players' microphones
   registerAmbience();                                   // PAT-90: backdrop ambience follows the Ambient volume slider
   registerPlayerEmotes();
   registerStageRequests();

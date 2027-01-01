@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### New
+- **Zoom** for half-body pictures: a slider in Backstage (50–250%) zooms each picture's half-body frame in or out around the head, so everyone's bust can be the same size. It belongs to the picture, so every puppet and saved stage using it follows.
+- **Height:** Normal, Slightly shorter, Short or Very short. Shorter characters stand lower (10 · 20 · 30% of their height, hidden behind the floor bar), so a dwarf isn't as tall as a human. Kept on the character; Automatic takes it from the size on a PF2e or D&D 5e sheet (Small → Short, Tiny → Very short).
+- **Card position:** puppet cards now sit **on the stage, like subtitles**, resting on the floor bar's top edge in front of their puppets, so the floor bar stays 64 px. The setting **Card position** puts them back **in the floor bar**. Cards also wait for their puppet's entrance to finish, then fade in, and fade out first when it leaves.
+- **Numbers in the bar:** add `:showValues` to any bar (`[hpbar:showValues]`) and it shows its numbers inside it, like 229/250 (or 292+26/386 with temp HP), with a red heart on an HP bar. New **Compact** designs for PF2e and D&D 5e (also on the Parchment and Slate plates) use it: the name, level and class, the HP bar with its numbers, and the counters.
+- **The default curtain comes alive:** in a new world, the module's curtain backdrop starts with the **Dust motes** Filter. Change its Filters and your choice is kept; a default picture of your own starts with none, and existing worlds are unchanged.
+- **Talk with your voice:** players can turn on **Talk when I speak** so their puppet talks whenever their microphone hears them, with any voice app (Discord, or round the table). No sound leaves their computer. Both it and **Microphone sensitivity** are in Configure Settings, where a live meter shows the microphone's level against the point where talking starts, and a line under it names the microphone being monitored. Tables on Foundry's own voice chat get it with no setup (the Stage Manager talks by mouse-over, as before).
+- **Lighter on the graphics card:** while a backdrop fully covers a live stage, the map underneath isn't drawn. Its effects, tokens and sounds keep running; it's drawn again as soon as the backdrop starts to leave.
+
+### Changed
+- **Puppets follow a new portrait:** change an actor's portrait and every puppet made from it switches to it straight away, on every screen, whether the stage is Stopped, Live or Frozen, keeping its spot, label and settings. A puppet that missed earlier changes catches up. A puppet added with a picture of its own (other art of that character) keeps it, and so does a plain image. Faces are found again in the new picture; a face placed by hand belongs to the old picture, so place it again if needed. (Before, a puppet kept the picture it was added with.)
+- **Mark the face keeps the half-body zoom:** placing a face by hand on a picture detection had framed keeps detection's zoom; the markers only move the eyes and mouth. Before, a hand-placed face on stylised art (a big head on a small body) could switch the zoom off. Faces marked by hand on other pictures now measure the head the way detection does. For a face marked before this, use **Back to automatic**, then mark it again.
+
+### Fixed
+- A thin dark line no longer shows at the end of card bars (HP bars and others).
+
+### Guide
+- The players' guide has a new **Talk with your voice** section, with a picture of the settings, and its troubleshooting covers the microphone. Its talking picture now shows the mouth moving too.
+- Settings, Puppets, Faces and emotions, Backdrops and the puppet card pages cover Zoom, Height, Card position, the Dust motes curtain and the map pause. The template guide explains `:showValues`.
+- The README shows download, release and Foundry version badges.
+
 ## 1.1.0 (2027-01-01)
 
 ### New: puppet cards

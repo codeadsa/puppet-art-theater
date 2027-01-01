@@ -1,5 +1,5 @@
 // Stage actions (PAT-25, 31, 32a–f, 34a, 34d, 35, 35d). All GM only; each one saves the stage.
-import { MOD, SPOTS, SPOT_QUEUE, FILL_ORDER } from "./constants.js";
+import { MOD, SPOTS, SPOT_QUEUE, FILL_ORDER, DEFAULT_BACKDROP } from "./constants.js";
 import { holdSpeaker } from "./speaking.js";
 import { STAGE_HOOK, commit, displayName, getState, hiddenScope, identityOf, isPlayerPuppet, rosterCount, spotOf } from "./state.js";
 export { isPlayerPuppet } from "./state.js";
@@ -25,6 +25,13 @@ function placeSpot(s) {
  * @param {object} source  { img, actorUuid?, tokenUuid?, label? }
  * @returns {Promise<string|null>} the puppet's id (new or already there), or null
  */
+/** The portrait a source's actor shows: a token's own copy of its actor for a token, else the actor's (PAT-21e). */
+function portraitOf(source) {
+  const tok = source.tokenUuid ? fromUuidSync(source.tokenUuid, { strict: false }) : null;
+  const actor = tok?.actor ?? (source.actorUuid ? fromUuidSync(source.actorUuid, { strict: false }) : null);
+  return actor?.img ?? null;
+}
+
 export async function addPuppet(source) {
   if ( !game.user.isGM || !source?.img ) return null;
   const label = source.label ?? "";
@@ -43,6 +50,9 @@ export async function addPuppet(source) {
   }
 
   const id = foundry.utils.randomID();
+  // PAT-21e: a puppet from an actor given another picture than its portrait keeps it; the rest follow a new portrait.
+  const portrait = source.actorUuid ? portraitOf(source) : null;
+  const ownPicture = !!portrait && (portrait !== source.img);
   await commit(next => {
     const wasEmpty = rosterCount(next) === 0;
     const spot = placeSpot(next);
@@ -50,7 +60,8 @@ export async function addPuppet(source) {
       id, img: source.img,
       actorUuid: source.actorUuid ?? null, tokenUuid: source.tokenUuid ?? null,
       autoLabel: label, label: null, hideLabel: false, mirror: false,
-      eye: false, emotion: "", played: false, spotlight: false, halfBody: true, faceFeatures: true
+      eye: false, emotion: "", played: false, spotlight: false, halfBody: true, faceFeatures: true,
+      ...(ownPicture ? { ownPicture: true } : {})
     };
     next.spots[spot].push(id);
     // PAT-32c: first puppet on an empty stage goes live straight away. From a stopped stage it starts without a
@@ -476,10 +487,16 @@ export const fxDefaultDegree = key => FX_DEFAULT_DEGREE[key] ?? 2;
 /** Whether the effect's degree should always show on its row (it says which way, not just how strong). */
 export const fxDegreeAlwaysShown = key => key in FX_DEGREES;
 
+/**
+ * PAT-71i: the pinned default's Filters until someone chooses its Filters: Dust motes (the middle degree) on the module's
+ * own curtain, none on a default picture of the Stage Manager's own. The first change saves a real choice.
+ */
+export const starterDefaultFx = () => ((game.settings.get(MOD, "defaultBackdrop") || DEFAULT_BACKDROP) === DEFAULT_BACKDROP ? { dust: 2 } : {});
+
 /** The effects saved with a backdrop (the active one by default), as { effect: degree } (1 light · 2 middle · 3 strong). */
 export function backdropFx(s = getState(), id = s.activeBackdrop) {
   if ( !id ) return {};
-  const fx = (id === DEFAULT_BACKDROP_ID) ? s.defaultBackdropFx : s.backdrops.find(b => b.id === id)?.fx;
+  const fx = (id === DEFAULT_BACKDROP_ID) ? (s.defaultBackdropFx ?? starterDefaultFx()) : s.backdrops.find(b => b.id === id)?.fx;
   return (fx && !Array.isArray(fx) && (typeof fx === "object")) ? fx : {};
 }
 

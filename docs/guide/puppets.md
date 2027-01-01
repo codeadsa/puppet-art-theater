@@ -39,7 +39,12 @@ Puppets are still pictures: videos can't be puppets, because face detection need
 - A puppet made from an actor or token always uses the **actor's portrait**, never the token art (token art usually has a ring or border).
 - Its **label** is the **token name**. From a token, that token's name; from a sheet or the sidebar, the actor's prototype token name. So a token renamed "Hooded Figure" shows as *Hooded Figure*, not the actor's real name.
 - Labels **follow renames**: rename the token to "Lord Kestrel" for the reveal and the label changes on stage at once.
+- Pictures **follow a new portrait**: change the actor's portrait and its puppets switch to it on stage at once, keeping their spot, label and settings. A puppet you added with a different picture of that character (from an image window) keeps its picture. The face is found again in the new picture; if you had placed the face by hand, place it again with **Mark the face**.
 - A plain image has no label until you type one.
+
+### Height
+
+Puppets are all drawn the same height, so a dwarf would stand as tall as a human. The **Height** dropdown in the right panel lowers a shorter character: **Slightly shorter**, **Short** or **Very short** stand 10, 20 or 30% lower, their bottom hidden behind the floor bar (the card doesn't move). **Automatic** takes it from the size on the character's sheet in PF2e and D&D 5e: Small characters are Short, Tiny ones Very short. Dwarves are Medium in both systems, so set them to Slightly shorter. The height is kept on the character, so a new portrait keeps it, in every stage.
 
 > **💡 Tip:** A disguised NPC shows its token name but its actor's portrait. Give such NPCs a disguised portrait, or a separate actor.
 

@@ -49,6 +49,9 @@ export function registerSettings() {
   world("puppetCardWho", { type: String, default: "everyone", onChange: refresh, choices: {
     everyone: "PAT.Settings.puppetCardWho.Choices.everyone", owner: "PAT.Settings.puppetCardWho.Choices.owner",
     nobody: "PAT.Settings.puppetCardWho.Choices.nobody" } });
+  // CARD-58: where the cards sit: in the floor bar, or on the stage just above it, like subtitles.
+  world("puppetCardPosition", { type: String, default: "stage", onChange: refresh, choices: {
+    bar: "PAT.Settings.puppetCardPosition.Choices.bar", stage: "PAT.Settings.puppetCardPosition.Choices.stage" } });
   game.settings.register(MOD, "puppetCardScale", { name: "PAT.Settings.puppetCardScale.Name", hint: "PAT.Settings.puppetCardScale.Hint",
     scope: "client", config: true, type: Number, default: 1, range: { min: 0.5, max: 2, step: 0.05 }, onChange: refresh });
 
@@ -57,6 +60,14 @@ export function registerSettings() {
   world("stageHoverDelay", { type: Number, default: 700, range: { min: 0, max: 3000, step: 50 } });   // PAT-51e: puppets on the stage (GM and players)
   world("gmHoverTalk", { type: Boolean, default: true });   // PAT-51d: the GM talks by resting the mouse on a puppet on the stage
   world("playersHoverTalk", { type: Boolean, default: true, onChange: refresh });   // PAT-51c (Backstage redraws its Talk mute box)
+  // PAT-51f: talking by voice. Each player's own microphone (their screen only; the sound never leaves it)…
+  game.settings.register(MOD, "voiceTalk", { name: "PAT.Settings.voiceTalk.Name", hint: "PAT.Settings.voiceTalk.Hint",
+    scope: "client", config: true, type: Boolean, default: false, onChange: () => import("./voice.js").then(m => m.syncVoice({ ask: true })) });
+  game.settings.register(MOD, "voiceNoticeSeen", { scope: "client", config: false, type: Boolean, default: false });   // the notice before the browser asks, once
+  game.settings.register(MOD, "voiceSensitivity", { name: "PAT.Settings.voiceSensitivity.Name", hint: "PAT.Settings.voiceSensitivity.Hint",
+    scope: "client", config: true, type: Number, default: 50, range: { min: 0, max: 100, step: 1 } });
+  // …and Foundry's own voice chat, for tables that use it (it already knows who is speaking).
+  world("voiceFromAV", { type: Boolean, default: true });
   world("playersSetEmotion", { type: Boolean, default: true, onChange: refresh });   // PAT-44b
   world("playersRequestStage", { type: Boolean, default: true, onChange: () => { refresh(); ui.controls?.render?.({ reset: true }); } });   // PAT-65j (players' token-controls button follows it; reset re-asks getSceneControlButtons)
   world("playersCameo", { type: Boolean, default: true, onChange: refresh });   // PAT-95
@@ -106,6 +117,8 @@ export function registerSettings() {
     scope: "world", config: false, type: Object,
     default: { transition: "random", speed: "normal", bdTransition: "random", bdSpeed: "normal" }
   });
+  // PAT-48a, PAT-23a: each picture's zoom (and a plain image's height), set in Backstage.
+  game.settings.register(MOD, "pictureFraming", { scope: "world", config: false, type: Object, default: {}, onChange: () => Hooks.callAll(`${MOD}.refreshStage`) });
   // PAT-46: faces found per picture (remembered, so each picture is checked once ever).
   game.settings.register(MOD, "faceData", {
     scope: "world", config: false, type: Object, default: {},

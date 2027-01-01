@@ -7,6 +7,7 @@ import { STAGE_HOOK, commit, effectiveLabel, getState, isHiddenPuppet, liveView 
 import { EmotionPlayer } from "./emotion-player.js";
 import { FacePlayer } from "./face-player.js";
 import { FACE_HOOK, facesOn, getFace, getHead } from "./face-data.js";
+import { pictureZoom, statureDrop, zoomFrame } from "./framing.js";
 import { emotionsData, getEmotion } from "./emotions.js";
 import { syncAmbience } from "./ambience.js";
 import { syncFilterSounds } from "./filter-sounds.js";
@@ -17,7 +18,7 @@ import { BACKDROP_FX, activeBackdropImg, backdropFxShown, shownEmotion } from ".
 import { FxManager } from "./backdrop-fx.js";
 import { addMapWarp, clearMapFx, mapFxState, removeMapWarp, shakeMap } from "./map-fx.js";
 import { onEscape } from "./escape-first.js";
-import { CardView, cardFor, cardScale, floorNeeded, floorReserved } from "./puppet-card.js";
+import { CardView, cardFor, cardScale, cardsOnStage, floorNeeded, floorReserved } from "./puppet-card.js";
 
 const CHANNEL = `module.${MOD}`;
 import { initActorLineup, setLineupVisible } from "./actor-lineup.js";
@@ -37,6 +38,7 @@ let previewTag = null;   // DOM tag shown in Preview
 let previewOn = false;   // GM-only, not saved (PAT-75a)
 let mode = null;         // null (nothing drawn) | "live" | "preview"
 const views = new Map(); // puppet id -> PuppetView currently shown
+const leavingViews = new Set(); // PuppetViews playing their exit (out of `views`; for the snapshot, CARD-59)
 /**
  * Cameos (PAT-95): one-off appearances that are never saved. Spot -> { cid, data, fresh, timer }; `data` is a
  * puppet-like object (the real puppet's, with the cameo's emotion, or a temporary one). Drawn on top of the saved
@@ -72,7 +74,33 @@ function frame(now) {
   }
   try { alignBokeh(); } catch(err) { console.warn(`${MOD} | The bokeh edge failed to line up`, err); }
   app?.render();
+  try { updateMapPause(); } catch(err) { console.warn(`${MOD} | Pausing the map failed`, err); }
   if ( tweens.size ) raf = requestAnimationFrame(frame);
+}
+
+/**
+ * PAT-66b: while a backdrop fully covers a live stage, Foundry's map underneath isn't drawn (it would be hidden anyway):
+ * its effects, tokens and sounds keep running, only the drawing stops, saving the graphics card. It's drawn again the
+ * moment the backdrop starts to leave, the stage goes to Sneak Peek or stops. Each screen decides for itself.
+ */
+let mapPaused = false;
+function updateMapPause() {
+  const st = canvas?.stage;
+  const cover = !!st && (mode === "live") && (backdropLayer?.alpha >= 1) && !!backdrops?.settledOver;
+  if ( cover === mapPaused ) return;
+  if ( cover ) {
+    if ( !st.renderable ) return;                       // someone else has it switched off: leave it to them
+    st.renderable = false;
+    mapPaused = true;
+  } else {
+    mapPaused = false;
+    if ( st ) st.renderable = true;
+  }
+}
+/** Draw the map again now (a new scene is loading, or the stage is going away). */
+function resumeMap() {
+  if ( mapPaused && canvas?.stage ) canvas.stage.renderable = true;
+  mapPaused = false;
 }
 
 /** Bokeh (PAT-24a): line each puppet's blurred-backdrop band up with the backdrop behind it. */
@@ -296,6 +324,17 @@ function pose(v, kind, p, entering) {
 /*  One puppet on the stage                     */
 /* -------------------------------------------- */
 
+/** CARD-59: the card fades in this long after its puppet has arrived, and out this fast as it starts to leave. */
+const CARD_FADE_MS = 300, CARD_OUT_MS = 200;
+
+/** PAT-48a: a zoom being dragged in Backstage, drawn on this screen only until it's saved. */
+const zoomPreview = new Map();
+export function previewZoom(img, z) {
+  if ( z === null ) zoomPreview.delete(img); else zoomPreview.set(img, z);
+  for ( const v of views.values() ) if ( v.data.img === img ) v.applyFrame();
+  kick();
+}
+
 class PuppetView {
   constructor(p, spot) {
     this.id = p.id;
@@ -308,6 +347,7 @@ class PuppetView {
     // The puppet card (CARD-nn), where the name label used to be; its origin is the card's top centre.
     this.card = new CardView({ tween, onLate: () => { this.refreshCard(); kick(); } });
     this.label = this.card.root;
+    this.label.alpha = 0;                               // CARD-59: it fades in once the puppet has arrived
     this.cardText = "";
     // Rim light (PAT-24a), for cut-out art: a warm-white copy of the silhouette just behind the picture,
     // nudged toward a light at the top left, so a bright edge shows along the top and left sides;
@@ -330,7 +370,14 @@ class PuppetView {
     this.bokehBg = new PIXI.Sprite(PIXI.Texture.EMPTY);
     this.bokehBg.visible = false;
     this.bokehBg.mask = this.bokehMask;
-    this.body.addChild(this.bokehMask, this.bokehBg, this.glow, this.rimFade, this.rim, this.sprite, this.label);
+    // The figure: the picture and everything drawn on it. PAT-23a: lowered for a shorter character, cut off at the floor line
+    // (floorMask); the card stays in the floor bar.
+    this.figure = new PIXI.Container();
+    this.figure.addChild(this.bokehMask, this.bokehBg, this.glow, this.rimFade, this.rim, this.sprite);
+    this.floorMask = new PIXI.Graphics();
+    this.floorMask.visible = false;
+    this.sink = 0;
+    this.body.addChild(this.figure, this.floorMask, this.label);
     this.mover = new PIXI.Container();                  // the emotion's puppet motion (shake, droop…)
     this.mover.addChild(this.body);
     this.spotWrap = new PIXI.Container();               // spotlight: the others dim and shrink (PAT-53)
@@ -365,7 +412,9 @@ class PuppetView {
     try {
       const tex = await foundry.canvas.loadTexture(src);
       if ( this.destroyed || !tex ) return;
+      if ( src !== this.data.img ) return;             // a newer picture was asked for meanwhile (PAT-21e)
       this.baseTex = tex;
+      this.loadedSrc = src;
       this.cutout = isCutout(tex, src);
       this.applyFrame();
     } catch(err) {
@@ -387,7 +436,10 @@ class PuppetView {
     this.headData = head;
     const face = this.face ? getFace(this.data.img) : null;
     const W = head?.w || tex.width, H = head?.h || tex.height;
-    const crop = (head?.crop && game.settings.get(MOD, "halfBody") && (this.data.halfBody !== false)) ? head.crop : null;
+    // PAT-48a: the picture's zoom scales the half-body frame around the top of the head (and can frame a bust that's shown whole).
+    const halfOn = game.settings.get(MOD, "halfBody") && (this.data.halfBody !== false);
+    const zoom = halfOn ? (zoomPreview.get(this.data.img) ?? pictureZoom(this.data.img)) : 1;
+    const crop = halfOn ? zoomFrame(head?.crop ?? null, head?.head ?? null, zoom, W, H) : null;
     const key = crop ? `${crop.x},${crop.y},${crop.w},${crop.h}` : "full";
     if ( key !== this.frameKey ) {
       this.frameKey = key;
@@ -420,8 +472,8 @@ class PuppetView {
     if ( !hd || !g || !fr ) return null;
     const k = g.w / fr.w;
     const x = (((hd.x - fr.x) / fr.w) - 0.5) * g.w;
-    const top = (((hd.top - fr.y) / fr.h) - 1) * g.h;
-    return { x: this.data.mirror ? -x : x, top: Math.max(-g.h, top), w: hd.size * k };
+    const top = ((((hd.top - fr.y) / fr.h) - 1) * g.h) + this.sink;          // PAT-23a: lowered with the figure
+    return { x: this.data.mirror ? -x : x, top: Math.max(this.sink - g.h, top), w: hd.size * k };
   }
 
   /** Face features on (module setting and this puppet's checkbox): a face player; off: none at all. */
@@ -446,6 +498,19 @@ class PuppetView {
     this.sprite.width = g.w;
     this.sprite.height = g.h;
     this.sprite.scale.x = Math.abs(this.sprite.scale.x) * (p.mirror ? -1 : 1);   // PAT-24
+    // PAT-23a: a shorter character stands lower, by a share of its drawn height, its bottom hidden at the floor line.
+    this.sink = Math.round(statureDrop(p) * g.h);
+    this.figure.y = this.sink;
+    this.floorMask.clear();
+    // A mask must stay visible (PIXI draws nothing through a hidden one); as a mask it isn't drawn itself.
+    if ( this.sink > 0 ) {
+      this.floorMask.beginFill(0xffffff).drawRect(-g.W, -4 * g.h, 2 * g.W, 4 * g.h).endFill();
+      this.floorMask.visible = true;
+      this.figure.mask = this.floorMask;
+    } else {
+      this.figure.mask = null;
+      this.floorMask.visible = false;
+    }
     // PAT-24a: the rim follows the picture (same texture, crop, size and mirroring); the light stays top left.
     const edge = this.cutout ? game.settings.get(MOD, "puppetEdge") : "none";
     const rimOn = edge === "rim";
@@ -510,6 +575,9 @@ class PuppetView {
     this.card.draw(st, lines, { s: cardScale(), puppetW: g.w, spotW: usableWidth() / SPOTS, resolution: window.devicePixelRatio || 1 });
     this.cardText = lines.map(l => l.parts.map(part => part.filter(x => x.t === "text").map(x => x.s).join(" ")).join(" | ")).join("\n");
     const bar = floorHeight(), h = this.card.height;
+    // CARD-58: on the stage, the card rests on the floor line, in front of the bottom of the puppet, like a subtitle
+    // (level with every other card, whatever the puppet's height, PAT-23a).
+    if ( cardsOnStage() ) { this.label.position.set(0, -h); return; }
     const room = Math.max(h, floorReserved());
     this.label.position.set(0, bar >= h + 4 ? Math.max(2, (bar - room) / 2) : -6 - h);
   }
@@ -554,7 +622,7 @@ class PuppetView {
   /** Place the blurred backdrop so it lines up with the real one, wherever the puppet is (call after transforms update). */
   alignBokeh() {
     if ( !this.bokehBg.visible ) return;
-    const m = this.body.worldTransform.clone().invert();
+    const m = this.figure.worldTransform.clone().invert();
     m.append(new PIXI.Matrix(2, 0, 0, 2, 0, 0));           // the blurred copy is half size
     this.bokehBg.transform.setFromMatrix(m);
   }
@@ -615,8 +683,10 @@ class PuppetView {
 
   update(p) {
     const frameChanged = (p.halfBody !== this.data.halfBody) || (p.faceFeatures !== this.data.faceFeatures);
+    const imgChanged = p.img !== this.data.img;         // PAT-21e: the actor's portrait changed
     this.data = p;
-    if ( frameChanged ) this.applyFrame();
+    if ( imgChanged ) this.ready = this.#load(p.img).then(() => kick());
+    else if ( frameChanged ) this.applyFrame();
     this.layout();
     const key = shownEmotion(p);                        // none while its badge toggle hides it
     if ( key !== this.emotionKey ) {                    // a new emotion (or <clear>) while showing
@@ -663,6 +733,7 @@ class PuppetView {
     const arrived = () => {
       pose(this, "none", 1, true);
       this.entered = true;
+      this.#fadeCard(1, ms ? CARD_FADE_MS : 0);          // CARD-59: the card appears once the puppet is in place
       // Already in its held pose since the entrance began: only the 3 plays are still to come (if not played yet).
       if ( (this.preShown === this.emotionKey) && !this.pendingPlay ) return;
       this.startEmotion();
@@ -682,6 +753,7 @@ class PuppetView {
   }
 
   async leave(instant, quickMs = 0) {
+    leavingViews.add(this);
     await this.ready;
     if ( this.destroyed ) return;
     if ( quickMs && this.root.visible ) {              // cut short (PAT-95b): a quick fade from wherever it is
@@ -692,7 +764,16 @@ class PuppetView {
     const kind = transitionKind(`${this.id}|out`);
     const ms = instant || !this.root.visible ? 0 : duration(kind);
     if ( !ms ) { this.destroy(); kick(); return; }
+    this.#fadeCard(0, Math.min(CARD_OUT_MS, ms / 2));    // CARD-59: the card goes first, so it doesn't ride the exit
     tween({ duration: ms, ease: easeIn, update: k => pose(this, kind, 1 - k, false), done: () => this.destroy() });
+  }
+
+  /** CARD-59: fade the card (not the puppet) to `to` over `ms` (0 = at once). */
+  #fadeCard(to, ms) {
+    const gen = (this.cardFadeGen = (this.cardFadeGen ?? 0) + 1);
+    if ( !ms ) { this.label.alpha = to; kick(); return; }
+    const from = this.label.alpha;
+    tween({ duration: ms, ease: easeInOut, update: k => { if ( (gen === this.cardFadeGen) && !this.destroyed ) this.label.alpha = from + ((to - from) * k); } });
   }
 
   /** Where this puppet is drawn (for click blocking, PAT-66). */
@@ -702,6 +783,7 @@ class PuppetView {
   }
 
   destroy() {
+    leavingViews.delete(this);
     if ( this.destroyed ) return;
     this.destroyed = true;
     this.face?.destroy();
@@ -917,7 +999,7 @@ export function stageSnapshot() {
   const puppets = [...views].map(([id, v]) => {
     const b = v.sprite.getBounds();
     return {
-      id, spot: v.spot, cameo: id.startsWith("cameo-") || [...cameos.values()].some(c => c.data.id === id),
+      id, img: v.data.img, loaded: v.loadedSrc ?? null, frame: v.frame ? { x: num(v.frame.x), y: num(v.frame.y), w: num(v.frame.w), h: num(v.frame.h) } : null, sink: num(v.sink ?? 0), cut: !!v.figure?.mask, headTop: (v.headInfo()?.top ?? null) === null ? null : num(v.headInfo().top), spot: v.spot, cameo: id.startsWith("cameo-") || [...cameos.values()].some(c => c.data.id === id),
       visible: !!v.root.visible && !v.destroyed, entered: !!v.entered, alpha: num(v.root.alpha),
       cx: num(v.root.x), baseY: num(v.root.y), scale: num(v.root.scale.x),
       rect: { x: num(b.x), y: num(b.y), w: num(b.width), h: num(b.height) },
@@ -925,7 +1007,8 @@ export function stageSnapshot() {
       mover: { x: num(v.mover.x), y: num(v.mover.y), sx: num(v.mover.scale.x), sy: num(v.mover.scale.y), rot: num(v.mover.rotation) },
       body: { alpha: num(v.body.alpha), x: num(v.body.x), y: num(v.body.y), sx: num(v.body.scale.x), sy: num(v.body.scale.y), skew: num(v.body.skew.x), rot: num(v.body.rotation) },
       dimFilter: !!v.spotWrap.filters?.length, wrapScale: num(v.spotWrap.scale.x),
-      label: { visible: !!v.label.visible, text: v.cardText, y: num(v.label.y + (v.card.height / 2)), h: num(v.card.height), w: num(v.card.width),
+      label: { visible: !!v.label.visible, alpha: num(v.label.alpha), text: v.cardText,
+        bars: (v.card.barViews ?? []).map(b => ({ h: num(b.h), w: num(b.w), values: b.lbl?.text ?? null, heart: !!b.lbl?.heart, lw: b.lbl ? num(b.lbl.root.width) : null })), y: num(v.label.y + (v.card.height / 2)), h: num(v.card.height), w: num(v.card.width),
         lines: v.cardText ? v.cardText.split("\n").length : 0, flipped: (v.label.worldTransform?.a ?? 1) < 0, inBody: v.label.parent === v.body,
         drawn: v.card.content.children.filter(c => c.patText).map(c => c.text).join(" ") },
       edge: { rim: !!v.rim.visible, glow: !!v.glow.visible, bokeh: !!v.bokehBg.visible },
@@ -939,7 +1022,7 @@ export function stageSnapshot() {
   });
   const fb = floor?.getLocalBounds?.();
   return {
-    mode, screen: app ? { w: app.screen.width, h: app.screen.height } : null, layoutSpots: [...layoutSpots],
+    mode, mapDrawn: canvas?.stage?.renderable !== false, screen: app ? { w: app.screen.width, h: app.screen.height } : null, layoutSpots: [...layoutSpots],
     floor: floor ? { alpha: num(floor.alpha), x: num(fb.x), y: num(floor.y + fb.y), w: num(fb.width), h: num(fb.height) } : null,
     backdrop: backdrops ? {
       target: backdrops.target ?? null, covering: !!backdrops.covering, outgoing: backdrops.outgoing.length, black: num(backdrops.black.alpha),
@@ -950,6 +1033,8 @@ export function stageSnapshot() {
     fx: fx ? { live: [...fx.live].map(([k, e]) => ({ key: k, leaving: !!e.leaving, info: e.fx.info?.() ?? null })) } : null,
     stageFilters: app?.stage?.filters?.length ?? 0,
     canvasZ: getStageLayer()?.style.zIndex || getComputedStyle(getStageLayer()).zIndex, pointerEvents: getStageLayer()?.style.pointerEvents ?? "",
+    // Puppets playing their exit (not in `puppets`): where they are and their card's fade (CARD-59).
+    leaving: [...leavingViews].filter(v => !v.destroyed).map(v => ({ id: v.id, visible: !!v.root.visible, alpha: num(v.root.alpha), cx: num(v.root.x), labelAlpha: num(v.label.alpha) })),
     puppets
   };
 }
@@ -1490,7 +1575,8 @@ export function initStageRenderer() {
     if ( peek ) return;                                  // edits elsewhere wait until the peek is over
     syncStage();
   });
-  Hooks.on("canvasTearDown", () => clearMapFx());       // PAT-67a: a new scene: nothing of an effect is left on the old map
+  Hooks.on("canvasTearDown", () => { clearMapFx(); resumeMap(); });   // PAT-67a: nothing of an effect is left on the old map; PAT-66b: it's drawn again
+  Hooks.on("canvasReady", () => kick());                                // PAT-66b: decide again for the new scene
   Hooks.on(`${MOD}.refreshStage`, () => {
     syncStage();                                        // e.g. the default backdrop changed
     updateFloorHeight({ animate: true });               // CARD-26: a new design or Card scale glides the bar to its new height
@@ -1509,6 +1595,12 @@ export function initStageRenderer() {
     cardTimer = setTimeout(() => { for ( const v of views.values() ) v.refreshCard(); kick(); }, 60);
   };
   for ( const hook of ["updateActor", "updateToken", "createItem", "updateItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"] ) Hooks.on(hook, refreshCards);
+  // PAT-23a: a character's height was chosen, or its size changed: its puppets stand at the new height.
+  Hooks.on("updateActor", (actor, changes) => {
+    if ( !changes.flags?.[MOD] && (changes.system?.traits?.size === undefined) ) return;
+    for ( const v of views.values() ) v.layout();
+    kick();
+  });
   // PAT-67a: one-time actions the GM plays reach every player once.
   game.socket.on(CHANNEL, msg => {
     if ( (msg?.type === "bdAction") && !game.user.isGM ) playBackdropAction(msg.key, msg.degree);

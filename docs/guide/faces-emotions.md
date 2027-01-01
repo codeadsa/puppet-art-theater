@@ -47,12 +47,15 @@ When no face can be read, the module still tries to find the **head**: first fro
 - **Try it:** pick an expression (Mad, Happy, Rage, Love…) to see it drawn on the picture the way the stage will show it, at the half-body zoom. **Back to editing** returns to the markers.
 - **Save** keeps the face. It's saved for that picture, so every puppet using it, and every player's screen, uses it from then on, and automatic detection never replaces it.
 - **Reset** puts the markers back; **Back to automatic** forgets the hand-placed face and checks the picture again.
+- If detection had already framed the picture for the half-body zoom, marking the face by hand keeps that zoom: the markers only move the eyes and mouth. For a picture you marked before this, use **Back to automatic** and then mark it again.
 
 > **⚡ Shortcut:** **Tab** picks the next marker and the **arrow keys** nudge it one pixel (**Shift**: five); a magnifier shows the picture around it. The **mouse wheel** zooms (up to 8×), dragging the background moves a zoomed picture, and a **double-click** fits it again.
 
 ## Half-body zoom
 
 Full-body art is shown from just above the head to about the waist, centred on the face, so faces are big enough to read. Busts and half-body pictures are left as they are. Switch it off for one puppet with its **Half body** checkbox, or for everyone with the setting **Auto-zoom to half-body portrait**.
+
+**Zoom:** art styles differ, so the same rule can leave one character's head small and another's big. With **Half body** ticked, the **Zoom** slider under it (50–250%) zooms that picture's frame in or out around the head, live on your screen while you drag (use Sneak Peek to do it privately); letting go saves it for everyone. It belongs to the picture, so every puppet and saved stage using it follows. Set each picture so everyone's bust is the same size; the reset button goes back to the automatic frame.
 
 ## Emotions
 

@@ -142,3 +142,62 @@ test(["PAT-46c"], "Reset puts the markers back; an editor can't be opened by a p
   const ok = await t.g(`${FD} return await FD.saveManualFace(${JSON.stringify(BOXED)}, { eyeL: { x: 100, y: 100 }, eyeR: { x: 101, y: 100 }, mouth: { x: 100, y: 150 } })`);
   t.check("eyes on top of each other are refused (nothing saved)", ok === false && !(await t.g(`return game.settings.get(MOD, "faceData")[${JSON.stringify(BOXED)}]?.manual`)));
 });
+
+/* Mark the face keeps detection's half-body frame (PAT-46c, 2027-01-01) */
+const PAGMA = "pat-test-art/Pagma_Alpha.png", DWARF = "pat-test-art/Puppet_Dwarf.png";
+const entryOf = (t, img) => t.g(`return foundry.utils.deepClone(game.settings.get(MOD, "faceData")?.[${JSON.stringify(img)}] ?? null)`);
+const putEntry = (t, img, e) => t.g(`const d = foundry.utils.deepClone(game.settings.get(MOD, "faceData") ?? {}); if ( ${JSON.stringify(e)} ) d[${JSON.stringify(img)}] = ${JSON.stringify(e)}; else delete d[${JSON.stringify(img)}]; await game.settings.set(MOD, "faceData", d); return true`);
+// Markers spread the way a hand marks a big stylised face: eyes wider apart, the mouth further down.
+const spread = (e, k = 1.3, km = 1.6) => { const mid = { x: (e.eyeL.x + e.eyeR.x) / 2, y: (e.eyeL.y + e.eyeR.y) / 2 };
+  const out = p => ({ x: mid.x + ((p.x - mid.x) * k), y: mid.y + ((p.y - mid.y) * k) });
+  return { eyeL: out(e.eyeL), eyeR: out(e.eyeR), mouth: { x: mid.x + ((e.mouth.x - mid.x) * km), y: mid.y + ((e.mouth.y - mid.y) * km) } }; };
+
+test(["PAT-46c", "PAT-48"], "a face placed by hand keeps detection's half-body frame (stylised art, big head on a small body); marking it again keeps it too", async t => {
+  await t.set("faceFeatures", true);
+  const orig = await entryOf(t, PAGMA);
+  if ( !orig?.crop || orig.manual ) { t.unsure(`${PAGMA} has no detected frame in this world (${JSON.stringify(orig)?.slice(0, 120)})`); return; }
+  try {
+    t.check("(detection framed this picture)", !!orig.crop);
+    t.check("keptFrame gives detection's frame", JSON.stringify(await t.g(`${FD} return FD.keptFrame(${JSON.stringify(PAGMA)})`)) === JSON.stringify(orig.crop));
+    const ok = await t.g(`${FD} return await FD.saveManualFace(${JSON.stringify(PAGMA)}, ${JSON.stringify(spread(orig))})`);
+    const e1 = await entryOf(t, PAGMA);
+    t.check("saved as a hand-placed face", ok && e1?.manual === true, JSON.stringify(e1)?.slice(0, 160));
+    t.check("…keeping detection's frame exactly (marked as detection's)", JSON.stringify(e1.crop) === JSON.stringify(orig.crop) && e1.cropFrom === "detection", JSON.stringify([e1.crop, orig.crop]));
+    t.check("…while the eyes and mouth are the ones placed by hand", Math.abs(e1.eyeL.x - spread(orig).eyeL.x) < 1 && Math.abs(e1.mouth.y - spread(orig).mouth.y) < 1);
+    await t.g(`${FD} return await FD.saveManualFace(${JSON.stringify(PAGMA)}, ${JSON.stringify(spread(orig, 1.1, 1.2))})`);
+    const e2 = await entryOf(t, PAGMA);
+    t.check("marking it again keeps the same frame", JSON.stringify(e2.crop) === JSON.stringify(orig.crop) && e2.cropFrom === "detection");
+  } finally { await putEntry(t, PAGMA, orig); }
+});
+
+test(["PAT-46c"], "no detected frame: the zoom comes from the markers, with the face's box sized like detection's (not bigger)", async t => {
+  await t.set("faceFeatures", true);
+  const orig = await entryOf(t, DWARF);
+  if ( !orig?.eyeL || orig.manual || orig.crop ) { t.unsure(`${DWARF} isn't a detected face without a frame here (${JSON.stringify(orig)?.slice(0, 120)})`); return; }
+  try {
+    t.check("keptFrame: none to keep", (await t.g(`${FD} return FD.keptFrame(${JSON.stringify(DWARF)})`)) === null);
+    await t.g(`${FD} return await FD.saveManualFace(${JSON.stringify(DWARF)}, ${JSON.stringify({ eyeL: orig.eyeL, eyeR: orig.eyeR, mouth: orig.mouth })})`);
+    const e = await entryOf(t, DWARF);
+    const ratio = (e.box.maxY - e.box.minY) / (orig.box.maxY - orig.box.minY);
+    t.check("the frame isn't detection's (it's worked out from the markers)", e.manual === true && e.cropFrom === undefined);
+    t.check("the same three points give a face box about as tall as detection's (0.85–1.15×)", ratio > 0.85 && ratio < 1.15, ratio.toFixed(2));
+  } finally { await putEntry(t, DWARF, orig); }
+});
+
+test(["PAT-46c"], "the editor's trial view shows the frame Save keeps: detection's frame on a picture it had framed", async t => {
+  await t.set("faceFeatures", true);
+  const orig = await entryOf(t, PAGMA);
+  if ( !orig?.crop || orig.manual ) { t.unsure(`${PAGMA} has no detected frame in this world`); return; }
+  try {
+    await t.g(`const m = await import("/modules/puppet-art-theater/scripts/face-marker.js"); await m.openFaceMarker(${JSON.stringify(PAGMA)}); return true`);
+    await t.waitFor(t.gm, `!!document.querySelector(".pat-facemark .pat-fm-chip[data-emotion='mad']")`, 8000);
+    const chip = await rect(t.gm, `.pat-facemark .pat-fm-chip[data-emotion="mad"]`);
+    await t.gm.click(chip.cx, chip.cy); await t.sleep(600);
+    const st = await t.g(`const s = document.querySelector(".pat-facemark .pat-fm-stage").getBoundingClientRect(); return { w: s.width, h: s.height }`);
+    const want = orig.crop.w / orig.crop.h, got = st.w / st.h;
+    t.check("trying an expression shows the picture at detection's half-body frame (same shape)", Math.abs(got - want) < 0.03, JSON.stringify({ want: want.toFixed(3), got: got.toFixed(3) }));
+  } finally {
+    await t.g(`for ( const a of [...foundry.applications.instances.values()] ) if ( a.constructor.name === "FaceMarker" ) await a.close(); return true`);
+    await putEntry(t, PAGMA, orig);
+  }
+});

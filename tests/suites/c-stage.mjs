@@ -257,7 +257,7 @@ test(["PAT-21c", "PAT-21d"], "labels follow token renames until you type your ow
     await t.g(`await tokOf("Hero One").update({ name: "Hooded Figure" }); return true`);
     await t.sleep(1200);
     t.check("renaming the token updates the label", (await t.state()).puppets[id].autoLabel === "Hooded Figure", (await t.state()).puppets[id].autoLabel);
-    t.check("the image does NOT follow (it's fixed when added)", (await t.state()).puppets[id].img === (await t.g(`return tokOf("Hero One").actor.img`)));
+    t.check("a rename doesn't change the picture (only a new portrait does, PAT-21e)", (await t.state()).puppets[id].img === (await t.g(`return tokOf("Hero One").actor.img`)));
     await t.g(`await S.setPuppet(${JSON.stringify(id)}, { label: "My Own" }); return true`);
     await t.g(`await tokOf("Hero One").update({ name: "Lord Kestrel" }); return true`);
     await t.sleep(1200);

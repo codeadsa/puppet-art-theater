@@ -22,6 +22,7 @@ const cleanup = t => t.g(`for ( const a of game.actors.filter(x => x.name.starts
 
 /** Two player characters (spots 0 and 1) and an NPC (spot 5), live, with the given design. */
 async function stage(t, design = "builtin:classic-pf2e") {
+  await t.set("puppetCardPosition", "bar");   // these tests were written for cards in the floor bar (CARD-58)
   await t.set("activateOnFirst", false);
   await t.set("faceFeatures", false);
   await t.set("puppetCardActive", design);
@@ -72,7 +73,7 @@ test(["PAT-21d", "CARD-01"], "Hide puppet card hides only that puppet's card; it
 });
 
 test(["PAT-21c", "CARD-11", "CARD-22"], "renaming the source token renames the card's {{name}}", async t => {
-  await t.set("activateOnFirst", false); await t.set("faceFeatures", false); await t.set("puppetCardActive", "builtin:classic-pf2e");
+  await t.set("activateOnFirst", false); await t.set("faceFeatures", false); await t.set("puppetCardPosition", "bar"); await t.set("puppetCardActive", "builtin:classic-pf2e");
   const r = await t.g(`const tok = canvas.scene.tokens.find(x => x.actor?.name === "Hero One"); if ( !tok ) return null;
     const id = await S.addPuppet(api.sourceFromToken(tok)); await S.toggleEye(id); await S.showStage(); return { id, tok: tok.id, was: tok.name }`);
   if ( !r ) { t.unsure("no Hero One token on the active scene"); return; }
@@ -94,7 +95,7 @@ test(["PAT-35g", "CARD-02"], "Hide puppets: cards go with their puppets", async 
 });
 
 test(["CARD-02", "PAT-95"], "a player character's cameo shows its full card", async t => {
-  await t.set("faceFeatures", false); await t.set("puppetCardActive", "builtin:classic-pf2e");
+  await t.set("faceFeatures", false); await t.set("puppetCardPosition", "bar"); await t.set("puppetCardActive", "builtin:classic-pf2e");
   const r = await t.g(`${MK} const a = await mkPc("Zc Cameo"); R.playCameo({ cid: "zc-cameo", spot: 2, img: a.img, label: "Cameo Borin", emotion: "beaming", actorUuid: a.uuid }); return true`);
   try {
     await t.sleep(900);
@@ -187,7 +188,7 @@ test(["CARD-17"], "a template that's empty, or whose every line hides, falls bac
 });
 
 test(["CARD-24"], "a very long name ends in … inside its spot; Unicode names draw as typed", async t => {
-  await t.set("activateOnFirst", false); await t.set("faceFeatures", false); await t.set("puppetCardActive", "builtin:name-only");
+  await t.set("activateOnFirst", false); await t.set("faceFeatures", false); await t.set("puppetCardPosition", "bar"); await t.set("puppetCardActive", "builtin:name-only");
   const ids = await t.g(`const long = await S.addPuppet({ img: "pat-test-art/tall.png", label: "Bartholomew Ignatius Fitzgerald-Montgomery the Thrice-Crowned of the Northern Reaches" }); await S.movePuppet(long, 0, 0); await S.toggleEye(long);
     const uni = await S.addPuppet({ img: "pat-test-art/tall.png", label: "Łukasz Ærøskøbing 龍 🐉" }); await S.movePuppet(uni, 1, 0); await S.toggleEye(uni);
     await S.showStage(); return { long, uni }`);
@@ -345,7 +346,7 @@ test(["CARD-13b", "CARD-30"], "uploads: icons take JPG, PNG or SVG only; backgro
 });
 
 test(["CARD-02"], "a puppet with no actor behind it (a plain picture) shows just its name, whatever the design", async t => {
-  await t.set("activateOnFirst", false); await t.set("faceFeatures", false); await t.set("puppetCardActive", "builtin:stat-pf2e");
+  await t.set("activateOnFirst", false); await t.set("faceFeatures", false); await t.set("puppetCardPosition", "bar"); await t.set("puppetCardActive", "builtin:stat-pf2e");
   const id = await t.g(`const id = await S.addPuppet({ img: "pat-test-art/Puppet_Unicorn.png", label: "Starlight" }); await S.toggleEye(id); await S.showStage(); return id`);
   await t.sleep(1800);
   t.check("name only", byId(await t.snap(), id).label.text === "Starlight", byId(await t.snap(), id).label.text);

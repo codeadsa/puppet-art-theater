@@ -1,5 +1,7 @@
 # Puppet Art Theater
 
+![Downloads](https://img.shields.io/github/downloads/codeadsa/puppet-art-theater/latest/module.zip?color=2b82fc&label=DOWNLOADS&style=for-the-badge) ![Foundry Version](https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcodeadsa%2Fpuppet-art-theater%2Fmain%2Fmodule.json&label=Foundry%20Version&query=$.compatibility.verified&colorB=orange&style=for-the-badge) ![Latest Release](https://img.shields.io/github/v/release/codeadsa/puppet-art-theater?label=LATEST%20RELEASE&color=red&style=for-the-badge) ![All Downloads](https://img.shields.io/github/downloads/codeadsa/puppet-art-theater/total?label=DOWNLOADS&color=4c1&style=for-the-badge)
+
 > **A note on how this was made:** this Foundry VTT module was entirely *vibe designed and developed*: designed in conversation and written with an AI coding assistant, from the first requirement to the last test.
 
 > [!NOTE]

@@ -3,7 +3,7 @@
 // skin colours are sampled at them; the half-body zoom is worked out from them). Saved per picture, never replaced by
 // automatic detection afterwards; "Back to automatic" forgets it and checks the picture again.
 import { MOD } from "./constants.js";
-import { clearManualFace, faceGuess, faceOutline, loadFacePicture, manualEntry, saveManualFace } from "./face-data.js";
+import { clearManualFace, faceGuess, faceOutline, keptFrame, loadFacePicture, manualEntry, saveManualFace } from "./face-data.js";
 import { eyeDist, expressionParts, faceAngle } from "./face-art.js";
 import { emotionName } from "./emotions.js";
 
@@ -184,7 +184,7 @@ export class FaceMarker extends ApplicationV2 {
       return;
     }
     let crop = { x: 0, y: 0, w, h };
-    const entry = manualEntry(this.image, this.pts, this.shape);
+    const entry = manualEntry(this.image, this.pts, this.shape, { frame: keptFrame(this.img) });   // the trial shows the frame Save keeps
     if ( entry?.crop ) crop = entry.crop;
     const k = Math.min(BOX.w / crop.w, BOX.h / crop.h, 2);
     this.stage.style.width = `${Math.round(crop.w * k)}px`;

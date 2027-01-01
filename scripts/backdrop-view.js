@@ -153,6 +153,13 @@ export class BackdropDirector {
   /** Whether a backdrop covers the map (or is arriving): map clicks are blocked then (PAT-65c). */
   get covering() { return !!this.current; }
 
+  /** PAT-66b: a backdrop fully on screen: arrived, nothing leaving or sliding, no fade to black (the map under it is hidden). */
+  get settledOver() {
+    const c = this.current;
+    return !!c && c.root.visible && (c.root.alpha >= 1) && !this.outgoing.length && (this.black.alpha <= 0)
+      && (c.root.x === 0) && (c.root.y === 0);
+  }
+
   /**
    * Change to this image (null = no backdrop, the map shows).
    * @param {string|null} img

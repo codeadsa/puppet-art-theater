@@ -61,13 +61,26 @@ With the backdrop up you can't see the map, so your tokens wait for you in the *
 
 ## Act II: Say your line (talking)
 
-When you speak as your character, let everyone see it. **Rest your mouse on your own puppet** for a moment: a **"…" speech bubble** appears and its mouth moves, on everyone's screen, for as long as the mouse stays.
+When you speak as your character, let everyone see it. **Rest your mouse on your own puppet** for a moment: a **"…" speech bubble** appears and its mouth moves, on everyone's screen, for as long as the mouse stays. Or, with **Talk when I speak** turned on, just **speak**: your voice does the same, and it stops a moment after you do (see [Talk with your voice](#talk-with-your-voice)).
 
-![Elowen talking: a speech bubble by her head while the mouse rests on her](assets/players/talking.webp)
+![Elowen talking: a speech bubble by her head and her mouth moving while the mouse rests on her](assets/players/talking.webp)
 
-Move the mouse away and the talking stops. You can talk at the same time as the Stage Manager's characters.
+Move the mouse away (or stop speaking) and the talking stops. You can talk at the same time as the Stage Manager's characters, and as other players.
 
 > **💡 Tip:** Rest on your puppet as you start speaking, and the table always knows who's talking, even in a crowded scene.
+
+### Talk with your voice
+
+You can let your voice do it instead. Turn on **Talk when I speak (microphone)** in **Configure Settings → Puppet Art Theater**. A short note first explains that it only detects when you're talking (no audio is recorded or sent), then your browser asks to use your microphone, once. From then on your puppet talks whenever you speak, in Discord or round the table, and stops a moment after you do.
+
+- **No sound leaves your computer.** Your screen only tells the others "talking" or "not talking", and it only listens while one of your puppets is on the stage.
+![Configure Settings: Talk when I speak ticked, Microphone sensitivity at 50, a live meter in green past the yellow mark, and "Monitoring: Bluetooth Headset"](assets/players/voice-settings.webp)
+
+- **Microphone sensitivity** (same place): under it, a **live meter** shows your microphone while the settings are open. The yellow mark is where talking starts; drag the slider until the bar turns **green** when you talk and stays grey when you're quiet (or your fan hums), then save.
+- Under the meter it says which microphone it's **monitoring**.
+- **It never reacts?** Check which microphone your browser uses: click the microphone icon in its address bar. A virtual microphone (such as *Steam Streaming Microphone*) hears nothing; pick your real one and reload.
+- A **push-to-talk** key in Discord isn't seen: your puppet talks whenever the microphone hears you.
+- If your table uses **Foundry's own voice chat**, you don't need any of this: speaking there animates your puppet already.
 
 ---
 
@@ -143,13 +156,16 @@ Click **Show emotion**, the theatre masks <img src="assets/icons/show-emotion.pn
 
 ## Your seat in the house (settings just for you)
 
-These three settings only change things on **your** computer. Find them under **Game Settings → Configure Settings → Puppet Art Theater**:
+These settings only change things on **your** computer. Find them under **Game Settings → Configure Settings → Puppet Art Theater**:
 
 ![Game Settings for a player: Raise the stage on this screen, Backdrop effects on this screen, Backdrop sound on this screen](assets/players/your-settings.webp)
 
 - **Raise the stage on this screen:** if Foundry's toolbar covers the puppets' names, lift the stage a little. As you drag, an example of your character shows the height.
 - **Backdrop effects on this screen:** switch off the moving scenery (rain, fog, birds…) if your computer struggles.
 - **Backdrop sound on this screen:** switch off the scenery's sound (birdsong, thunder…). Foundry's own **Ambient** volume slider sets how loud it is.
+- **Card size on this screen:** make the cards under the puppets bigger or smaller, if the text is hard to read (or takes too much room) on your screen.
+- **Talk when I speak (microphone):** your puppet talks whenever you speak (see [Talk with your voice](#talk-with-your-voice)). It only detects when you're talking; no audio is recorded or sent.
+- **Microphone sensitivity:** a live meter under it shows your voice against the yellow mark where talking starts, and which microphone it's monitoring. Drag until the bar turns green when you talk and stays grey when you're quiet (a fan, a keyboard, the room), then save. (The meter works once Talk when I speak is on and saved.)
 
 ---
 
@@ -159,11 +175,12 @@ These three settings only change things on **your** computer. Find them under **
 |---|---|
 | Use your token while the backdrop is up | **Click** it in the **Actor Lineup** at the top (double-click for the sheet) |
 | Target something | Rest the mouse on its lineup token and press **T** |
-| Show that you're talking | **Rest your mouse** on your puppet |
+| Show that you're talking | **Rest your mouse** on your puppet, or turn on **Talk when I speak (microphone)** in Configure Settings |
 | Show an emotion | Rest on your puppet, click the **emoji button** <img src="assets/icons/emoji-button.png" alt="emoji button" height="22">, pick one |
 | Get on stage | The **lightbulb** <img src="assets/icons/request.png" alt="Request spotlight icon" height="18"> on your lineup token, or the **theatre masks** <img src="assets/icons/masks.png" alt="theatre-masks button" height="18"> in the left toolbar |
 | React from off stage | **Show emotion** <img src="assets/icons/show-emotion.png" alt="Show emotion icon" height="18"> on your lineup token: a cameo |
 | Fix names hidden behind the toolbar | **Raise the stage on this screen** in the settings |
+| Tune how easily your voice makes you talk | **Microphone sensitivity** in the settings |
 
 ---
 
@@ -173,6 +190,13 @@ These three settings only change things on **your** computer. Find them under **
 - **"The stage is frozen right now."** The Stage Manager is rearranging the scene behind the curtain. Your change was ignored; try again in a moment.
 - **A button is missing.** The Stage Manager can switch talking, emotions, requests or cameos off for the game, or pause them for a session. Only **your own** characters can be played; puppets made from plain pictures belong to the Stage Manager.
 - **No sound.** Browsers only play sound after you've clicked somewhere on the page: click once anywhere in Foundry. Then check **Backdrop sound on this screen** and Foundry's **Ambient** volume.
+- **Your puppet doesn't talk when you speak.** Check, in order:
+  1. **Talk when I speak (microphone)** is on, and one of **your** puppets is on the stage with its eye open (it only listens then).
+  2. You've **clicked once** anywhere in Foundry since the page loaded (browsers hold sound back until you do).
+  3. Your browser is using your **real microphone**: the line under the meter in the settings says which one it hears, and the microphone icon in the browser's address bar changes it. A virtual one, such as *Steam Streaming Microphone*, hears nothing; pick yours and reload.
+  4. **Microphone sensitivity** isn't too low for your voice: raise it.
+  5. The Stage Manager hasn't paused talking for the session.
+- **Your puppet talks when you're not speaking.** Lower **Microphone sensitivity**, or use a headset so it doesn't hear the room. (A push-to-talk key in Discord isn't seen: it hears your microphone directly.)
 
 *That's a wrap. Break a leg!*
 
@@ -186,7 +210,8 @@ Everything above can be tuned for your table.
 
 | Setting | Default | Allows |
 |---|---|---|
-| **Players can talk by hovering their puppet** | On | Players' talk signal. |
+| **Players can talk by hovering their puppet** | On | Players' talk signal (the mouse, and their voice). |
+| **Players talk in Foundry's voice chat** | On | Speaking in Foundry's voice chat animates a player's puppet. |
 | **Players can set their puppet's emotion** | On | The emoji button on their puppet. |
 | **Players can request to be on stage** | On | Request spotlight. |
 | **Players can show cameos** | On | Cameos. |

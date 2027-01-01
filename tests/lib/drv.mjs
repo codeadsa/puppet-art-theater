@@ -12,6 +12,7 @@ const EDGE = process.env.PAT_EDGE ?? "C:/Program Files (x86)/Microsoft/Edge/Appl
 
 export async function open(name, port, w = 1600, h = 900) {
   const edge = spawn(EDGE, ["--headless", "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+    "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",   // PAT-51f: a fake microphone, allowed without asking
     `--user-data-dir=${process.env.TEMP}\\pat-fvtt-${name}`, `--remote-debugging-port=${port}`, `--window-size=${w},${h}`, "about:blank"], { stdio: "ignore" });
   let targets;
   for ( let i = 0; i < 60; i++ ) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); break; } catch { await sleep(250); } }

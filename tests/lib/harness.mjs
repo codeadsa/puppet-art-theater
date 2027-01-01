@@ -109,7 +109,7 @@ export async function resetWorld(gm, pl) {
   await gm.ev(withModule(`
     for ( const k of ["talk", "emotions", "requests", "cameos"] ) SP.setPlayerMute(k, false);
     for ( const j of game.journal.filter(j => j.getFlag(MOD, "stagesJournal")) ) await j.delete();   // saved stages start fresh (stages.md)
-    await St.commit(n => { const e = St.emptyState(); for ( const k of Object.keys(n) ) delete n[k]; Object.assign(n, e); });
+    await St.commit(n => { const e = St.emptyState(); for ( const k of Object.keys(n) ) delete n[k]; Object.assign(n, e, { defaultBackdropFx: {} }); });   // tests start with a clean default backdrop (PAT-71i's dust is tested on its own)
     for ( let i = 0; (i < 40) && !(St.getState().stageId && game.journal.find(j => j.getFlag(MOD, "stagesJournal"))?.pages.get(St.getState().stageId)); i++ ) await new Promise(r => setTimeout(r, 100));   // the fresh "Untitled" stage
     await game.settings.set(MOD, "backstageChoices", ${JSON.stringify(DEFAULT_CHOICES)});
     await game.settings.set(MOD, "backstagePosition", {}); await game.settings.set(MOD, "backstageOpen", false);

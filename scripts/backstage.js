@@ -8,7 +8,8 @@ import { setEmotionTimed, warnEmotionsOff, pauseStage, discardChanges, clearAll,
   backdropAmbient, backdropAmbientOff, setBackdropAmbient, setBackdropAmbientVolume, toggleBackdropAmbientOff, backdropFxSoundOff, toggleBackdropFxSound } from "./stage.js";
 import { hasFilterSound } from "./filter-sounds.js";   // PAT-93: filters with their own sound (Thunderstorm)
 import { MUTES_HOOK, SPEAKER_HOOK, currentSpeaker, heldSpeaker, hoverSpeaker, isSpeaking, playerMutes, setHover, setPlayerMute, toggleHeld } from "./speaking.js";
-import { isPreviewOn, setPreview, triggerBackdropAction } from "./stage-renderer.js";
+import { isPreviewOn, previewZoom, setPreview, triggerBackdropAction } from "./stage-renderer.js";
+import { STATURE_KEYS, ZOOM, automaticStature, chosenStature, pictureZoom, setPictureFraming, setStature } from "./framing.js";
 import { emotionName, emotionsData, getEmotion } from "./emotions.js";
 import { emotionMenuHTML } from "./emotion-menu.js";
 import { FACE_HOOK, facesOn, getFace, getHead, isChecked } from "./face-data.js";
@@ -75,7 +76,8 @@ export class Backstage extends ApplicationV2 {
       clearSpotlights: (event, target) => clearSpotlights({ scope: target?.dataset.scope ?? "all" }),
       clearEmotions: (event, target) => clearEmotions({ scope: target?.dataset.scope ?? "all" }),
       clearAll: () => clearAll(),
-      markFace: function() { return openFaceMarker(getState().puppets[this.selected]?.img); }   // PAT-46c: place the eyes and mouth by hand
+      markFace: function() { return openFaceMarker(getState().puppets[this.selected]?.img); },  // PAT-46c: place the eyes and mouth by hand
+      resetZoom: function() { return setPictureFraming(getState().puppets[this.selected]?.img, { zoom: null }); }   // PAT-48a
     }
   };
 
@@ -252,8 +254,18 @@ export class Backstage extends ApplicationV2 {
            <input type="text" name="label" value="${esc(sel.label ?? "")}" placeholder="${esc(sel.autoLabel || loc("Backstage.NoLabel"))}" data-tooltip="${esc(loc("Backstage.LabelTip"))}">
          </label>
          <label class="pat-row"><input type="checkbox" name="hideLabel" ${sel.hideLabel ? "checked" : ""}> ${loc("Backstage.HideLabel")}</label>
+         ${this.#statureHTML(sel)}
          ${this.#faceHTML(sel)}`
       : `<h4>${loc("Backstage.NoneSelected")}</h4><p class="pat-hint">${loc("Backstage.SelectHint")}</p>`;
+  }
+
+  /** PAT-23a: how tall the character stands (kept on the actor; a plain image keeps it with its picture). */
+  #statureHTML(p) {
+    const chosen = chosenStature(p), auto = automaticStature(p);
+    const opt = (v, text) => `<option value="${v}" ${(chosen ?? "") === v ? "selected" : ""}>${esc(text)}</option>`;
+    const options = [opt("", loc("Backstage.HeightAuto", { height: loc(`Backstage.Height_${auto}`) })),
+      ...STATURE_KEYS.map(k => opt(k, loc(`Backstage.Height_${k}`)))].join("");
+    return `<label class="pat-field" data-tooltip="${esc(loc("Backstage.HeightTip"))}">${loc("Backstage.Height")}<select name="stature">${options}</select></label>`;
   }
 
   /**
@@ -280,9 +292,15 @@ export class Backstage extends ApplicationV2 {
     if ( !isChecked(p.img) ) return hint("FaceChecking");
     const head = getHead(p.img);
     const button = (label, tip) => `<button type="button" class="pat-facebtn" data-action="markFace" data-tooltip="${esc(loc(`Backstage.${tip}`))}"><i class="fa-solid fa-crosshairs" inert></i> ${loc(`Backstage.${label}`)}</button>`;
-    const halfBody = `<label class="pat-row"><input type="checkbox" name="halfBody" ${p.halfBody !== false ? "checked" : ""}> ${loc("Backstage.HalfBody")}</label>`;
+    // PAT-48a: with Half body on (the setting and this puppet's checkbox), the picture's Zoom: 50–250%, live while dragged.
+    const zoom = pictureZoom(p.img), halfOn = game.settings.get(MOD, "halfBody") && (p.halfBody !== false);
+    const zoomRow = halfOn ? `<div class="pat-row pat-zoom" data-tooltip="${esc(loc("Backstage.ZoomTip"))}">${loc("Backstage.Zoom")}
+        <input type="range" name="zoom" min="${ZOOM.min * 100}" max="${ZOOM.max * 100}" step="${ZOOM.step * 100}" value="${Math.round(zoom * 100)}">
+        <span class="pat-zoom-val">${Math.round(zoom * 100)}%</span>
+        <button type="button" class="pat-zoom-reset" data-action="resetZoom" data-tooltip="${esc(loc("Backstage.ZoomReset"))}" ${zoom === 1 ? "disabled" : ""}><i class="fa-solid fa-rotate-left" inert></i></button></div>` : "";
+    const halfBody = `<label class="pat-row"><input type="checkbox" name="halfBody" ${p.halfBody !== false ? "checked" : ""}> ${loc("Backstage.HalfBody")}</label>${zoomRow}`;
     const settingOff = game.settings.get(MOD, "halfBody") ? "" : hint("HalfBodySettingOff");
-    const bust = (head && !head.crop) ? hint("FaceBust") : "";
+    const bust = (head && !head.crop && (zoom === 1)) ? hint("FaceBust") : "";
     if ( head?.kind === "face" ) {
       return `<label class="pat-row"><input type="checkbox" name="faceFeatures" ${p.faceFeatures !== false ? "checked" : ""}> ${loc("Backstage.FaceFeatures")}</label>
         ${halfBody}${bust}${settingOff}
@@ -375,6 +393,14 @@ export class Backstage extends ApplicationV2 {
       const actor = token?.actor ?? await fromUuid(link.dataset.actor).catch(() => null);
       actor?.sheet?.render(true);
     });
+    // PAT-48a: the Zoom slider draws live on this screen while dragged; it's saved (for everyone) when let go.
+    content.addEventListener("input", event => {
+      const el = event.target;
+      if ( (el.name !== "zoom") || !el.closest(".pat-side") || !this.selected ) return;
+      const z = Number(el.value) / 100;
+      el.parentElement.querySelector(".pat-zoom-val").textContent = `${Math.round(z * 100)}%`;
+      previewZoom(getState().puppets[this.selected]?.img, z);
+    });
     // PAT-90: the Ambience volume slider applies when let go (the list redraws on the change, so not while dragging)
     content.addEventListener("change", event => {
       if ( event.target.matches?.(".pat-amb-volume") ) setBackdropAmbientVolume(Number(event.target.value) / 100);
@@ -390,6 +416,11 @@ export class Backstage extends ApplicationV2 {
         if ( el.name === "halfBody" ) return setPuppet(this.selected, { halfBody: el.checked });
         if ( el.name === "faceFeatures" ) return setPuppet(this.selected, { faceFeatures: el.checked });
         if ( el.name === "label" ) return setPuppet(this.selected, { label: el.value.trim() === "" ? null : el.value });
+        if ( el.name === "stature" ) return setStature(getState().puppets[this.selected], el.value || null);      // PAT-23a
+        if ( el.name === "zoom" ) {                                                                             // PAT-48a: saved when let go
+          const img = getState().puppets[this.selected]?.img;
+          return setPictureFraming(img, { zoom: Number(el.value) / 100 }).then(() => previewZoom(img, null));
+        }
         return;
       }
       const mute = event.target.closest(".pat-mutes input[data-mute]");

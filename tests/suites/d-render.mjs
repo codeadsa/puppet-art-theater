@@ -94,6 +94,7 @@ test(["PAT-30", "PAT-30c"], "the floor bar is a fixed 64 px (no setting); each s
 });
 
 test(["PAT-30", "PAT-21"], "the name label sits inside the floor bar, centred under the picture", async t => {
+  await t.set("puppetCardPosition", "bar");   // CARD-58: the card in the floor bar (the default is on the stage)
   const [a] = await stageUp(t, [{ img: TALL, label: "Under Me", spot: 2 }]);
   const p = byId(await t.snap(), a);
   t.check("the label text is shown", p.label.visible && p.label.text === "Under Me");

@@ -9,6 +9,7 @@ const byId = (snap, id) => snap.puppets.find(p => p.id === id);
 
 /** A player character with real numbers (owned by Player 1), and an NPC, both on a live stage. */
 async function cardStage(t, { design = "builtin:classic-pf2e", who = "everyone" } = {}) {
+  await t.set("puppetCardPosition", "bar");   // these tests were written for cards in the floor bar (CARD-58)
   await t.set("activateOnFirst", false);
   await t.set("faceFeatures", false);
   await t.set("puppetCardActive", design);

@@ -64,6 +64,8 @@ export function builtinDesigns() {
     `${L("Level")} ${s.level}${s.cls}`,
     s.counters
   ].filter(Boolean).join("\n");
+  // Compact: the name, level and class, the HP bar with its numbers in it (CARD-60), and the counters.
+  const compact = s => ["[large]{{name}}", `${L("Level")} ${s.level}${s.cls}`, "[hpbar:showValues]", s.counters].filter(Boolean).join("\n");
   const stat = (s, path) => {
     const a = abil(path, ["str", "dex", "con", "int", "wis", "cha"]);
     return [classic(s), `${a[0]} [|] ${a[1]} [|] ${a[2]}`, `${a[3]} [|] ${a[4]} [|] ${a[5]}`].join("\n");
@@ -73,6 +75,10 @@ export function builtinDesigns() {
   const withFrames = Object.entries(FRAMES).flatMap(([fk, f]) => classics.map(([sys, nameKey, template]) => ({
     id: `builtin:classic-${sys}-${fk}`, builtin: true, name: `${L(`Design.${nameKey}`)} – ${L(`Frame.${f.key}`)}`, pc: { template, ...framed(f) }
   })));
+  const compacts = [["pf2e", "CompactPf2e", compact(pf2)], ["dnd5e", "CompactDnd5e", compact(dnd)]];
+  const compactFrames = Object.entries(FRAMES).flatMap(([fk, f]) => compacts.map(([sys, nameKey, template]) => ({
+    id: `builtin:compact-${sys}-${fk}`, builtin: true, name: `${L(`Design.${nameKey}`)} – ${L(`Frame.${f.key}`)}`, pc: { template, ...framed(f) }
+  })));
   return [
     d("builtin:name-only", "NameOnly", "{{name}}", NAME_ONLY_STYLE),
     d("builtin:name-hp", "NameHp", "[large]{{name}}\n[hpbar]"),
@@ -81,7 +87,9 @@ export function builtinDesigns() {
     d("builtin:classic-generic", "ClassicGeneric", "[large]{{name}}\n[hpbar]\n[bar2]"),
     d("builtin:stat-pf2e", "StatPf2e", stat(pf2, "system.abilities")),
     d("builtin:stat-dnd5e", "StatDnd5e", stat(dnd, "system.abilities")),
-    ...withFrames
+    ...compacts.map(([sys, nameKey, template]) => d(`builtin:compact-${sys}`, nameKey, template)),
+    ...withFrames,
+    ...compactFrames
   ];
 }
 
@@ -226,7 +234,7 @@ function handlebars() {
     else hp = { value: get(paths[0]), max: get(paths[1]), temp: paths[2] ? get(paths[2]) : 0 };
     const value = Number(hp?.value), max = Number(hp?.max), tmp = Math.max(0, Number(hp?.temp) || 0);
     if ( !Number.isFinite(value) || !Number.isFinite(max) || (max <= 0) ) return "";
-    return mark("bar", { value, max, temp: tmp, style });
+    return mark("bar", { value, max, temp: tmp, style, ...(options.hash?.values ? { values: true, heart: true } : {}) });   // CARD-60
   });
   /**
    * CARD-13b: a counter: `max` icons, the first `value` of them lit, the rest dimmed. `spec` is a path to an object with
@@ -254,7 +262,7 @@ function handlebars() {
     else [value, max] = args;
     value = Number(value); max = Number(max);
     if ( !Number.isFinite(value) || !Number.isFinite(max) || (max <= 0) ) return "";   // CARD-13: a bar that isn't set shows nothing
-    return mark("bar", { value, max, style });
+    return mark("bar", { value, max, style, ...(options.hash?.values ? { values: true } : {}) });   // CARD-60
   });
   return HB;
 }
@@ -274,19 +282,36 @@ function barValues(src, which) {
  * `{{ }}` are Handlebars' own (e.g. `{{system.[odd key]}}`) and are left alone; an unknown `[word]` stays as typed.
  */
 export function expandPieces(src) {
+  // A bar's options after its name, in any order: a colour (or green-red) and showValues (CARD-60).
+  const barOpts = rest => {
+    let colour = "", values = false;
+    for ( const part of rest ) {
+      if ( /^showvalues$/i.test(part) ) values = true;
+      else if ( /^(#[0-9a-f]{3,6}|[a-z][a-z0-9-]*)$/i.test(part) ) colour = part;
+      else return null;
+    }
+    return `${colour ? ` style="${colour}"` : ""}${values ? " values=true" : ""}`;
+  };
   const piece = body => {
     let m;
     if ( (m = body.match(/^fa-([a-z0-9-]+)$/i)) ) return `{{icon "${m[1]}"}}`;
-    if ( (m = body.match(/^(bar[12])(?::([#a-z0-9-]+))?$/i)) ) return `{{bar "${m[1].toLowerCase()}"${m[2] ? ` style="${m[2]}"` : ""}}}`;
-    if ( (m = body.match(/^bar:([\w.\-[\]]+)\/([\w.\-[\]]+)(?::([#a-z0-9-]+))?$/i)) ) return `{{bar ${m[1]} ${m[2]}${m[3] ? ` style="${m[3]}"` : ""}}}`;
-    if ( /^hpbar(?::|$)/i.test(body) ) {                  // [hpbar], [hpbar:paths], [hpbar:#c33], [hpbar:paths:#c33]
-      let spec = "", colour = "";
+    if ( (m = body.match(/^(bar[12])((?::[#a-z0-9-]+)*)$/i)) ) {
+      const opts = barOpts(m[2].split(":").slice(1));
+      return opts === null ? null : `{{bar "${m[1].toLowerCase()}"${opts}}}`;
+    }
+    if ( (m = body.match(/^bar:([\w.\-[\]]+)\/([\w.\-[\]]+)((?::[#a-z0-9-]+)*)$/i)) ) {
+      const opts = barOpts(m[3].split(":").slice(1));
+      return opts === null ? null : `{{bar ${m[1]} ${m[2]}${opts}}}`;
+    }
+    if ( /^hpbar(?::|$)/i.test(body) ) {                  // [hpbar], [hpbar:paths], [hpbar:#c33], [hpbar:paths:#c33], + :showValues
+      let spec = "", colour = "", values = false;
       for ( const part of body.split(":").slice(1) ) {
-        if ( /^(#[0-9a-f]{3,6}|green-red)$/i.test(part) ) colour = part;
+        if ( /^showvalues$/i.test(part) ) values = true;
+        else if ( /^(#[0-9a-f]{3,6}|green-red)$/i.test(part) ) colour = part;
         else if ( /^[\w.\-[\]\/ ]+$/.test(part) ) spec = part;
         else return null;
       }
-      return `{{hpbar "${spec}"${colour ? ` style="${colour}"` : ""}}}`;
+      return `{{hpbar "${spec}"${colour ? ` style="${colour}"` : ""}${values ? " values=true" : ""}}}`;
     }
     if ( /^pips:/i.test(body) ) {                           // [pips:spec:icon(:colour)(:hide0)]
       const [, spec, ...rest] = body.split(":");
@@ -459,6 +484,10 @@ function glyph(name) {
 
 const BAR_H = 8;                    // a bar's thickness, px at design size
 const BAR_MIN_W = 120;              // CARD-13
+const VALUE_K = 0.85;               // CARD-60: the numbers in a bar, as a share of the line's font size
+const valueBarH = (fs, s) => Math.max(BAR_H * s, (fs * VALUE_K * 1.3) + (2 * s));   // a bar tall enough for its numbers
+/** CARD-60: what a bar with showValues says: current/max, with temp HP added to the current as +N (292+26/386). */
+const valueText = x => `${Math.round(Number(x.value))}${(Number(x.temp) > 0) ? `+${Math.round(Number(x.temp))}` : ""}/${Math.round(Number(x.max))}`;
 const GAP_K = 0.6;
 const PIPS_K = 1.35;                // a counter icon's size, × the line's font size (CARD-13b)                  // a [gap] line's height, × the font size
 const SEG_GAP = 4;                  // between segments (an icon and its text), px at design size
@@ -495,7 +524,8 @@ export function reservedHeight(design, s) {
     const fs = st.fontSize * size * s;
     const barOnly = /{{(hp)?bar /.test(line) && !line.replace(/{{[^}]*}}/g, "").trim();
     const pipsH = /{{pips /.test(line) ? (fs * PIPS_K) + (2 * ICON_OUTLINE * s) + (2 * s) : 0;   // counters: as tall as their icons
-    h += /^\s*{{gap}}\s*$/.test(line) ? fs * GAP_K : barOnly ? Math.max(BAR_H * s, fs * 0.9) : Math.max(textLineH(st, fs), pipsH);
+    const valH = /values=true/.test(line) ? valueBarH(fs, s) + (2 * s) : 0;                          // CARD-60: numbers in the bar
+    h += /^\s*{{gap}}\s*$/.test(line) ? fs * GAP_K : barOnly ? Math.max(BAR_H * s, fs * 0.9, valH) : Math.max(textLineH(st, fs), pipsH, valH);
   }
   h += 2 * st.padY * s;
   if ( st.bg?.src && (st.bg.fit !== "tile") ) h = Math.max(h, (2 * (st.bg.frame ?? 20) * s) + 2);   // CARD-30: never shorter than its corners
@@ -667,9 +697,10 @@ export class CardView {
    */
   draw(st, lines, { s, puppetW, spotW, resolution }) {
     this.last = [st, lines, { s, puppetW, spotW, resolution }];
-    const sig = JSON.stringify([st, lines.map(l => ({ ...l, parts: l.parts.map(p => p.map(x => (x.t === "bar" ? { t: "bar", style: x.style } : x))) })), Math.round(s * 1000), Math.round(puppetW), Math.round(spotW)]);
+    const sig = JSON.stringify([st, lines.map(l => ({ ...l, parts: l.parts.map(p => p.map(x => (x.t === "bar" ? { t: "bar", style: x.style, values: !!x.values, heart: !!x.heart } : x))) })), Math.round(s * 1000), Math.round(puppetW), Math.round(spotW)]);
     const fracs = lines.flatMap(l => l.parts.flat().filter(x => x.t === "bar").map(barState));
-    if ( sig === this.sig ) { this.#slideBars(fracs); return; }
+    const texts = lines.flatMap(l => l.parts.flat().filter(x => x.t === "bar").map(x => (x.values ? valueText(x) : null)));   // CARD-60
+    if ( sig === this.sig ) { this.#slideBars(fracs, { texts }); return; }
     this.sig = sig;
     for ( const c of this.content.removeChildren() ) c.destroy({ children: true });
     const padX = st.padX * s, padY = st.padY * s, segGap = SEG_GAP * s, colGap = COL_GAP * s;
@@ -685,7 +716,12 @@ export class CardView {
           o.resolution = resolution; return { seg, o, w: o.width };
         }
         if ( seg.t === "pips" ) { const o = this.#pips(seg, fs, s, resolution); return { seg, o, w: o.width, pips: true }; }
-        return { seg, o: new PIXI.Graphics(), w: BAR_MIN_W * s, bar: true };
+        // CARD-60: with showValues the bar carries its numbers (a heart first on an HP bar) and is tall enough for them.
+        const o = new PIXI.Graphics();
+        const lbl = seg.values ? barLabel(st, fs, s, resolution, seg.heart) : null;
+        if ( lbl ) { lbl.set(valueText(seg)); o.addChild(lbl.root); }
+        const bh = lbl ? valueBarH(fs, s) : BAR_H * s;
+        return { seg, o, w: Math.max(BAR_MIN_W * s, lbl ? lbl.root.width + (bh * 1.5) : 0), bar: true, bh, lbl };
       }).filter(Boolean));
       const partW = parts.map(p => p.reduce((a, x) => a + x.w, 0) + (Math.max(0, p.length - 1) * segGap));
       const hasBar = parts.some(p => p.some(x => x.bar));
@@ -694,6 +730,8 @@ export class CardView {
       // A line with counters is tall enough for their icons (taller than text), so they never overlap the line above.
       const pipsH = Math.max(0, ...parts.flat().filter(x => x.pips).map(x => x.o.height));
       if ( pipsH ) h = Math.max(h, pipsH + (2 * s));
+      const valH = Math.max(0, ...parts.flat().filter(x => x.lbl).map(x => x.bh));                  // CARD-60
+      if ( valH ) h = Math.max(h, valH + (2 * s));
       return { line, fs, parts, partW, h };
     });
     // 2. The card's inner width (CARD-29), capped at the spot's width (CARD-24).
@@ -736,7 +774,7 @@ export class CardView {
       }
     }
     this.barViews = barsOut;
-    this.#slideBars(fracs, { instant: this.bars.length !== fracs.length });
+    this.#slideBars(fracs, { instant: this.bars.length !== fracs.length, texts });
   }
 
   /**
@@ -847,9 +885,9 @@ export class CardView {
     let x = slot.align === "right" ? slot.x0 + slot.w - total : slot.align === "center" ? slot.x0 + ((slot.w - total) / 2) : slot.x0;
     for ( const seg of part ) {
       if ( seg.bar ) {
-        const bh = BAR_H * s;
+        const bh = seg.bh ?? (BAR_H * s);
         seg.o.position.set(x, y + ((h - bh) / 2));
-        barsOut.push({ g: seg.o, w: seg.w, h: bh, style: seg.seg.style });
+        barsOut.push({ g: seg.o, w: seg.w, h: bh, style: seg.seg.style, lbl: seg.lbl });
       } else {
         seg.o.position.set(x, y + ((h - seg.o.height) / 2));
       }
@@ -859,19 +897,30 @@ export class CardView {
   }
 
   /** Draw each bar at its state; a change of value slides there (CARD-22). Temp HP is a light blue segment after the fill. */
-  #slideBars(states, { instant = false } = {}) {
+  #slideBars(states, { instant = false, texts = [] } = {}) {
     const views = this.barViews ?? [];
     const clamp = x => Math.max(0, Math.min(1, x));
     states.forEach((to, i) => {
       const v = views[i];
       if ( !v ) return;
+      if ( v.lbl && !v.lbl.root.destroyed ) {            // CARD-60: the numbers change at once (the fill slides)
+        if ( texts[i] ) v.lbl.set(texts[i]);
+        // A bar narrower than its numbers (a narrow card or column) shrinks them to fit inside it.
+        const root = v.lbl.root;
+        root.scale.set(1);
+        const k = Math.min(1, Math.max(0.3, (v.w - (v.h * 0.8)) / Math.max(1, root.width)));
+        root.scale.set(k);
+        root.position.set((v.w - root.width) / 2, (v.h - root.height) / 2);
+      }
       const from = instant ? to : (this.bars[i] ?? to);
       const paint = st => {
         if ( v.g.destroyed ) return;
-        v.g.clear().beginFill(0x000000, 0.55).drawRoundedRect(0, 0, v.w, v.h, v.h / 2).endFill();
+        // The corner radius stays just under half the height: at exactly half, PIXI leaves a hairline seam along the middle.
+        const r = v.h * 0.45;
+        v.g.clear().beginFill(0x000000, 0.55).drawRoundedRect(0, 0, v.w, v.h, r).endFill();
         const tw = clamp(st.t) * v.w, fw = clamp(st.f) * v.w;
-        if ( tw > fw + 0.5 ) v.g.beginFill(TEMP_COLOUR).drawRoundedRect(0, 0, tw, v.h, v.h / 2).endFill();
-        if ( fw > 0 ) v.g.beginFill(barColour(v.style, st.c)).drawRoundedRect(0, 0, fw, v.h, v.h / 2).endFill();
+        if ( tw > fw + 0.5 ) v.g.beginFill(TEMP_COLOUR).drawRoundedRect(0, 0, tw, v.h, Math.min(r, tw / 2)).endFill();
+        if ( fw > 0 ) v.g.beginFill(barColour(v.style, st.c)).drawRoundedRect(0, 0, fw, v.h, Math.min(r, fw / 2)).endFill();
       };
       const same = ["c", "f", "t"].every(k => Math.abs(from[k] - to[k]) < 0.001);
       if ( same || !this.tween ) paint(to);
@@ -893,6 +942,33 @@ const TEMP_COLOUR = 0x7fc8ff;         // CARD-14: temp HP, a light blue "shield"
 function barState(x) {
   const temp = Math.max(0, Number(x.temp) || 0), total = Math.max(x.max, x.value + temp);
   return { c: x.value / x.max, f: x.value / total, t: (x.value + temp) / total };
+}
+
+/**
+ * CARD-60: the numbers drawn inside a bar: white with a black outline (readable on green and red alike), in the design's
+ * font, a little smaller than the line's text; an HP bar puts a red heart first, outlined like the counter icons.
+ */
+function barLabel(st, fs, s, resolution, heart) {
+  const fsV = fs * VALUE_K, outline = 2 * ICON_OUTLINE * s;
+  const root = new PIXI.Container();
+  const num = new PIXI.Text("", { ...textStyle(st, fsV), fill: "#ffffff", stroke: "#000000", strokeThickness: outline, dropShadow: false });
+  num.resolution = resolution;
+  let icon = null;
+  const ch = heart ? glyph("heart") : null;
+  if ( ch ) {
+    icon = new PIXI.Text(ch, { fontFamily: iconFamily || "\"Font Awesome 7 Pro\"", fontWeight: "900", fontSize: fsV * 0.9, fill: "#e5394d",
+      stroke: "#000000", strokeThickness: outline });
+    icon.resolution = resolution;
+    root.addChild(icon);
+  }
+  root.addChild(num);
+  const set = text => {
+    num.text = text;
+    const gap = icon ? fsV * 0.3 : 0;
+    if ( icon ) icon.position.set(0, (num.height - icon.height) / 2);
+    num.position.set(icon ? icon.width + gap : 0, 0);
+  };
+  return { root, set, get text() { return num.text; }, get heart() { return !!icon; } };
 }
 
 /** Shorten a PIXI.Text until it fits `maxW`, ending in "…". Returns its new width. */
@@ -938,7 +1014,10 @@ const reservedCache = { key: null, h: 0 };
  * CARD-26: how tall the floor bar must be on this screen: 64 px, or more when the cards need it, but never more than 40% of
  * the screen's height (a very long template would otherwise push the puppets off the top).
  */
+/** CARD-58: the cards sit on the stage, resting on the floor bar, like subtitles (not in the bar). */
+export const cardsOnStage = () => game.settings.get(MOD, "puppetCardPosition") === "stage";
+
 export function floorNeeded(base) {
-  if ( !game.settings.get(MOD, "showLabels") ) return base;
+  if ( !game.settings.get(MOD, "showLabels") || cardsOnStage() ) return base;   // on the stage, the bar needn't grow
   return Math.max(base, Math.min(Math.ceil(floorReserved() + 12), Math.round(window.innerHeight * 0.4)));
 }

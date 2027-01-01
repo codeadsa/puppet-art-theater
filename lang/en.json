@@ -116,6 +116,16 @@
       "AdjustFace": "Adjust face…",
       "AdjustFaceTip": "Move the eyes and the mouth this picture's face uses",
       "FaceByHand": "Face placed by hand.",
+      "Zoom": "Zoom",
+      "ZoomTip": "Zoom the half-body frame in or out, to match head sizes across your puppets. It belongs to the picture: every puppet and saved stage using it follows.",
+      "ZoomReset": "Back to the automatic frame (100%)",
+      "Height": "Height",
+      "HeightTip": "How tall the character stands: shorter puppets stand lower, their bottom hidden behind the floor bar. Kept on the character, so a new portrait keeps it.",
+      "HeightAuto": "Automatic ({height})",
+      "Height_normal": "Normal",
+      "Height_slight": "Slightly shorter",
+      "Height_short": "Short",
+      "Height_veryShort": "Very short",
       "LabelTip": "Empty = the automatic label (token name). Typing makes it your own label.",
       "FaceNone": "No face found in this picture.",
       "FaceBust": "Already a bust or half-body shot, so it's shown as it is.",
@@ -221,6 +231,11 @@
         "Hint": "Who sees a player character's full card; everyone else sees just the name. Default: Everyone.",
         "Choices": { "everyone": "Everyone", "owner": "Only its owner and the GM", "nobody": "Nobody (name only)" }
       },
+      "puppetCardPosition": {
+        "Name": "Card position",
+        "Hint": "Where the puppet cards sit. In the floor bar: under each puppet, inside the bar (it grows to fit them). On the stage: resting on the floor bar's top edge, in front of the bottom of each puppet, like subtitles (the bar stays 64 px). Default: On the stage.",
+        "Choices": { "bar": "In the floor bar", "stage": "On the stage, like subtitles" }
+      },
       "puppetCardScale": {
         "Name": "Card size on this screen",
         "Hint": "Makes the puppet cards bigger or smaller on your screen only (cards already grow and shrink with your screen, like the puppets). Default: 1."
@@ -258,6 +273,18 @@
       "playersHoverTalk": {
         "Name": "Players can talk by hovering their puppet",
         "Hint": "A player resting the mouse on a puppet they own (made from their actor or token) shows the talk animation on it for everyone, alongside the GM's speaker. Default: on."
+      },
+      "voiceTalk": {
+        "Name": "Talk when I speak (microphone)",
+        "Hint": "Players: your puppet shows the talk animation while you speak, whatever voice app you use (Discord, or round the table). It only detects when you're talking: no audio is recorded or sent, only \"talking\" or \"not talking\". Your browser asks to use the microphone once, and it listens only while the stage is showing one of your puppets. If it never reacts, check which microphone your browser uses (the microphone icon in its address bar): a virtual one, such as Steam Streaming Microphone, hears nothing. Default: off."
+      },
+      "voiceSensitivity": {
+        "Name": "Microphone sensitivity",
+        "Hint": "How quiet a voice still counts as talking: higher hears softer speech, lower ignores background noise. The live meter under it shows your microphone against the yellow mark (once Talk when I speak is on and saved): drag until the bar turns green when you talk. Default: 50."
+      },
+      "voiceFromAV": {
+        "Name": "Players talk in Foundry's voice chat",
+        "Hint": "For tables using Foundry's own audio/video chat: a player who speaks there shows the talk animation on their puppet (their assigned character, or the first of theirs on stage). Default: on."
       },
       "playersSetEmotion": {
         "Name": "Players can set their puppet's emotion",
@@ -739,6 +766,18 @@
       "Hide": "Hide emotion",
       "Show": "Show emotion"
     },
+    "Voice": {
+      "Device": "Monitoring: {name}",
+      "DeviceUnnamed": "an unnamed microphone",
+      "DeviceNone": "Opening the microphone…",
+      "MeterTip": "Your microphone now. The yellow mark is where talking starts: drag the slider until the bar turns green when you talk and stays grey when you're quiet, then save.",
+      "TestOff": "Tick Talk when I speak and save, then open Settings again to test your microphone here.",
+      "PlayersOnly": "Players only: the Stage Manager talks by resting the mouse on a puppet.",
+      "NoticeTitle": "Talk when I speak",
+      "NoticeBody": "<p>Puppet Art Theater uses your microphone <strong>only to detect when you're talking</strong>, so your puppet's mouth moves while you speak.</p><p><strong>No audio is recorded or sent.</strong> Your screen only tells the others \"talking\" or \"not talking\", and it listens only while one of your puppets is on the stage.</p><p>Your browser will ask for the microphone next.</p>",
+      "NoticeOk": "Continue",
+      "NoMic": "Puppet Art Theater couldn't use your microphone (no microphone, or the browser said no), so Talk when I speak is off again."
+    },
     "Request": {
       "AskTip": "Request spotlight: ask the GM to put this character in the spotlight",
       "WaitingTip": "Spotlight requested: waiting for the GM",
@@ -1022,7 +1061,7 @@
         "Template": "Template",
         "TemplateError": "The template can't be read: {error}",
         "RefTitle": "What you can write",
-        "RefBody": "<ul><li><code>{{name}}</code> the puppet's name · <code>{{actor.name}}</code> the actor's own name</li><li><code>{{system.attributes.hp.value}}</code> any value of the character (the path depends on the game system)</li><li><code>{{#if …}} … {{else}} … {{/if}}</code> show something only when a condition holds, e.g. <code>{{#if (eq system.attributes.hp.value 0)}}Dying{{/if}}</code></li><li><code>{{numberFormat value sign=true}}</code> a number with its sign (+3)</li><li><code>[fa-heart]</code> a Font Awesome icon</li><li><code>[hpbar]</code> an HP bar with temp HP (or <code>[hpbar:path]</code> to an HP object, or <code>[hpbar:current/max/temp]</code> paths)</li><li><code>[bar1]</code> <code>[bar2]</code> the token's bars · <code>[bar:valuePath/maxPath]</code> any two values · add <code>:green-red</code> (green to red as it empties) or <code>:#c33</code> (a colour)</li><li><code>[pips:path:icon]</code> a counter: max icons, the current number lit (e.g. <code>[pips:system.resources.heroPoints:dice-d20:#d33]</code>); add <code>:hide0</code> to show it only above 0; the icon can be <code>img=path</code> (Upload icon…)</li><li><code>[|]</code> columns: up to four per line</li><li><code>[left]</code> <code>[center]</code> <code>[right]</code> align a line · <code>[large]</code> <code>[small]</code> size a line · <code>[gap]</code> an empty line</li></ul><p>A line that fills in as nothing is hidden.</p>",
+        "RefBody": "<ul><li><code>{{name}}</code> the puppet's name · <code>{{actor.name}}</code> the actor's own name</li><li><code>{{system.attributes.hp.value}}</code> any value of the character (the path depends on the game system)</li><li><code>{{#if …}} … {{else}} … {{/if}}</code> show something only when a condition holds, e.g. <code>{{#if (eq system.attributes.hp.value 0)}}Dying{{/if}}</code></li><li><code>{{numberFormat value sign=true}}</code> a number with its sign (+3)</li><li><code>[fa-heart]</code> a Font Awesome icon</li><li><code>[hpbar]</code> an HP bar with temp HP (or <code>[hpbar:path]</code> to an HP object, or <code>[hpbar:current/max/temp]</code> paths)</li><li><code>[bar1]</code> <code>[bar2]</code> the token's bars · <code>[bar:valuePath/maxPath]</code> any two values · add <code>:green-red</code> (green to red as it empties) or <code>:#c33</code> (a colour)</li><li>add <code>:showValues</code> to any bar for its numbers inside it, e.g. <code>[hpbar:showValues]</code>: a heart and 229/250</li><li><code>[pips:path:icon]</code> a counter: max icons, the current number lit (e.g. <code>[pips:system.resources.heroPoints:dice-d20:#d33]</code>); add <code>:hide0</code> to show it only above 0; the icon can be <code>img=path</code> (Upload icon…)</li><li><code>[|]</code> columns: up to four per line</li><li><code>[left]</code> <code>[center]</code> <code>[right]</code> align a line · <code>[large]</code> <code>[small]</code> size a line · <code>[gap]</code> an empty line</li></ul><p>A line that fills in as nothing is hidden.</p>",
         "Look": "Look",
         "Align": "Align",
         "AlignLeft": "Left",
@@ -1090,6 +1129,8 @@
         "NameHp": "Name + HP bar",
         "ClassicPf2e": "Classic (PF2e)",
         "ClassicDnd5e": "Classic (D&D 5e)",
+        "CompactPf2e": "Compact (PF2e)",
+        "CompactDnd5e": "Compact (D&D 5e)",
         "ClassicGeneric": "Classic (Generic)",
         "StatPf2e": "Stat block (PF2e)",
         "StatDnd5e": "Stat block (D&D 5e)"

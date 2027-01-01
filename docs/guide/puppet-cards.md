@@ -23,7 +23,8 @@ The module comes with these built-in designs:
 | **Classic (PF2e)** / **Classic (D&D 5e)** | Name; AC, HP (with temp HP) and speed in three columns; an HP bar; level and class; a row of counters (PF2e: Focus Points, Dying and Wounded when above 0, Hero Points; D&D 5e: Inspiration, death saves at 0 HP, Exhaustion when above 0) |
 | **Classic (Generic)** | Name and the token's two bars (any game system) |
 | **Stat block (PF2e)** / **Stat block (D&D 5e)** | Classic, plus the six ability modifiers |
-| **Classic … – Parchment & iron** / **– Slate & brass** | Classic, on a framed background |
+| **Compact (PF2e)** / **Compact (D&D 5e)** | Name; level and class; an HP bar with its numbers inside (a heart and 229/250, or 292+26/386 with temp HP); the counters. Classic without its AC / HP / Speed line |
+| **Classic … / Compact … – Parchment & iron** / **– Slate & brass** | Classic or Compact, on a framed background |
 
 Only player characters get the full card: a puppet whose token or actor has a player owner. NPCs and plain pictures always show just their name.
 
@@ -39,6 +40,10 @@ Only player characters get the full card: a puppet whose token or actor has a pl
 > **⚠️ Watch out:** "Only its owner and the GM" hides the card in normal play, but Foundry sends every actor's data to every player's computer. A determined player could still read the numbers from the browser's developer console.
 
 **Show puppet cards** is the master switch: off, no card shows at all, not even names. Each puppet can also hide its own card with **Hide puppet card** in Backstage's right panel.
+
+## Where cards sit
+
+The **Card position** setting puts the cards **on the stage, like subtitles** (the default): each card rests on the floor bar's top edge, in front of the bottom of its puppet, and every card sits on the same line. Or **in the floor bar**, under each puppet, with the bar growing to fit the design. Either way a card waits until its puppet has finished entering, then fades in; when the puppet leaves, its card fades out first.
 
 ## Card size
 
