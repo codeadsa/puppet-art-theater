@@ -696,19 +696,16 @@ export class CardView {
           const back = new PIXI.Sprite(tex); back.scale.set(k); back.tint = 0x000000; back.position.set(dx + d, dy + d); o.addChild(back);
         }
         const front = new PIXI.Sprite(tex); front.scale.set(k); front.position.set(d, d);
-        if ( !lit ) {                                   // dimmed: grey and lightened, the outline faded with it (not a black blob)
-          const m = new ColorMatrix(); m.desaturate(); m.brightness(1.6, true); front.filters = [m];
-          for ( const b of o.children ) b.alpha = 0.6;
-        }
+        if ( !lit ) { const m = new ColorMatrix(); m.desaturate(); m.brightness(0.55, true); front.filters = [m]; }   // dimmed: solid dark grey
         o.addChild(front);
       } else if ( !isImg && ch ) {
-        o = new PIXI.Text(ch, { fontFamily: iconFamily || "\"Font Awesome 7 Pro\"", fontWeight: "900", fontSize: fs, fill: lit ? (seg.color || "#ffffff") : "#8a8a8a",
+        o = new PIXI.Text(ch, { fontFamily: iconFamily || "\"Font Awesome 7 Pro\"", fontWeight: "900", fontSize: fs, fill: lit ? (seg.color || "#ffffff") : DIM_GREY,
           stroke: "#000000", strokeThickness: 2 * ICON_OUTLINE * s, lineJoin: "round" });   // the same black outline (half the stroke shows outside)
         o.resolution = resolution;
       } else {                                           // an image still loading (or a missing icon): a dot
-        o = new PIXI.Graphics().beginFill(lit ? 0xffffff : 0x8a8a8a).drawCircle(size / 2, size / 2, size / 3).endFill();
+        o = new PIXI.Graphics().lineStyle(ICON_OUTLINE * s, 0x000000).beginFill(lit ? 0xffffff : 0x5c5c5c).drawCircle(size / 2, size / 2, size / 3).endFill();
       }
-      o.alpha = lit ? 1 : (isImg ? 0.5 : 0.35);
+      // CARD-13b: a dimmed icon is solid dark grey (not see-through), so its black outline stays at full strength.
       o.position.set(i * (size + gap), (size - o.height) / 2);
       c.addChild(o);
     }
@@ -782,6 +779,7 @@ export class CardView {
 
 /** CARD-13b: every counter icon's black outline, the width visible outside its shape, px at design size (1080p). */
 const ICON_OUTLINE = 1.1;
+const DIM_GREY = "#5c5c5c";       // a dimmed counter icon's fill
 const TEMP_COLOUR = 0x7fc8ff;         // CARD-14: temp HP, a light blue "shield" after the fill
 /**
  * A bar's state: c, how full it is for its colour (current ÷ max); f and t, where the fill and the temp segment end along
