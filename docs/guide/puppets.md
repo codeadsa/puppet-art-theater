@@ -1,0 +1,125 @@
+---
+title: Puppets and spots
+nav_order: 5
+---
+
+# Puppets and spots
+
+A puppet is any picture on the stage: an actor's portrait, a token's actor, or a plain image.
+
+---
+
+## Adding a puppet
+
+All of these are for the GM only.
+
+| From | How |
+|---|---|
+| **A token on the map** | Right-click it; click **Add to stage** (person-with-a-plus <img src="assets/icons/add-to-stage.png" alt="Add to stage icon" height="18">) in its HUD. With **Axeom HUD PF2e**, it's a row right after Target. |
+| **An actor sheet** | The person-with-a-plus icon in the sheet's title bar. |
+| **The Actors sidebar** | Right-click the actor; **Add to stage**. |
+| **An image in a journal** | Rest the mouse on the image (view mode); the toolbar at its top has **Add to backdrop · Copy art path · Add to stage**. |
+| **An image window** | Foundry's image popout (for example after clicking a sheet portrait) has the same three icons in its title bar. |
+| **The Actor Lineup** | Rest the mouse on a token and click its person-with-a-plus, or drag it onto a spot in Backstage. |
+| **Backstage itself** | Rest the mouse on a spot and click the **+** tile at the top of its queue. |
+
+The **+** tile opens **Add puppet** for that spot, with three ways in:
+
+- **An actor:** type to search the world's actors by name.
+- **Browse Foundry Files…:** any image Foundry can reach.
+- **Upload from this computer…:** the file goes into `worlds/<your world>/pat-puppets/`. A name that's already there gets a number; nothing is overwritten.
+
+Puppets are still pictures: videos can't be puppets, because face detection needs a still image. Web addresses aren't accepted either, since most sites don't let other sites use their files. Save the picture first, then upload it.
+
+### Which picture, which name
+
+- A puppet made from an actor or token always uses the **actor's portrait**, never the token art (token art usually has a ring or border).
+- Its **label** is the **token name**. From a token, that token's name; from a sheet or the sidebar, the actor's prototype token name. So a token renamed "Hooded Figure" shows as *Hooded Figure*, not the actor's real name.
+- Labels **follow renames**: rename the token to "Lord Kestrel" for the reveal and the label changes on stage at once.
+- A plain image has no label until you type one.
+
+> **💡 Tip:** A disguised NPC shows its token name but its actor's portrait. Give such NPCs a disguised portrait, or a separate actor.
+
+### No duplicates
+
+A puppet is identified by its actor (or picture) **plus its label**. Adding something that's already on stage adds no copy: you get a short notice and the existing puppet flashes. To have two of the same actor (three goblins), give them different token names or labels.
+
+## Spots and queues
+
+The stage has **six spots** along the bottom of the screen, each in a fixed place. Empty spots leave a gap, and nobody moves or resizes when someone else enters or leaves.
+
+- Each spot holds a **queue of up to four** puppets, so up to 24 can be lined up in Backstage, each one ready to have emotions applied or to be shown in the spot it is in.
+- Only **one puppet per spot is visible** on stage at a time: the one with the **open eye** <img src="assets/icons/eye.png" alt="eye icon" height="18">.
+- Opening another puppet's eye in the same spot, or double-clicking its thumbnail, swaps them, with transitions while live. That's how to cycle a crowd of speakers through one place.
+- Clicking an open eye closes it, leaving that spot showing nobody.
+- Double-clicking a thumbnail does the same as clicking its eye.
+
+> **⚡ Shortcut:** **Double-click** a thumbnail to make that puppet visible; whoever was showing in its spot steps out. Double-click it again to hide it.
+
+### Where a new puppet goes
+
+New puppets place themselves:
+
+1. While any spot is empty, the first empty one in the order **1, 6, 2, 3, 4, 5** is used. The first two puppets take the corners, with a gap between them, and the rest fill in from the left.
+2. Once every spot has a puppet, new ones queue **left to right**, carrying on from where the last one went.
+3. Each spot's queue **builds upward**: the first puppet sits at the bottom of the column.
+4. A new puppet's eye starts **closed**, so nothing appears until you open it. The exception: the first puppet on an empty stage goes live at once while **Activate stage when first puppet is added** is on (the default).
+
+### Arranging
+
+**Drag** a thumbnail to any spot and any place in its queue. A marker shows where it will land.
+
+- A full spot (four) refuses puppets from other spots: the marker turns red. Reordering within a full spot is fine.
+- Moving a puppet whose eye is open to another spot keeps it shown: whoever was shown in the new spot steps out. While live, it leaves its old spot and enters the new one.
+- A puppet with a closed eye moves silently.
+
+> **⚡ Shortcut:** Drag a token from the **Actor Lineup** straight onto a spot in Backstage to choose exactly where it goes.
+
+## The puppet's own settings
+
+Select a puppet (click its thumbnail); the right panel shows:
+
+- **Mirror:** flips the picture left to right, for example so a character faces the middle of the stage.
+- **Label:** empty means the automatic label (the token name). Typing makes it your own label, which no longer follows token renames.
+- **Hide label:** hides just this puppet's label. (The module setting **Show name labels under puppets** switches all labels off.)
+- **Half body**, **Face features**, **Mark face… / Adjust face…:** see [Faces and emotions](faces-emotions.md).
+
+> **⚡ Shortcut:** **Click a puppet on the stage** to select it in Backstage: its thumbnail flashes and the right panel shows it.
+
+## How puppets look on the stage
+
+- **Size:** puppets are drawn up to **Puppet max height** (a setting, 40% of the screen height by default), keeping their shape. A very wide picture is drawn smaller so it fits its spot.
+- **Floor bar:** a dark bar along the bottom (64 px by default) that the puppets stand on; their labels sit inside it.
+- **Raise the stage on this screen:** each player (and the GM) can lift the floor bar and puppets on their own screen, so a toolbar along the bottom doesn't cover them. While you drag the slider, an example of your character shows the height.
+- **Cut-out edge** (Backstage's bottom panel), for art with a transparent background:
+  - **Dark outline:** a soft dark halo all the way round;
+  - **Rim light** (the default): a warm rim along the top and left edges, like a spotlight from the top left;
+  - **Bokeh:** the backdrop right around the figure goes out of focus, like a camera focusing on the puppet;
+  - **None.**
+
+## Transitions
+
+Puppets **enter, move and leave** with the **Puppet transition** chosen in the bottom panel:
+
+| Transition | Looks like |
+|---|---|
+| **Slide** | Slides in from the nearer edge (spots 1–3 from the left, 4–6 from the right) and back out the same way. |
+| **Fade** | Fades in and out. |
+| **Rise** | Rises up from below the bottom edge and sinks back down. |
+| **Pop** | Grows in with a slight overshoot; shrinks away. |
+| **Walk up** | Walks in from the distance with a little waddle; walks away to the other side. |
+| **Flip** | Flips up like a pop-up book page, hinged at its bottom edge; flips down flat to leave. |
+| **Cut** | Appears and goes at once. |
+| **Random** | A different real transition each time (never Cut), the same on every screen. |
+
+**Speed:** Very slow, Slow, Normal or Fast. Each transition's own length, and the Very slow, Slow and Fast speeds, are module settings.
+
+## Hiding and removing
+
+- **Hide › Hide puppets:** <img src="assets/icons/btn-hide.png" alt="Hide button" height="22"> no puppet is drawn, but every spot and eye is kept; the menu item then reads **Show puppets**. Rest on it for **NPCs · All**: hide only the NPCs (puppets whose actor has no player owner; plain pictures count as NPCs) or everyone. While puppets are hidden, Backstage writes *Puppets hidden* across the spots.
+- **Hide › Hide all:** the whole stage goes for everyone. Nothing else changes, so the next Go live brings it all back.
+- **The red ⓧ** <img src="assets/icons/remove.png" alt="red ⓧ icon" height="18"> removes one puppet, without asking. If it was on screen, it leaves with its transition.
+- **Remove › Puppets** removes every puppet (it asks first). Rest on it for **NPCs · All**: NPCs only keeps the players' characters in their spots.
+- **Remove › Remove all** removes every puppet and backdrop and hides the stage.
+
+> **ℹ️ Note:** While the stage is **live**, Remove puppets, Remove backdrops and Remove all never change the saved stage: the stage first branches into a sub-stage ("The tavern – removed (1)"), and the removal happens there. See [Saved stages](stages.md#removing-while-live).

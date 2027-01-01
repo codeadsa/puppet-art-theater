@@ -1,0 +1,13 @@
+// Call-outs: Markdown quotes that start with a bold label, coloured by _includes/head_custom.html.
+blockquote.pat-callout {
+  margin: 1rem 0;
+  padding: 0.6rem 1rem;
+  border-left: 4px solid;
+  border-radius: 4px;
+  > p:last-child { margin-bottom: 0; }
+  strong:first-child { letter-spacing: 0.02em; }
+}
+blockquote.pat-shortcut { background: rgba(247, 201, 72, 0.16); border-left-color: #f7c948; strong:first-child { color: #f7c948; } }
+blockquote.pat-tip      { background: rgba(38, 181, 113, 0.14); border-left-color: #26b571; strong:first-child { color: #3ad18a; } }
+blockquote.pat-note     { background: rgba(44, 132, 250, 0.14); border-left-color: #2c84fa; strong:first-child { color: #6aa8ff; } }
+blockquote.pat-warning  { background: rgba(221, 44, 44, 0.14);  border-left-color: #dd2c2c; strong:first-child { color: #ff6b6b; } }

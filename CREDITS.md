@@ -1,6 +1,10 @@
 # Credits
 
-Puppet Art Theater uses the following works. Thank you to their authors.
+Puppet Art Theater was inspired by, or uses, the following works. Thank you to their authors.
+
+## Inspiration
+
+- **[Theatre Inserts](https://foundryvtt.com/packages/theatre)** (Foundry VTT module, id `theatre`). Puppet Art Theater was inspired by it: character art brought on screen for whoever is talking, with emotes. Puppet Art Theater is a new module built on that idea; it replaces Theatre Inserts rather than running beside it. Thanks to its authors and maintainers.
 
 ## Software
 
@@ -31,8 +35,9 @@ The thunder for the Thunderstorm filter (`sounds/thunder/`), all from [Pixabay](
 - `middle-loud-2.mp3`: "Loud Thunder Sound Effect" by [Paul (PWLPL)](https://pixabay.com/users/pwlpl-16464651/) from Pixabay.
 - `distant-peals.mp3`: "Peals of Thunder" by [Universfield](https://pixabay.com/users/universfield-28281460/) from Pixabay.
 
-## README images
+## README and guide images
 
-- The forest backdrop in `docs/media/` (`forest-base.webp`, `forest-feels.webp`, `stage-layout.webp`, `stage-emotions.webp`; the original is `docs/media/source/Forest_Fantasy.jpeg`): generated with **Nano Banana** (Google's Gemini image model). The animated version shows the module's own filters over it.
-- The six characters on the stage (`docs/media/stage-layout.webp`, `stage-emotions.webp`; the screenshots they're cropped from are in `docs/media/source/`): the dwarf, the samurai, the unicorn, Pagma, Foxit and the Elf Maiden, all generated with **Nano Banana** (Google's Gemini image model). The emotions are the module's own, drawn on the art.
-- Pagma on her own (`docs/media/pagma-emotions.webp`; the original is `docs/media/source/Pagma_Alpha.png`): generated with **Nano Banana**. The animation shows the module's own emotions on her.
+- The forest backdrop (`docs/guide/assets/media/forest-base.webp`, `forest-feels.webp`, `stage-layout.webp`, `stage-emotions.webp`; the original is `docs/media/source/Forest_Fantasy.jpeg`): generated with **Nano Banana** (Google's Gemini image model). The animated version shows the module's own filters over it.
+- The characters (the dwarf, the samurai, the unicorn, Pagma, Foxit, the Elf Maiden and the monk; originals in `docs/media/source/`): all generated with **Nano Banana** (Google's Gemini image model). They appear on the stage in the README and throughout the guide's screenshots (`docs/guide/assets/`); the emotions are the module's own, drawn on the art.
+- Pagma on her own (`docs/guide/assets/media/pagma-emotions.webp`; the original is `docs/media/source/Pagma_Alpha.png`): generated with **Nano Banana**. The animation shows the module's own emotions on her.
+- The goblins and wolves of the guide's ambush (`docs/media/source/Portrait_Goblin.png`, `Portrait_Wolf.png`): generated with **Nano Banana**.

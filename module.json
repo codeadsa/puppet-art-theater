@@ -1,14 +1,30 @@
 {
   "id": "puppet-art-theater",
   "title": "Puppet Art Theater",
-  "description": "Stage puppets (any image), emotions, a speaking bubble with spotlight, and full-scene backdrops over the map, run by the GM from the Backstage window. Saved stages hold whole scenes: switch, freeze and go live with one click, from the Stage Manager or a journal link.",
+  "description": "Character art on a live stage over your map: puppets (any image) that blink, talk and emote, over backdrops with weather, creatures, one-time effects and ambient sound, run by the GM from the Backstage window. Saved stages hold whole scenes: switch, freeze and go live with one click, from the Stage Manager or a journal link.",
   "version": "0.1.0",
+  "authors": [
+    {
+      "name": "codeadsa",
+      "url": "https://github.com/codeadsa"
+    }
+  ],
+  "url": "https://github.com/codeadsa/puppet-art-theater",
+  "manifest": "https://github.com/codeadsa/puppet-art-theater/releases/latest/download/module.json",
+  "download": "https://github.com/codeadsa/puppet-art-theater/releases/latest/download/module.zip",
+  "readme": "https://github.com/codeadsa/puppet-art-theater#readme",
+  "changelog": "https://github.com/codeadsa/puppet-art-theater/blob/main/CHANGELOG.md",
+  "bugs": "https://github.com/codeadsa/puppet-art-theater/issues",
   "license": "LICENSE",
   "compatibility": { "minimum": "14", "verified": "14" },
   "esmodules": ["scripts/main.js"],
   "styles": ["styles/theater.css"],
   "languages": [
-    { "lang": "en", "name": "English", "path": "lang/en.json" }
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
   ],
   "socket": true
 }

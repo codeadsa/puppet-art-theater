@@ -1,0 +1,13 @@
+<script>
+  // The guide's call-outs are plain Markdown quotes that start with a bold label ("⚡ Shortcut:", "💡 Tip:",
+  // "ℹ️ Note:", "⚠️ Watch out:"), so they read well on GitHub and in any Markdown viewer. On this site they're
+  // coloured by that label (styles in _sass/custom/custom.scss).
+  document.addEventListener("DOMContentLoaded", () => {
+    const kinds = { "⚡": "pat-shortcut", "💡": "pat-tip", "ℹ": "pat-note", "⚠": "pat-warning" };
+    for ( const q of document.querySelectorAll(".main-content blockquote") ) {
+      const label = q.querySelector("p > strong:first-child")?.textContent.trim() ?? "";
+      const kind = Object.entries(kinds).find(([mark]) => label.startsWith(mark));
+      if ( kind ) q.classList.add("pat-callout", kind[1]);
+    }
+  });
+</script>

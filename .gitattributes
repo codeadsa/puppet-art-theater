@@ -5,6 +5,8 @@
 /tools/** export-ignore
 /docs export-ignore
 /docs/** export-ignore
+/.github export-ignore
+/.github/** export-ignore
 /.gitattributes export-ignore
 /.gitignore export-ignore
 # The sprite tools' 3D models and renders are stored with Git LFS (the module's own art/ stays plain).

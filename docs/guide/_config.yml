@@ -1,0 +1,29 @@
+# Puppet Art Theater guide: a GitHub Pages site built from this folder only (docs/guide),
+# so the internal spec in docs/ (requirements.md, stages.md, prototypes) is never published.
+# Built by .github/workflows/pages.yml with the Just the Docs theme.
+title: Puppet Art Theater
+description: The in-depth guide to the Puppet Art Theater module for Foundry VTT.
+baseurl: "/puppet-art-theater"
+url: "https://codeadsa.github.io"
+
+remote_theme: just-the-docs/just-the-docs@v0.10.1
+plugins:
+  - jekyll-remote-theme
+  - jekyll-seo-tag
+
+color_scheme: dark
+search_enabled: true
+heading_anchors: true
+back_to_top: true
+back_to_top_text: "Back to top"
+
+aux_links:
+  "Puppet Art Theater on GitHub": "https://github.com/codeadsa/puppet-art-theater"
+aux_links_new_tab: true
+
+footer_content: "Puppet Art Theater · code under PolyForm Noncommercial 1.0.0, the guide's text and images under CC BY-NC-SA 4.0. Not affiliated with Foundry Gaming LLC."
+
+# Call-outs are plain Markdown quotes with a bold label (so the pages read well on GitHub too);
+# _includes/head_custom.html colours them on this site.
+exclude:
+  - README.md
