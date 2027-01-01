@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Puppet Art Theater: Dying icon (a skull). Drawn for the module, bold so it reads at card size. The card adds the black
+       outline (1.1 px), so the outer shape has no stroke of its own. -->
+  <defs>
+    <linearGradient id="bone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6f1e4"/>
+      <stop offset="1" stop-color="#cfc6ae"/>
+    </linearGradient>
+  </defs>
+  <!-- the skull: a round cranium narrowing into the jaw -->
+  <path d="M64 8 C94 8 116 30 116 58 C116 76 106 86 98 90 L98 104 C98 110 93 116 86 116 L42 116 C35 116 30 110 30 104 L30 90 C22 86 12 76 12 58 C12 30 34 8 64 8 Z"
+        fill="url(#bone)"/>
+  <!-- eye sockets -->
+  <ellipse cx="42" cy="60" rx="15" ry="16" fill="#231c18"/>
+  <ellipse cx="86" cy="60" rx="15" ry="16" fill="#231c18"/>
+  <!-- nose -->
+  <path d="M64 78 L55 94 C58 97 70 97 73 94 Z" fill="#231c18"/>
+  <!-- teeth -->
+  <path d="M50 104 L50 116 M64 104 L64 116 M78 104 L78 116" stroke="#231c18" stroke-width="5" stroke-linecap="round"/>
+</svg>

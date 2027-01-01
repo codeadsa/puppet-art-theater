@@ -47,14 +47,14 @@ export function builtinDesigns() {
     ac: "{{system.attributes.ac.value}}", hp: hpPf2, speed: "{{system.movement.speeds.land.value}}",
     level: "{{system.details.level.value}}", cls: "{{#if class}}: {{class.name}}{{/if}}",
     // CARD-13b: Focus Points, Dying and Wounded (only while above 0), Hero Points.
-    counters: `[pips:system.resources.focus:img=${ICON_ROOT}/focus-star.svg] [|] [pips:system.attributes.dying:skull:#e8e2d0:hide0] [|] `
+    counters: `[pips:system.resources.focus:img=${ICON_ROOT}/focus-star.svg] [|] [pips:system.attributes.dying:img=${ICON_ROOT}/skull.svg:hide0] [|] `
       + `[pips:system.attributes.wounded:img=${ICON_ROOT}/blood-drop.svg:hide0] [|] [pips:system.resources.heroPoints:dice-d20:#d33]`
   };
   const dnd = {
     ac: "{{system.attributes.ac.value}}", hp: hpDnd, speed: "{{system.attributes.movement.walk}}",
     level: "{{system.details.level}}", cls: "{{#if classes}}: {{#each classes}}{{name}}{{#unless @last}} / {{/unless}}{{/each}}{{/if}}",
     // CARD-13b: Heroic Inspiration; death-save failures and successes (only at 0 HP); Exhaustion (only while above 0).
-    counters: "[pips:system.attributes.inspiration/1:star:#f2c94c] [|] {{#if (eq system.attributes.hp.value 0)}}[pips:system.attributes.death.failure/3:skull:#e8e2d0]{{/if}} [|] "
+    counters: `[pips:system.attributes.inspiration/1:star:#f2c94c] [|] {{#if (eq system.attributes.hp.value 0)}}[pips:system.attributes.death.failure/3:img=${ICON_ROOT}/skull.svg]{{/if}} [|] `
       + "{{#if (eq system.attributes.hp.value 0)}}[pips:system.attributes.death.success/3:heart-circle-check:#6abf40]{{/if}} [|] [pips:system.attributes.exhaustion/6:face-dizzy:#b48ee0:hide0]"
   };
   const abil = (path, keys) => keys.map(k => `${L(`Abil.${k}`)} {{#if ${path}.${k}.mod includeZero=true}}{{numberFormat ${path}.${k}.mod sign=true}}{{/if}}`);
