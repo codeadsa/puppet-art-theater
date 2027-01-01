@@ -14,7 +14,7 @@ const TABLE = [
   ["PAT-53a", "spotlightDim", 50, "world", true], ["PAT-46a", "faceFeatures", true, "world", true], ["PAT-47", "faceExpression", true, "world", true],
   ["PAT-49", "mouthFlap", "mouth", "world", true], ["PAT-49", "idleBlink", true, "world", true], ["PAT-48", "halfBody", true, "world", true],
   ["PAT-41b", "emotionHoldSeconds", 30, "world", true],
-  ["PAT-67", "backdropFx", true, "client", true], ["PAT-71h", "defaultBackdrop", "modules/puppet-art-theater/art/default-backdrop.svg", "world", true],
+  ["PAT-67", "backdropFx", true, "client", true], ["PAT-90", "backdropAmbience", true, "client", true], ["PAT-71h", "defaultBackdrop", "modules/puppet-art-theater/art/default-backdrop.svg", "world", true],
   ["PAT-39b", "verySlowSpeed", 50, "world", true], ["PAT-39b", "slowSpeed", 75, "world", true], ["PAT-39b", "fastSpeed", 125, "world", true],
   ...Object.entries({ slide: 0.8, fade: 0.5, rise: 0.7, pop: 0.45, walkUp: 1.6, flip: 0.7 }).map(([k, v]) => ["PAT-39a", `dur_${k}`, v, "world", true]),
   ...Object.entries({ crossfade: 0.8, fadeBlack: 1.0, slideLeft: 1.0, slideRight: 1.0, slideUp: 1.0, slideDown: 1.0 }).map(([k, v]) => ["PAT-39a", `bdDur_${k}`, v, "world", true])

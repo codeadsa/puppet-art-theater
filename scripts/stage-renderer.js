@@ -226,6 +226,7 @@ function duration(kind) {
  */
 function pose(v, kind, p, entering) {
   const b = v.body;
+  if ( !b || b.destroyed ) return;                       // removed mid-transition (e.g. a quick swap): nothing left to pose
   const { W, cx, w, h } = v.geom;
   b.alpha = 1; b.position.set(0, 0); b.scale.set(1, 1); b.skew.set(0, 0); b.rotation = 0;
   const q = 1 - p;
@@ -1447,9 +1448,16 @@ export function initStageRenderer() {
     relayout({ slide: true });
     setTimeout(() => relayout({ slide: true }), 400);    // again once the sidebar has finished moving
   });
+  // A8: and whenever the sidebar's size actually changes (it may still be moving at 400 ms on a slow machine), once it
+  // has been still for a moment, so the spots always end up in the right place.
+  const sbEl = ui.sidebar?.element;
+  if ( sbEl && globalThis.ResizeObserver ) {
+    let settle = null;
+    new ResizeObserver(() => { clearTimeout(settle); settle = setTimeout(() => relayout({ slide: true }), 150); }).observe(sbEl);
+  }
   Hooks.on(STAGE_HOOK, () => {
     // PAT-75a: Sneak Peek (Preview) switches itself off whenever the stage goes Live, by any route (Backstage's Go live,
-    // Next, the Stage Manager, a journal button, the API), so it never comes back already on at the next Freeze.
+    // Next, the Stage Manager, a stage link, the API), so it never comes back already on at the next Freeze.
     const s = getState();
     if ( previewOn && (s.stage === "showing") && !s.paused ) previewOn = false;
     if ( peek && (playersSig(s) !== peek.sig) ) return void endPeek();   // STG-28: what players see changed: the peek ends

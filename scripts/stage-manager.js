@@ -46,6 +46,39 @@ export async function promptRename(id) {
   if ( name != null ) await renameStage(id, name);
 }
 
+/**
+ * STG-29: the text of a stage link for a journal: `@Stage[name]{label}`, or the short `@Stage[name]` when the label
+ * is empty or the stage's own name (the link then shows the name).
+ */
+export function stageLinkText(name, label) {
+  const text = String(label ?? "").trim();
+  return (!text || (text === name)) ? `@Stage[${name}]` : `@Stage[${name}]{${text}}`;
+}
+
+/**
+ * STG-29: copy a stage link to the clipboard, to paste into a journal page. Asks for the link's text (filled in with
+ * the stage's name, which can be changed); `quick` (Shift+click) copies straight away with the stage's name.
+ * Returns the copied text, or null when nothing was copied.
+ */
+export async function copyStageLink(id, { quick = false } = {}) {
+  const st = stageById(id);
+  if ( !st ) return null;
+  let label = st.name;
+  if ( !quick ) {
+    label = await DialogV2.prompt({
+      window: { title: loc("Stages.LinkCopyTitle") }, rejectClose: false,
+      content: `<label class="pat-dlg">${loc("Stages.LinkCopyPrompt")}<input type="text" name="label" maxlength="100" value="${esc(st.name)}" autofocus></label>`,
+      ok: { label: loc("Stages.LinkCopy"), callback: (event, button) => button.form.elements.label.value }
+    });
+    if ( label == null ) return null;
+    if ( /[{}]/.test(label) ) { ui.notifications.warn(loc("Stages.LinkBadChar")); return null; }   // a brace would end the link early
+  }
+  const text = stageLinkText(st.name, label);
+  await game.clipboard.copyPlainText(text);
+  ui.notifications.info(loc("Notice.Copied", { path: text }));
+  return text;
+}
+
 /** Copy (STG-11): a name (suggested "<stage> – copy (1)") and sub-stage or new stage. `fromId`: a row's plain copy. */
 export async function promptCopy({ fromId = null } = {}) {
   const src = fromId ? stageById(fromId) : currentStage();
@@ -109,7 +142,7 @@ export class StageManager extends ApplicationV2 {
     classes: ["pat-backstage", "pat-stagemgr"],
     tag: "div",
     window: { title: "PAT.Stages.ManagerTitle", icon: "fa-solid fa-list", resizable: true },
-    position: { width: 880, height: 520 }
+    position: { width: 920, height: 520 }
   };
 
   sortKey = "number";
@@ -242,7 +275,7 @@ export class StageManager extends ApplicationV2 {
           : `<td colspan="2" class="pat-sm-empty">${loc("Stages.Empty")}</td>`}
         <td>${when(x.created)}</td><td>${when(x.played)}</td><td>${when(x.updated)}</td>
         <td class="pat-sm-live">${x.live ? `<span class="pat-sm-livemark" data-tooltip="${esc(loc("Stages.LiveMark"))}"><span class="pat-sm-dot"></span>${loc("Stages.LiveLabel")}</span>` : ""}</td>
-        <td class="pat-sm-acts"><div class="pat-sm-actrow">${x.live ? blank : icon("live", "fa-play", loc("Stages.ActGoLive"))}${icon("load", "fa-download", loc("Stages.ActLoad"))}${replace}${icon("rename", "fa-pen", loc("Stages.ActRename"))}${icon("copy", "fa-clone", loc("Stages.ActCopy"))}${icon("copyIn", "fa-user-plus", loc("Stages.ActCopyIn"), x.current ? "disabled" : "")}${icon("peek", "fa-mask", loc(x.current ? "Stages.ActPeekCurrent" : "Stages.ActPeek"), x.current ? "disabled" : "")}${promote}${icon("delete", "fa-trash", loc("Stages.ActDelete"))}</div></td>
+        <td class="pat-sm-acts"><div class="pat-sm-actrow">${x.live ? blank : icon("live", "fa-play", loc("Stages.ActGoLive"))}${icon("load", "fa-download", loc("Stages.ActLoad"))}${replace}${icon("rename", "fa-pen", loc("Stages.ActRename"))}${icon("copy", "fa-clone", loc("Stages.ActCopy"))}${icon("copyIn", "fa-user-plus", loc("Stages.ActCopyIn"), x.current ? "disabled" : "")}${icon("peek", "fa-mask", loc(x.current ? "Stages.ActPeekCurrent" : "Stages.ActPeek"), x.current ? "disabled" : "")}${icon("link", "fa-link", loc("Stages.ActLink"))}${promote}${icon("delete", "fa-trash", loc("Stages.ActDelete"))}</div></td>
       </tr>`;
     }).join("");
     return `<div class="pat-sm-bar">
@@ -288,6 +321,7 @@ export class StageManager extends ApplicationV2 {
       case "rename": return promptRename(id);
       case "copy": return promptCopy({ fromId: id });
       case "copyIn": return copyPuppetsFrom(id);                             // STG-27
+      case "link": return copyStageLink(id, { quick: event.shiftKey });       // STG-29
       case "promote": return promoteStage(id);
       case "delete": return confirmDelete([id]);
     }

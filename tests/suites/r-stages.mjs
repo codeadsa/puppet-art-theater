@@ -1,5 +1,5 @@
 // Saved stages (docs/stages.md, STG-01 to 24): storage, names, rehearsals, live is the new baseline, Copy, the running
-// order and sub-stages, rename with journal links, delete, Go live / Load by state, Return to frozen, branching on Remove,
+// order and sub-stages, rename with stage links, delete, Go live / Load by state, Return to frozen, branching on Remove,
 // matching characters and their emotions, missing things, the summary, the named buttons, Next stage, the journal widget.
 import { test, suite, reloadPage } from "../lib/harness.mjs";
 suite("r-stages");
@@ -106,7 +106,7 @@ test(["STG-13"], "Stage Manager counts: a curtain column for backdrops and a per
   await t.g(`document.querySelector('.pat-stagemgr th[data-sort="puppets"]').click(); return true`); await t.sleep(300);
   const order = await t.g(`return [...document.querySelectorAll(".pat-stagemgr .pat-sm-name")].map(n => n.textContent.replace("*", "").trim())`);
   t.check("sorting by puppets: Bare (0), Duo (2), Tavern (3)", JSON.stringify(order) === JSON.stringify(["Bare", "Duo", "Tavern"]), JSON.stringify(order));
-  t.check("the window opens wider (880 px)", (await t.g(`return Math.round(document.querySelector(".pat-stagemgr").getBoundingClientRect().width)`)) >= 870);
+  t.check("the window opens wider (920 px)", (await t.g(`return Math.round(document.querySelector(".pat-stagemgr").getBoundingClientRect().width)`)) >= 910);
 });
 
 test(["STG-13", "STG-12"], "the broom removes empty stages after asking, but never the current stage, the live one, or one with sub-stages; with none, a notice", async t => {
@@ -162,7 +162,7 @@ test(["STG-07", "STG-13", "STG-10"], "the title bar's New stage (right after Sav
   await t.g(`await api.openBackstage(); return true`);
   await t.waitFor(t.gm, `/The tavern/.test(document.querySelector(".pat-backstage .pat-stagebar-name")?.textContent ?? "")`, 8000);
   const order = await t.g(`return [...document.querySelectorAll(".pat-backstage .pat-stagebar .pat-stagebar-btn")].map(b => b.dataset.action)`);
-  t.check("icons in order: Save, New stage, Copy, Revert, Stages", JSON.stringify(order) === JSON.stringify(["stageSave", "stageNew", "stageCopy", "stageRevert", "stageList"]), order.join(" · "));
+  t.check("icons in order: Save, New stage, Copy, Revert, Copy stage link, Stages", JSON.stringify(order) === JSON.stringify(["stageSave", "stageNew", "stageCopy", "stageRevert", "stageLink", "stageList"]), order.join(" · "));
   t.check("New stage is always available, with a tooltip", await t.g(`const b = document.querySelector(".pat-backstage [data-action=stageNew]"); return !b.disabled && /New stage/.test(b.dataset.tooltip)`));
   await t.addPuppets(1); await settle(t); await t.sleep(300);
   await t.g(`document.querySelector(".pat-backstage [data-action=stageNew]").click(); return true`);
@@ -332,7 +332,7 @@ test(["STG-13", "STG-13a"], "the Stage Manager window: sortable columns, search,
   t.check("search filters the list, and no dragging while searching", r.length === 1 && r[0].name === "Beta – rain" && !r[0].drag, JSON.stringify(r));
 });
 
-test(["STG-14"], "rename: offers (one question) to update journal links and rename sub-stages starting with the old name", async t => {
+test(["STG-14"], "rename: offers (one question) to update stage links and rename sub-stages starting with the old name", async t => {
   await nameCurrent(t, "Town");
   await t.addPuppets(1);
   await g(t, `await ST.copyStage("Town – dark", { asSub: true }); await ST.copyStage("Rainy", { asSub: true, fromId: ST.stageByName("Town").id }); await ST.settled(); return true`);
@@ -342,7 +342,7 @@ test(["STG-14"], "rename: offers (one question) to update journal links and rena
   asked = await t.g(`return window.__asked ?? null`);
   t.check("one question, counting the links and sub-stages", ok && asked?.links === 1 && asked?.subs === 1, JSON.stringify(asked));
   const text = await t.g(`return game.journal.get(${JSON.stringify(jid)}).pages.contents[0].text.content`);
-  t.check("the journal links were updated (an unrelated name untouched)", text.includes("@Stage[Market]{Go}") && text.includes("@Stage[Market – dark]") && text.includes("@Stage[Townsfolk]"), text);
+  t.check("the stage links were updated (an unrelated name untouched)", text.includes("@Stage[Market]{Go}") && text.includes("@Stage[Market – dark]") && text.includes("@Stage[Townsfolk]"), text);
   t.check("the sub-stage starting with the old name was renamed; the other kept its name", !!(await byName(t, "Market – dark")) && !!(await byName(t, "Rainy")));
   await g(t, `await ST.renameStage(ST.stageByName("Market").id, "Plaza", { confirmFn: async () => false }); await ST.settled(); return true`);
   const text2 = await t.g(`return game.journal.get(${JSON.stringify(jid)}).pages.contents[0].text.content`);
@@ -445,8 +445,8 @@ test(["STG-13", "STG-13b"], "Stage Manager: the row players are seeing has no Go
   // 1) no sub-stages yet: no Make a stage slot anywhere
   let c = await cols();
   const acts = r => r.map(s => s.act).join(",");
-  t.check("Tavern (live): blanks where Go live and Replace would be", acts(c.tavern) === ",load,,rename,copy,copyIn,peek,delete", acts(c.tavern));
-  t.check("Castle: Go live and Replace are there; no Make a stage slot (no sub-stages)", acts(c.castle) === "live,load,replace,rename,copy,copyIn,peek,delete", acts(c.castle));
+  t.check("Tavern (live): blanks where Go live and Replace would be", acts(c.tavern) === ",load,,rename,copy,copyIn,peek,link,delete", acts(c.tavern));
+  t.check("Castle: Go live and Replace are there; no Make a stage slot (no sub-stages)", acts(c.castle) === "live,load,replace,rename,copy,copyIn,peek,link,delete", acts(c.castle));
   const lined = (a, b) => a.length === b.length && a.every((s, i) => Math.abs(s.x - b[i].x) <= 1);
   t.check("every slot lines up between the live row and Castle (Go live, Load, Replace… each in one column)", lined(c.tavern, c.castle), JSON.stringify([c.tavern.map(s => s.x), c.castle.map(s => s.x)]));
   // 2) with a sub-stage: a Make a stage column appears, blank on the stage rows
@@ -455,8 +455,8 @@ test(["STG-13", "STG-13b"], "Stage Manager: the row players are seeing has no Go
   c = await cols();
   t.check("(the sub-stage row is listed)", !!c.sub);
   if ( !c.sub ) return;
-  t.check("the sub-stage row has Make a stage before Delete", acts(c.sub) === "live,load,replace,rename,copy,copyIn,peek,promote,delete", acts(c.sub));
-  t.check("…and the stage rows (live and not) get a blank in that place", acts(c.castle) === "live,load,replace,rename,copy,copyIn,peek,,delete" && acts(c.tavern) === ",load,,rename,copy,copyIn,peek,,delete", acts(c.castle) + " | " + acts(c.tavern));
+  t.check("the sub-stage row has Make a stage before Delete", acts(c.sub) === "live,load,replace,rename,copy,copyIn,peek,link,promote,delete", acts(c.sub));
+  t.check("…and the stage rows (live and not) get a blank in that place", acts(c.castle) === "live,load,replace,rename,copy,copyIn,peek,link,,delete" && acts(c.tavern) === ",load,,rename,copy,copyIn,peek,link,,delete", acts(c.castle) + " | " + acts(c.tavern));
   t.check("every slot lines up across the stage, sub-stage and live rows (all the ▶ in one column)", lined(c.castle, c.sub) && lined(c.tavern, c.castle), JSON.stringify([c.tavern.map(s => s.x), c.castle.map(s => s.x), c.sub.map(s => s.x)]));
 });
 
@@ -822,4 +822,56 @@ test(["STG-07", "PAT-71", "PAT-70"], "title bar: a slightly shaky click (3 px of
   await t.sleep(600);
   const moved = await pos();
   t.check("dragging the empty part of the title bar moves Backstage", (moved.left - home.left) >= 20 && (moved.top - home.top) >= 10, JSON.stringify([home, moved]));
+});
+
+test(["STG-29", "STG-07", "STG-13", "STG-17"], "copy a stage link: the link icon on every Stage Manager row and in Backstage's title bar; the dialog is filled in with the stage's name; Shift+click copies at once; braces are refused", async t => {
+  await nameCurrent(t, "Castle gate");
+  await makeStage(t, "The tavern", 1);
+  // the clipboard is recorded (the test browser has no real clipboard permission)
+  await t.g(`window.__clip = []; game.clipboard.copyPlainText = async text => { window.__clip.push(text); }; return true`);
+  const clip = () => t.g(`return window.__clip.at(-1) ?? null`);
+  const clips = () => t.g(`return window.__clip.length`);
+  const at = sel => t.g(`const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find(x => x.getBoundingClientRect().width > 0); if ( !e ) return null; const b = e.getBoundingClientRect(); return { cx: b.x + b.width / 2, cy: b.y + b.height / 2 }`);
+  const press = async (sel, extra = {}) => { const r = await at(sel); if ( !r ) return false; await t.gm.click(r.cx, r.cy, extra); return true; };
+  const dialogText = async () => { await t.waitFor(t.gm, `!!document.querySelector("input[name=label]")`, 6000).catch(() => {}); return t.g(`return document.querySelector("input[name=label]")?.value ?? null`); };
+  const answer = async text => { await t.g(`const i = document.querySelector("input[name=label]"); i.value = ${JSON.stringify(text)}; return true`); await press(".application button[data-action=ok]"); await t.sleep(700); };
+
+  await t.g(`await api.stages.openManager(); return true`);
+  await t.waitFor(t.gm, `!!document.querySelector(".pat-stagemgr tr[data-id]")`, 8000);
+  const counts = await t.g(`const rows = document.querySelectorAll(".pat-stagemgr tr[data-id]"); return { rows: rows.length, links: document.querySelectorAll(".pat-stagemgr tr[data-id] [data-act=link]").length }`);
+  t.check("every row has the link icon (the live and current rows too)", counts.rows >= 2 && counts.links === counts.rows, JSON.stringify(counts));
+  const row = `.pat-stagemgr tr[data-id="${await byName(t, "Castle gate")}"] [data-act=link]`;
+
+  await press(row);
+  t.check("click: the dialog asks for the link's text, filled in with the stage's name", (await dialogText()) === "Castle gate");
+  await answer("Enter the castle");
+  t.check("…Copy puts @Stage[name]{text} on the clipboard", (await clip()) === "@Stage[Castle gate]{Enter the castle}", String(await clip()));
+  t.check("…and a notice says what was copied", (await notes(t)).some(n => /Copied: @Stage\[Castle gate\]\{Enter the castle\}/.test(n)), JSON.stringify(await notes(t)));
+
+  await press(row); await dialogText();
+  await answer("Castle gate");
+  t.check("the stage's own name (unchanged): the short @Stage[name]", (await clip()) === "@Stage[Castle gate]", String(await clip()));
+
+  const n0 = await clips();
+  await press(row, { modifiers: 8 }); await t.sleep(800);
+  t.check("Shift+click: copied at once with the stage's name, no dialog", (await clips()) === n0 + 1 && (await clip()) === "@Stage[Castle gate]" && !(await t.g(`return !!document.querySelector("input[name=label]")`)), String(await clip()));
+
+  const n1 = await clips();
+  await t.clearNotes(t.gm);
+  await press(row); await dialogText();
+  await answer("Go {now}");
+  t.check("braces in the text: refused with a notice, nothing copied", (await clips()) === n1 && (await notes(t)).some(n => /can't contain/.test(n)), JSON.stringify(await notes(t)));
+  await t.g(`await foundry.applications.instances.get(MOD + "-stage-manager")?.close(); return true`); await t.sleep(500);
+
+  // Backstage's title bar: the current stage (The tavern)
+  await t.g(`await api.openBackstage(); return true`);
+  await t.waitFor(t.gm, `!!document.querySelector(".pat-backstage [data-action=stageLink]")`, 8000);
+  const n2 = await clips();
+  await press(".pat-backstage [data-action=stageLink]");
+  t.check("the title bar's link icon: the dialog for the current stage", (await dialogText()) === "The tavern");
+  await t.g(`for ( const a of [...foundry.applications.instances.values()] ) if ( a.rendered && a.constructor.name === "DialogV2" ) await a.close(); return true`); await t.sleep(600);
+  t.check("…closing the dialog copies nothing", (await clips()) === n2);
+  await press(".pat-backstage [data-action=stageLink]", { modifiers: 8 }); await t.sleep(800);
+  t.check("…and Shift+click copies @Stage[The tavern] at once", (await clip()) === "@Stage[The tavern]", String(await clip()));
+  t.check("copying changed nothing: still on The tavern", (await cur(t)) === "The tavern");
 });

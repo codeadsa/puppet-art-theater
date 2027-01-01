@@ -32,7 +32,7 @@ Hooks.once("init", () => {
   registerBackstageHooks();
   registerEntryPoints();
   registerSceneChangeHide();
-  Stages.registerStagesInit();                          // STG-17: the journal button
+  Stages.registerStagesInit();                          // STG-17: the stage link
   // Public API (PAT-16: the image overlay's button registry stays public).
   game.modules.get(MOD).api = {
     version: game.modules.get(MOD).version,
@@ -66,7 +66,7 @@ Hooks.once("ready", async () => {
   registerEmotionTimers();                              // PAT-41b: the GM ends stopwatch emotions when their time is up
   registerFaceDetection();
   registerCameos();
-  Stages.registerStages();                              // saved stages: live is the new baseline, the Remove guard, the journal buttons
+  Stages.registerStages();                              // saved stages: live is the new baseline, the Remove guard, the stage links
   registerStageManagerHooks();
   wireAllWindows();
   // PAT-70: Backstage stays open across F5 (it reopens if it was open when the page reloaded).

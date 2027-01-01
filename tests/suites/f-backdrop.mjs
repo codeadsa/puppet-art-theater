@@ -226,10 +226,10 @@ const fxRect = (t, sel) => t.g(`const e = document.querySelector(${JSON.stringif
 test(["PAT-67", "PAT-67a"], "the Filters list: Clear all first, then the groups and their filters A–Z; no one-time effects in it", async t => {
   await t.g(`await S.addBackdrop("pat-test-art/bd-169.png", { show: true }); return true`);
   await open(t);
-  const dis = await t.g(`return document.querySelector(".pat-fx-toggle").disabled`);
+  const dis = await t.g(`return document.querySelector('${FILT} .pat-fx-toggle').disabled`);
   t.check("the Filters button works with an active backdrop", dis === false);
-  const list = await t.g(`const l = document.querySelector(".pat-fx-list"); const out = []; for ( const c of l.children ) { if ( c.classList.contains("pat-search") || c.classList.contains("pat-search-results") ) continue; if ( c.classList.contains("pat-fx-clear") ) out.push("§CLEAR"); else if ( c.classList.contains("pat-fx-sep") ) out.push("§" + c.textContent.trim()); else { const el = c.querySelector(".pat-fx-item, .pat-fx-action")?.cloneNode(true); el?.querySelectorAll(".pat-fx-deg, i").forEach(x => x.remove()); out.push(el?.textContent.replace(/\\s+/g, " ").trim()); } } return out`);
-  t.check("Clear all is at the top, and greyed out while there are no effects", list[0] === "§CLEAR" && await t.g(`return document.querySelector(".pat-fx-clear").disabled`));
+  const list = await t.g(`const l = document.querySelector('${FILT} .pat-fx-list'); const out = []; for ( const c of l.children ) { if ( c.classList.contains("pat-search") || c.classList.contains("pat-search-results") ) continue; if ( c.classList.contains("pat-fx-clear") ) out.push("§CLEAR"); else if ( c.classList.contains("pat-fx-sep") ) out.push("§" + c.textContent.trim()); else { const el = c.querySelector(".pat-fx-item, .pat-fx-action")?.cloneNode(true); el?.querySelectorAll(".pat-fx-deg, i").forEach(x => x.remove()); out.push(el?.textContent.replace(/\\s+/g, " ").trim()); } } return out`);
+  t.check("Clear all is at the top, and greyed out while there are no effects", list[0] === "§CLEAR" && await t.g(`return document.querySelector('${FILT} .pat-fx-clear').disabled`));
   const got = {}; let g = null;
   for ( const x of list.slice(1) ) { if ( x.startsWith("§") ) { g = x.slice(1); got[g] = []; } else got[g].push(x); }
   const names = Object.keys(got);

@@ -166,12 +166,17 @@ test(["PAT-41b", "PAT-44b", "PAT-95c", "PAT-65i"], "players (acting): the same b
   t.check("…the list closed", await t.p(`return !document.querySelector(".pat-player-emo .pat-emo-menu.open")`));
   await t.waitFor(t.gm, `St.getState().puppets["${hero}"].emotion === ""`, 14000);
   t.check("…and it clears itself afterwards", (await P(t, hero)).emotion === "" && (await P(t, hero)).hold === 0);
-  // 1× at once after: refused (one timer for every emotion action)
-  await t.clearNotes(t.pl);
+  // A 1× straight after another emotion action: refused (one timer for every emotion action). The stopwatch above may
+  // have cleared more than 10 s ago at the test browser's slow pace, so make a fresh action first (played or refused).
   await open();
   const ob = await rect(t.pl, '.pat-player-emo .pat-emo-mode[data-emotion="tease"][data-mode="once"]');
-  await t.pl.click(ob.cx, ob.cy); await t.sleep(900);
-  t.check("a 1× right after is refused by the shared 10 s timer", (await t.notes(t.pl)).some(n => /wait/i.test(n)) && me(await t.snap(), hero).playing === "", (await t.notes(t.pl)).join(" | "));
+  await t.pl.click(ob.cx, ob.cy); await t.sleep(600);
+  const first = { notes: await t.notes(t.pl), playing: me(await t.snap(), hero).playing, ob: !!ob };
+  await t.clearNotes(t.pl);
+  await open();
+  const obSmug = await rect(t.pl, '.pat-player-emo .pat-emo-mode[data-emotion="smug"][data-mode="once"]');
+  await t.pl.click(obSmug.cx, obSmug.cy); await t.sleep(900);
+  t.check("a 1× right after is refused by the shared 10 s timer", (await t.notes(t.pl)).some(n => /wait/i.test(n)) && me(await t.snap(), hero).playing !== "smug", JSON.stringify({ first, second: { notes: await t.notes(t.pl), playing: me(await t.snap(), hero).playing, ob: !!obSmug } }));
   await t.sleep(10500);
   await open();
   const ob2 = await rect(t.pl, '.pat-player-emo .pat-emo-mode[data-emotion="tease"][data-mode="once"]');

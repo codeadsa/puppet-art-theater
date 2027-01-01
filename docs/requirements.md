@@ -45,7 +45,7 @@ These words mean exactly one thing everywhere: in this doc, the settings, button
 |---|---|---|
 | PAT-1 | Puppets, emotions and the stage only. **No** text boxes, no animated text or banners, no hooks into chat. | Agreed |
 | PAT-2 | Any image can become a puppet, not only actor sheets. | Agreed |
-| PAT-3 | Ambient audio on the stage comes in **part 2** (see §9). Design for it now; don't build it yet. | Agreed |
+| PAT-3 | Ambient audio on the stage comes in **part 2** (see §9), designed for from the start. **Built** in Phase 5: a backdrop's ambience and filter sounds (PAT-90 to 93). | Agreed |
 | PAT-4 | No required dependencies (no libWrapper, socketlib or jQuery), and no optional ones either: Token Magic FX isn't used (see PAT-43). | Agreed |
 | PAT-5 | **Replaces Theatre Inserts** (module id `theatre`) in the author's world; not designed to run alongside it. The GM turns Theatre Inserts off when development starts (phase 1). If it's still active, the GM gets **one notice on load**: "Theatre Inserts is active. Puppet Art Theater replaces it; consider turning it off." Players see nothing. | Agreed |
 
@@ -255,7 +255,7 @@ The hover toolbar at the top center of images becomes part of this module.
 | PAT-72 | Changing maps: Backstage and the stage both live outside the map canvas, so **both survive a map change** automatically. A setting "Hide stage when the scene changes", **off** by default. "Scene changes" means the GM **activates** a different scene (players are pulled there); the GM just viewing another scene never hides the stage. | Agreed |
 | PAT-74 | Backstage works when detached into its own window. | Agreed |
 | PAT-75 | Players see the stage only; Backstage is GM only. | Agreed |
-| PAT-75a | **The GM's screen** shows the same stage as players (plus the GM's lineup extras, PAT-65d/f). **Preview**, labelled **Sneak Peek** with a masquerade-mask icon (a toggle in Backstage's bottom panel, GM only; its on-screen tag reads "SNEAK PEEK (GM only)"): while the stage is Stopped **or Frozen**, it draws the stage as set up in Backstage (the queued stage while Frozen) on the GM's screen only, faded and marked "Preview", so sizes, mirroring, labels and the backdrop can be checked before going live. Players see nothing. **Switching Sneak Peek off is a cut:** the preview disappears at once (while Frozen, the live stage is back at once), with no puppet or backdrop transitions; switching it on still plays them, so they can be checked. **You can set things up in advance:** while Stopped, the spotlight toggles and the held speaker (talk toggle) can be set, and in Preview they, hover-talk, transitions and emotions play locally. Nothing is sent to players until **Go live** is clicked; then everything that was set up (open eyes, backdrop, spotlights, the held speaker) starts live, with its animations. A preview play doesn't count as the emotion's 3 plays (PAT-41a). Preview switches itself off **whenever the stage goes Live, by any route** (Backstage's Go live, Next, the Stage Manager, a journal button), so it never comes back already on at the next Freeze; it isn't saved. | Agreed |
+| PAT-75a | **The GM's screen** shows the same stage as players (plus the GM's lineup extras, PAT-65d/f). **Preview**, labelled **Sneak Peek** with a masquerade-mask icon (a toggle in Backstage's bottom panel, GM only; its on-screen tag reads "SNEAK PEEK (GM only)"): while the stage is Stopped **or Frozen**, it draws the stage as set up in Backstage (the queued stage while Frozen) on the GM's screen only, faded and marked "Preview", so sizes, mirroring, labels and the backdrop can be checked before going live. Players see nothing. **Switching Sneak Peek off is a cut:** the preview disappears at once (while Frozen, the live stage is back at once), with no puppet or backdrop transitions; switching it on still plays them, so they can be checked. **You can set things up in advance:** while Stopped, the spotlight toggles and the held speaker (talk toggle) can be set, and in Preview they, hover-talk, transitions and emotions play locally. Nothing is sent to players until **Go live** is clicked; then everything that was set up (open eyes, backdrop, spotlights, the held speaker) starts live, with its animations. A preview play doesn't count as the emotion's 3 plays (PAT-41a). Preview switches itself off **whenever the stage goes Live, by any route** (Backstage's Go live, Next, the Stage Manager, a stage link), so it never comes back already on at the next Freeze; it isn't saved. | Agreed |
 
 ## 8a. Playbills (stage a whole scene from journal text)
 
@@ -322,7 +322,7 @@ The stage itself is the Stage Manager's: only Backstage, **Add to stage** (Stage
 | PAT-95e | **The list.** For a cameo: the same grouped emotion list as Backstage (PAT-44a), without <clear>. **While acting:** the emoji button's menu (PAT-44b): the current emotion highlighted, **Hide / Show emotion** at the top, and <clear>. Esc closes the list (and not Foundry's Game Menu). While acting the list has the 1× / stopwatch / pin buttons (PAT-41b); a cameo's list doesn't. | Agreed |
 | PAT-95f | **Faces ready ahead.** The GM's screen checks the portraits of all player-owned characters for faces in the background (once each, kept, and again when a portrait changes), so players' cameos have face features from the first time. | Agreed |
 
-## 9. Part 2: ambient audio (keep in mind, don't build yet)
+## 9. Part 2: ambient audio (built in Phase 5)
 
 | ID | Requirement | Status |
 |---|---|---|
@@ -489,6 +489,7 @@ All listed directly under Game Settings → Configure Settings → Puppet Art Th
 | Auto-zoom to half-body portrait | on/off | on | PAT-48 |
 | Timed emotion length (sec) | number | 30 | PAT-41b |
 | Backdrop effects on this screen (per player, client setting) | on/off | on | PAT-67 |
+| Backdrop sound on this screen (per player, client setting: ambience and filter sounds) | on/off | on | PAT-90, 93 |
 | Default backdrop | image (file picker) | shipped neutral image | PAT-71h–j |
 | Very slow speed (%) | number | 50 | PAT-39b |
 | Slow speed (%) | number | 75 | PAT-39b |
@@ -496,7 +497,7 @@ All listed directly under Game Settings → Configure Settings → Puppet Art Th
 | Duration: Slide / Fade / Rise / Pop / Walk up / Flip (sec) | 6 numbers | 0.8 / 0.5 / 0.7 / 0.45 / 1.6 / 0.7 | PAT-39a |
 | Duration: backdrop Crossfade / Black fade / Slide left / Slide right / Slide up / Slide down (sec) | 6 numbers | 0.8 / 1.0 / 1.0 / 1.0 / 1.0 / 1.0 | PAT-39a |
 
-41 settings are listed in all. Cut has no duration setting (it's always instant).
+42 settings are listed in all. Cut has no duration setting (it's always instant).
 
 Not shown in the list (stored behind the scenes): the stage state itself (Stopped or Live, the roster with each puppet's spot, eye, emotion, mirror, label settings and spotlight, the backdrop row and the active backdrop) and Backstage's current choices (puppet transition, speed, backdrop transition; starting as Fade, Normal and Crossfade), so they're remembered between sessions.
 
@@ -624,8 +625,8 @@ Each phase is split into steps. A step is ticked `[x]` by me once it's built, an
 
 ### Phase 6 — User documentation (last)
 Written only once the features have settled, since anything above may still change while we iterate.
-- [ ] `docs/user-guide.md`: a GM's guide to everything built (adding puppets, Backstage, show/hide, drag, emotions, face features, talk and spotlight, including hover rules and quick show-and-talk with Shift-click, backdrops and Actor Lineup, Playbills, Freeze, audio), one section per feature area.
-- [ ] Short `README.md` in the module folder: what the module does, install, and a link to the guide.
+- [x] The guide: `docs/guide/` (14 pages, one per area, with screenshots in `docs/guide/assets/shots`), published as a website with GitHub Pages (Just the Docs theme; `.github/workflows/pages.yml`, only while the repository is public; only `docs/guide` is published, so this spec stays private). Playbills are left out (superseded by saved stages).
+- [x] Short `README.md` in the module folder: what the module does, install, and a link to the guide.
 - [ ] (Optional, at publish) the guide as an in-game Journal compendium.
 - ✅ **Validate:** read through the guide against the live module; every control and interaction in Backstage is covered and matches what it does.
 
@@ -638,6 +639,11 @@ Written only once the features have settled, since anything above may still chan
 | BL-3 | ~~**Rename the current Sad to "Crying"** and give it a mouth: keeps its art and behaviour (rain cloud and tears effect, streaming tears on the face, blue-grey tint, droop), and its face expression adds an open **spade-shaped "O" mouth with the bottom lip curled up** (like the crying emoji; big enough to cover the painted lips, PAT-47).~~ **Replaced** by the Sad group (Sad · Cry · Bawling, 2026-12-25). | Done (replaced) |
 | BL-5 | ~~Token Magic FX on backdrops~~: **replaced by PAT-67** (the module's own backdrop effects, so everyone sees them without TMFX). | Done (PAT-67) |
 | BL-4 | ~~**New "Sad" emotion** (like the pensive emoji): face expression with **closed eyes** (lids curving down), **brows arched downward** (inner ends raised) and **one tear resting at the eye** (not streaming); **no mouth** is drawn (the painted mouth stays). Plus its own badge, effect and held pose.~~ **Replaced** by the Sad group (Sad · Cry · Bawling, 2026-12-25). | Done (replaced) |
+| BL-6 | **Small puppets:** a per-puppet **Small** option that draws a smaller creature shorter on stage, as a smaller bust or portrait shot, so a dwarf, halfling or gnome doesn't stand as tall as a human. (Today every puppet is drawn to the same max height, PAT-23.) | Not set |
+| BL-7 | **Revise the placeholder fairy creatures** (Fairies filter, PAT-67f): replace the current placeholder look with finished art. | Not set |
+| BL-8 | **More sound effects for backdrop filters and effects:** sounds for more filters (PAT-93 has only the Thunderstorm so far) and for the one-time effects (PAT-67a), such as rain, wind, fire, the earthquake or the shockwave. | Not set |
+| BL-9 | **Puppet death animation:** a way to show a character falling or dying on stage (a collapse or fade-out exit, for example), beyond the normal leave transitions. | Not set |
+| BL-10 | **Wounds on puppets:** visible injuries drawn on the puppet (cuts, bruises, bandages, blood), so a hurt character looks hurt. | Not set |
 
 ## 13. Open questions summary
 

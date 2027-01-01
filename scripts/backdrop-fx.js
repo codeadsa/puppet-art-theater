@@ -2069,14 +2069,14 @@ class Thunderstorm extends Effect {
       box.addChild(g);
       anim.tween({ duration: ms, ease: k => k,
         update: k => { if ( !g.destroyed ) g.alpha = alpha * (1 - k) ** 2 * ((k < 0.35) && (Math.random() < 0.45) ? 0.35 : 1); },
-        done: () => g.destroy() });
+        done: () => { if ( !g.destroyed ) g.destroy(); } });
     };
     if ( p.sheet ) {                                       // Distant storm: a faint glow flickering along the horizon
       const g = new PIXI.Sprite(moreTex().beam);
       g.anchor.set(0.5, 0); g.rotation = Math.PI / 2; g.blendMode = PIXI.BLEND_MODES.ADD;
       g.width = H * 0.45; g.height = W * 1.2; g.position.set(W * 1.1, rand(0.02, 0.12) * H); g.tint = 0xcfdcff; g.alpha = 0;
       this.glow.addChild(g);
-      anim.tween({ duration: 900, ease: k => k, update: k => { if ( !g.destroyed ) g.alpha = 0.22 * (1 - k) * ((Math.random() < 0.5) ? 0.4 : 1); }, done: () => g.destroy() });
+      anim.tween({ duration: 900, ease: k => k, update: k => { if ( !g.destroyed ) g.alpha = 0.22 * (1 - k) * ((Math.random() < 0.5) ? 0.4 : 1); }, done: () => { if ( !g.destroyed ) g.destroy(); } });
       anim.kick();
       return;
     }
@@ -2117,7 +2117,7 @@ class Thunderstorm extends Effect {
       this.bolts.addChild(bolt);
       anim.tween({ duration: 600, delay: b * 260, ease: k => k,          // a double strike: the second just after
         update: k => { if ( !bolt.destroyed ) bolt.alpha = (k < 0.3 ? (Math.random() < 0.6 ? 1 : 0.2) : (1 - ((k - 0.3) / 0.7))); },
-        done: () => bolt.destroy({ children: true }) });
+        done: () => { if ( !bolt.destroyed ) bolt.destroy({ children: true }); } });
     }
     anim.kick();
   }

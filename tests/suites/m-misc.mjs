@@ -45,9 +45,9 @@ test(["PAT-37", "PAT-38", "PAT-39", "PAT-38a"], "Backstage's puppet transition a
   t.check("PAT-39: no per-puppet transition control in the right panel (it's global)", await t.gm.ev(`return !document.querySelector(".pat-side select[name=transition], .pat-side select[name=speed]")`));
 });
 
-test(["PAT-75", "PAT-70"], "Backstage is GM only: players get no button, no window, and can't open it", async t => {
-  const r = await t.p(`const c = ui.controls?.controls ?? {}; const tools = Object.values(c).flatMap(x => Object.values(x.tools ?? {})).map(x => x.name); return { hasTool: tools.some(n => /backstage|puppet/i.test(n)), win: [...foundry.applications.instances.values()].some(a => a.constructor.name === "Backstage") }`);
-  t.check("a player has no Backstage toolbar button and no Backstage window", !r.hasTool && !r.win, JSON.stringify(r));
+test(["PAT-75", "PAT-70", "PAT-65j"], "Backstage is GM only: players get no Backstage button (their theatre masks are Request spotlight), no window, and can't open it", async t => {
+  const r = await t.p(`const tool = ui.controls?.controls?.tokens?.tools?.["puppet-art-theater-backstage"]; return { title: tool ? game.i18n.localize(tool.title) : null, win: [...foundry.applications.instances.values()].some(a => a.constructor.name === "Backstage" && a.rendered) }`);
+  t.check("a player's theatre-masks button is Request spotlight, not Backstage, and there's no Backstage window", (r.title === null || /request spotlight/i.test(r.title)) && !r.win, JSON.stringify(r));
   const g = await t.g(`const c = ui.controls?.controls ?? {}; return Object.values(c).flatMap(x => Object.values(x.tools ?? {})).map(x => x.name).filter(n => /backstage|puppet/i.test(n))`);
   t.check("the GM does (a toolbar button)", g.length > 0, g.join(","));
   const opened = await t.p(`try { await api.openBackstage(); return [...foundry.applications.instances.values()].some(a => a.constructor.name === "Backstage" && a.rendered) } catch(e) { return "error" }`);
@@ -87,14 +87,9 @@ test(["PAT-80", "PAT-81", "PAT-82", "PAT-82a", "PAT-83", "PAT-84", "PAT-85", "PA
   t.info("PAT-80 to 88 are superseded by saved stages (docs/stages.md); see the r-stages suite");
 });
 
-test(["PAT-90", "PAT-91", "PAT-92"], "Ambient audio (part 2) isn't built (planned, 'don't build yet')", async t => {
+test(["PAT-3", "PAT-92"], "ambient audio (part 2) is built: a backdrop's ambience, saved with the backdrop (details in z-ambience)", async t => {
   const code = allScripts();
-  t.check("no ambient-sound code or settings exist", !/AmbientSound|playlist|ambient audio/i.test(code), "");
-  t.notBuilt("Phase 5 is part 2: design only");
-});
-
-test(["PAT-3"], "ambient audio is designed for but not built", async t => {
-  t.check("nothing plays sound yet", !/new Sound|AudioHelper|game\.audio/.test(allScripts()));
+  t.check("the ambience player and the backdrop's sound field exist", /export function syncAmbience/.test(code) && /export async function setBackdropAmbient/.test(code));
 }, { static: true });
 
 test(["PAT-70", "PAT-46c", "PAT-34h", "PAT-71l", "STG-13"], "every module window keeps ⋮ and × as its last two title-bar controls, with × at the far right (Backstage, Stage Manager, Mark the face, Add backdrop, Add puppet)", async t => {

@@ -575,7 +575,7 @@ export function copyStage(name, { asSub = true, fromId = null } = {}) {
   });
 }
 
-/** The journal links to a stage name, in world journals (not the stages journal, not compendiums: STG-14). */
+/** The stage links to a stage name, in world journals (not the stages journal, not compendiums: STG-14). */
 function linkPages(names) {
   const out = [];
   const res = names.map(n => new RegExp(`@Stage\\[${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\]`, "g"));
@@ -590,7 +590,7 @@ function linkPages(names) {
 }
 
 /**
- * Rename (STG-14): unique names; offers (one question) to update journal links, and for a mother to rename its
+ * Rename (STG-14): unique names; offers (one question) to update stage links, and for a mother to rename its
  * sub-stages whose names start with the old name. `confirmFn` answers the question (the UI asks; tests may pass one).
  */
 export function renameStage(id, raw, { confirmFn = null } = {}) {
@@ -868,7 +868,7 @@ function installRemoveGuard() {
 }
 
 /* -------------------------------------------- */
-/*  The journal button (STG-17)                 */
+/*  The stage link (STG-17)                 */
 /* -------------------------------------------- */
 
 function enrichStage(match) {

@@ -25,7 +25,7 @@ import { onEscape } from "./escape-first.js";
 import { playEmotionOnce } from "./emotion-once.js";
 import { closeSearch, openSearch, searchBoxHTML, searchInUse } from "./menu-search.js";
 import { backToLive, currentStage, goBack, goNext, hasRehearsal, liveStage, newStage, nextStage, prevStage, revertCurrent, saveCurrent } from "./stages.js";
-import { openStageManager, promptCopy, promptRename } from "./stage-manager.js";
+import { copyStageLink, openStageManager, promptCopy, promptRename } from "./stage-manager.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const loc = (key, data) => data ? game.i18n.format(`PAT.${key}`, data) : game.i18n.localize(`PAT.${key}`);
@@ -65,6 +65,7 @@ export class Backstage extends ApplicationV2 {
       stageRevert: () => revertCurrent(),
       stageCopy: () => promptCopy(),
       stageList: () => openStageManager(),
+      stageLink: event => { const st = currentStage(); if ( st ) copyStageLink(st.id, { quick: event.shiftKey }); },   // STG-29: this stage's link (Shift: no question)
       stageRename: () => { const st = currentStage(); if ( st ) promptRename(st.id); },
       addBackdropTile: () => openAddBackdrop(),            // PAT-71l
       addPuppetTile: (event, target) => openAddPuppet(Number(target.dataset.spot)),   // PAT-34h
@@ -1263,7 +1264,7 @@ export class Backstage extends ApplicationV2 {
     bar.innerHTML = `<span class="pat-stagebar-dash">–</span><a class="pat-stagebar-name" data-action="stageRename" data-tooltip="${esc(`${name} · ${loc("Stages.RenameTip")}`)}">${esc(st.name)}${dirty ? `<span class="pat-sm-star" data-tooltip="${esc(loc("Stages.RehearsalTip"))}">*</span>` : ""}</a>`
       + ((seen && (seen.id !== st.id)) ? `<span class="pat-stagebar-seen">${esc(loc("Stages.PlayersSee", { name: seen.name }))}</span>` : "")
       + btn("stageSave", "fa-floppy-disk", "Stages.SaveTip", dirty && !live) + btn("stageNew", "fa-plus", "Stages.NewTip") + btn("stageCopy", "fa-clone", "Stages.CopyTip")
-      + btn("stageRevert", "fa-rotate-left", "Stages.RevertTip", dirty && !live) + btn("stageList", "fa-list", "Stages.ListTip");
+      + btn("stageRevert", "fa-rotate-left", "Stages.RevertTip", dirty && !live) + btn("stageLink", "fa-link", "Stages.LinkTip") + btn("stageList", "fa-list", "Stages.ListTip");
   }
 
   async _onRender(context, options) {
