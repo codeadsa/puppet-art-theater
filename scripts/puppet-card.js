@@ -916,7 +916,8 @@ export function cardFor(p) {
   const { actor, token } = puppetSource(p);
   if ( design.id !== NAME_ONLY_ID && showsFullCard(p, actor) ) {
     const r = fillTemplate(design.pc.template, { actor, token, label });
-    if ( !r.error ) return { st: design.pc, lines: r.lines, actor, token };
+    // A template that fills in as nothing (every line hidden) falls back to the name, so a character never loses its card.
+    if ( !r.error && r.lines.length ) return { st: design.pc, lines: r.lines, actor, token };
   }
   return { st: builtinDesigns()[0].pc, lines: label ? [{ align: null, size: 1, gap: false, parts: [[{ t: "text", s: label }]] }] : [], actor, token };
 }
@@ -933,8 +934,11 @@ export function floorReserved() {
 }
 const reservedCache = { key: null, h: 0 };
 
-/** CARD-26: how tall the floor bar must be on this screen: 64 px, or more when the cards need it. */
+/**
+ * CARD-26: how tall the floor bar must be on this screen: 64 px, or more when the cards need it, but never more than 40% of
+ * the screen's height (a very long template would otherwise push the puppets off the top).
+ */
 export function floorNeeded(base) {
   if ( !game.settings.get(MOD, "showLabels") ) return base;
-  return Math.max(base, Math.ceil(floorReserved() + 12));
+  return Math.max(base, Math.min(Math.ceil(floorReserved() + 12), Math.round(window.innerHeight * 0.4)));
 }
