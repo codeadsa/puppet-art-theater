@@ -1,4 +1,4 @@
-// The face features' artwork (PAT-47, 49): the approved prototype drawings (docs/face-lib.js),
+// The face features' artwork (PAT-47, 49): the approved prototype drawings (docs/face-lib.js; the prototype pages stay with the author),
 // split into parts (an eye, a brow, a mouth, a tear…) so each can pop, blink or flap on its own.
 // A part is drawn in its own local frame (rotated with the face by the sprite), in the picture's
 // pixel units, and turned into a small PIXI texture.

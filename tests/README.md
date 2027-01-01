@@ -7,12 +7,12 @@ Tests that drive a **real Foundry** (a GM and a player, in two headless Edge bro
 ## Setup (once)
 The tests run against a **separate copy** of Foundry's data, never your campaign world:
 
-* Data folder `<test data folder>` with the `pf2e` system, the module junction-linked in, and a world `pat-test`
+* Data folder `<test data folder> (e.g. %LOCALAPPDATA%\FoundryVTT_PAT_Test)` with the `pf2e` system, the module junction-linked in, and a world `pat-test`
   (users `Gamemaster` (no password) and `Player 1` (password `p1`, owns the actor "Hero One"), actors `NPC A`–`NPC F`, one scene with their tokens).
 * `fixtures/*.png` are copied to `Data\pat-test-art\` (a tall, a wide and a rectangular picture, three backdrops of different shapes) plus
   `granny.webp` (a portrait with a detectable face; any portrait with a face will do).
 * Start it on port 30011:
-  `node "C:\games\FoundryVTT-WindowsPortable-14\App\resources\app\main.js" --dataPath=<test data folder> --port=30011 --world=pat-test --noupnp --noupdate`
+  `node "<Foundry install>\resources\app\main.js" --dataPath=<test data folder> --port=30011 --world=pat-test --noupnp --noupdate`
 
 ## Run
 ```
