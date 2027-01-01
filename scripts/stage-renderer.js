@@ -1,4 +1,4 @@
-// Draws the stage (step 1.6): enabled puppets in their spots, labels, mirror, transitions,
+// Draws the stage (step 1.6): enabled puppets in their spots, puppet cards, mirror, transitions,
 // and the GM-only Preview. Its own PIXI surface inside the stage layer (§10), over the map
 // and under Foundry's interface (PAT-66a); it only redraws while something animates.
 // Every client draws from the saved stage, so players see the transitions too.
@@ -17,6 +17,7 @@ import { BACKDROP_FX, activeBackdropImg, backdropFxShown, shownEmotion } from ".
 import { FxManager } from "./backdrop-fx.js";
 import { addMapWarp, clearMapFx, mapFxState, removeMapWarp, shakeMap } from "./map-fx.js";
 import { onEscape } from "./escape-first.js";
+import { CardView, cardFor, cardScale, floorNeeded, floorReserved } from "./puppet-card.js";
 
 const CHANNEL = `module.${MOD}`;
 import { initActorLineup, setLineupVisible } from "./actor-lineup.js";
@@ -116,9 +117,28 @@ function usableWidth() {
   return (left > 0) && (left < W) ? left : W;
 }
 
-/** PAT-30: the floor bar is a fixed 64 px (no setting); each screen moves it up or down with its own lift (PAT-30c). */
+/**
+ * PAT-30: the floor bar is 64 px (no setting); each screen moves it up or down with its own lift (PAT-30c).
+ * CARD-26: it grows by itself to fit the active design's full card, at this screen's size, and the change animates.
+ */
 const FLOOR_BAR = 64;
-const floorHeight = () => FLOOR_BAR;
+let floorNow = null;                                   // the bar's height now (while it animates to a new one)
+const floorHeight = () => floorNow ?? (floorNow = floorNeeded(FLOOR_BAR));
+let floorGen = 0;
+/** Move the bar to the height the active design needs; `animate` glides it (and the puppets on it) there. */
+function updateFloorHeight({ animate = false } = {}) {
+  const to = floorNeeded(FLOOR_BAR);
+  const from = floorHeight();
+  if ( Math.abs(to - from) < 0.5 ) return;
+  const gen = ++floorGen;
+  if ( !animate || !mode ) { floorNow = to; drawFloor(); relayout(); return; }
+  tween({ duration: 450, ease: easeInOut, update: k => {
+    if ( gen !== floorGen ) return;
+    floorNow = from + ((to - from) * k);
+    drawFloor();
+    relayout();
+  } });
+}
 /** PAT-30c: this screen's own lift (px): the floor bar and the puppets on it sit this much higher. */
 const stageRaise = () => Math.max(0, Number(raiseOverride ?? game.settings.get(MOD, "stageRaise")) || 0);
 
@@ -285,15 +305,10 @@ class PuppetView {
     this.body = new PIXI.Container();
     this.sprite = new PIXI.Sprite(PIXI.Texture.EMPTY);
     this.sprite.anchor.set(0.5, 1);
-    this.label = new PIXI.Container();
-    this.labelBg = new PIXI.Graphics();
-    this.labelText = new PIXI.Text("", {
-      fontFamily: "Signika, sans-serif", fontSize: 18, fill: "#ffffff",
-      align: "center"
-    });
-    this.labelText.resolution = window.devicePixelRatio || 1;
-    this.labelText.anchor.set(0.5, 0.5);
-    this.label.addChild(this.labelBg, this.labelText);
+    // The puppet card (CARD-nn), where the name label used to be; its origin is the card's top centre.
+    this.card = new CardView({ tween });
+    this.label = this.card.root;
+    this.cardText = "";
     // Rim light (PAT-24a), for cut-out art: a warm-white copy of the silhouette just behind the picture,
     // nudged toward a light at the top left, so a bright edge shows along the top and left sides;
     // a vertical fade (mask) keeps it to the upper part, like a spotlight catching the figure.
@@ -451,19 +466,10 @@ class PuppetView {
       this.rimFade.width = g.w + (2 * pad);
       this.rimFade.height = (g.h + pad) * 0.62;           // fades out about 60% of the way down
     }
-    // Label (PAT-21, 21b, 21d): global switch, per-puppet hide, text.
-    const text = effectiveLabel(p);
-    const show = game.settings.get(MOD, "showLabels") && !p.hideLabel && !!text;
+    // Puppet card (PAT-21, 21b, 21d; CARD-nn): the master switch, the puppet's own Hide, then the card itself.
+    const show = game.settings.get(MOD, "showLabels") && !p.hideLabel && !!effectiveLabel(p);
     this.label.visible = show;
-    if ( show ) {
-      if ( this.labelText.text !== text ) this.labelText.text = text;
-      const tw = this.labelText.width + 16;
-      const th = this.labelText.height + 4;
-      this.labelBg.clear().beginFill(0x000000, 0.75).drawRoundedRect(-tw / 2, -th / 2, tw, th, 4).endFill();
-      const bar = floorHeight();
-      // With a floor bar the label sits inside it, below the image; without one, just above the bottom edge.
-      this.label.position.set(0, bar >= th + 4 ? bar / 2 : -6 - (th / 2));
-    }
+    if ( show ) this.refreshCard();
     if ( slideTo && this.root.visible && ((Math.abs(this.root.x - g.cx) > 0.5) || (this.lastW && (Math.abs(this.lastW - g.w) > 0.5))) ) {
       // The stage rescaled (someone entered or left) or it moved: glide there, and grow or shrink from the feet.
       const from = this.root.x;
@@ -491,6 +497,21 @@ class PuppetView {
     this.placeBubble();
     this.refreshBokeh();
     if ( this.dimK > 0 ) this.refreshDim();            // the shrink is in pixels, so redo it at the new size
+  }
+
+  /**
+   * Draw the card for this viewer (CARD-20) and place it in the floor bar (CARD-26): at the top of the room the active
+   * design reserves, which sits in the middle of the bar, so a name-only card is centred as the label always was.
+   */
+  refreshCard() {
+    const g = this.geom;
+    if ( this.destroyed || !g || !this.label.visible ) return;
+    const { st, lines } = cardFor(this.data);
+    this.card.draw(st, lines, { s: cardScale(), puppetW: g.w, spotW: usableWidth() / SPOTS, resolution: window.devicePixelRatio || 1 });
+    this.cardText = lines.map(l => l.parts.map(part => part.filter(x => x.t === "text").map(x => x.s).join(" ")).join(" | ")).join("\n");
+    const bar = floorHeight(), h = this.card.height;
+    const room = Math.max(h, floorReserved());
+    this.label.position.set(0, bar >= h + 4 ? Math.max(2, (bar - room) / 2) : -6 - h);
   }
 
   /* ---- bokeh (PAT-24a): the scenery right around the figure out of focus ---- */
@@ -904,7 +925,7 @@ export function stageSnapshot() {
       mover: { x: num(v.mover.x), y: num(v.mover.y), sx: num(v.mover.scale.x), sy: num(v.mover.scale.y), rot: num(v.mover.rotation) },
       body: { alpha: num(v.body.alpha), x: num(v.body.x), y: num(v.body.y), sx: num(v.body.scale.x), sy: num(v.body.scale.y), skew: num(v.body.skew.x), rot: num(v.body.rotation) },
       dimFilter: !!v.spotWrap.filters?.length, wrapScale: num(v.spotWrap.scale.x),
-      label: { visible: !!v.label.visible, text: v.labelText.text, y: num(v.label.y) },
+      label: { visible: !!v.label.visible, text: v.cardText, y: num(v.label.y + (v.card.height / 2)), h: num(v.card.height), w: num(v.card.width) },
       edge: { rim: !!v.rim.visible, glow: !!v.glow.visible, bokeh: !!v.bokehBg.visible },
       dim: num(v.dimK), bubble: !!v.bubble.visible, emotion: v.emotionKey || "", pendingPlay: !!v.pendingPlay,
       playing: v.player?.def?.id ?? "", heldIcon: !!v.player?.held, faceEmotion: v.face?.emotion ?? "",
@@ -1440,6 +1461,7 @@ export function initStageRenderer() {
 
   window.addEventListener("resize", () => {
     app.renderer.resize(window.innerWidth, window.innerHeight);
+    floorNow = floorNeeded(FLOOR_BAR);                  // CARD-25: card sizes follow the window's height
     drawFloor();
     backdrops.layout();
     fx.layout();
@@ -1469,6 +1491,7 @@ export function initStageRenderer() {
   Hooks.on("canvasTearDown", () => clearMapFx());       // PAT-67a: a new scene: nothing of an effect is left on the old map
   Hooks.on(`${MOD}.refreshStage`, () => {
     syncStage();                                        // e.g. the default backdrop changed
+    updateFloorHeight({ animate: true });               // CARD-26: a new design or Card scale glides the bar to its new height
     drawFloor();
     relayout();
     for ( const v of views.values() ) { v.refreshDim(); v.applyFrame(); v.face?.refresh(); }
@@ -1477,6 +1500,13 @@ export function initStageRenderer() {
   // A picture's face was found (or not): frame, face features, effect and bubble positions.
   Hooks.on(FACE_HOOK, () => { for ( const v of views.values() ) v.applyFrame(); kick(); });
   Hooks.on(SPEAKER_HOOK, () => updateSpeech());
+  // CARD-22: a character's card follows its actor, items, effects and token, batched so a burst redraws once.
+  let cardTimer = null;
+  const refreshCards = () => {
+    clearTimeout(cardTimer);
+    cardTimer = setTimeout(() => { for ( const v of views.values() ) v.refreshCard(); kick(); }, 60);
+  };
+  for ( const hook of ["updateActor", "updateToken", "createItem", "updateItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"] ) Hooks.on(hook, refreshCards);
   // PAT-67a: one-time actions the GM plays reach every player once.
   game.socket.on(CHANNEL, msg => {
     if ( (msg?.type === "bdAction") && !game.user.isGM ) playBackdropAction(msg.key, msg.degree);

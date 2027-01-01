@@ -3,6 +3,7 @@
 // registered now too, so the list is complete from the start (step 1.1).
 import { MOD, PUPPET_DURATIONS, BACKDROP_DURATIONS, DEFAULT_BACKDROP } from "./constants.js";
 import { reloadState } from "./state.js";
+import { BUILTIN_CHOICES, NAME_ONLY_ID } from "./puppet-card.js";
 
 const L = key => `PAT.Settings.${key}`;
 
@@ -24,6 +25,14 @@ export function registerSettings() {
   game.settings.register(MOD, "stageRaise", { name: "PAT.Settings.stageRaise.Name", hint: "PAT.Settings.stageRaise.Hint",
     scope: "client", config: true, type: Number, default: 50, range: { min: 0, max: 300, step: 2 }, onChange: refresh });
   world("showLabels", { type: Boolean, default: true, onChange: refresh });
+  // Puppet cards (docs/puppet-card.md): the active design (CARD-37), who sees the full card (CARD-20), and each
+  // player's own card size (CARD-25).
+  world("puppetCardActive", { type: String, default: NAME_ONLY_ID, choices: BUILTIN_CHOICES, onChange: refresh });
+  world("puppetCardWho", { type: String, default: "everyone", onChange: refresh, choices: {
+    everyone: "PAT.Settings.puppetCardWho.Choices.everyone", owner: "PAT.Settings.puppetCardWho.Choices.owner",
+    nobody: "PAT.Settings.puppetCardWho.Choices.nobody" } });
+  game.settings.register(MOD, "puppetCardScale", { name: "PAT.Settings.puppetCardScale.Name", hint: "PAT.Settings.puppetCardScale.Hint",
+    scope: "client", config: true, type: Number, default: 1, range: { min: 0.5, max: 2, step: 0.05 }, onChange: refresh });
   world("puppetEdge", { type: String, default: "rim", onChange: refresh, config: false, choices: {   // PAT-24a: chosen in Backstage's bottom panel
     none: "PAT.Settings.puppetEdge.Choices.none", glow: "PAT.Settings.puppetEdge.Choices.glow", rim: "PAT.Settings.puppetEdge.Choices.rim",
     bokeh: "PAT.Settings.puppetEdge.Choices.bokeh" } });

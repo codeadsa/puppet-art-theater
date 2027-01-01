@@ -464,7 +464,10 @@ All listed directly under Game Settings → Configure Settings → Puppet Art Th
 | Setting | Type | Default | From |
 |---|---|---|---|
 | Puppet max height (% of screen height) | number | 40 | PAT-23 |
-| Show name labels under puppets | on/off | on | PAT-21 |
+| Show puppet cards | on/off | on | PAT-21; `puppet-card.md` CARD-01 |
+| Active puppet card design | the built-in designs (later also your own) | Name only | CARD-37 |
+| Full card shown to | Everyone / Only its owner and the GM / Nobody (name only) | Everyone | CARD-20 |
+| Card size on this screen (each player's own) | number 0.5–2 | 1 | CARD-25 |
 | Puppet edge on cut-out art (in Backstage's bottom panel, not Configure Settings) | None / Dark outline / Rim light / Bokeh | Rim light | PAT-24a |
 | Activate stage when first puppet is added | on/off | on | PAT-32c / 32e |
 | Hide stage when the scene changes | on/off | off | PAT-72 |
@@ -496,7 +499,7 @@ All listed directly under Game Settings → Configure Settings → Puppet Art Th
 | Duration: Slide / Fade / Rise / Pop / Walk up / Flip (sec) | 6 numbers | 0.8 / 0.5 / 0.7 / 0.45 / 1.6 / 0.7 | PAT-39a |
 | Duration: backdrop Crossfade / Black fade / Slide left / Slide right / Slide up / Slide down (sec) | 6 numbers | 0.8 / 1.0 / 1.0 / 1.0 / 1.0 / 1.0 | PAT-39a |
 
-41 settings are listed in all (the floor bar height setting was removed in v1.1.0: the bar is a fixed 64 px, PAT-30). Cut has no duration setting (it's always instant).
+44 settings are listed in all (v1.1.0: the floor bar height setting was removed, as the bar is a fixed 64 px, PAT-30; the three puppet card settings were added). Cut has no duration setting (it's always instant).
 
 Not shown in the list (stored behind the scenes): the stage state itself (Stopped or Live, the roster with each puppet's spot, eye, emotion, mirror, label settings and spotlight, the backdrop row and the active backdrop) and Backstage's current choices (puppet transition, speed, backdrop transition; starting as Fade, Normal and Crossfade), so they're remembered between sessions.
 

@@ -203,8 +203,21 @@
         "Hint": "Moves the floor bar and the puppets standing on it up or down, on your screen only: higher to clear a toolbar along the bottom of your screen, lower if there is none. The stage moves as you drag; with no stage showing, an example of your character appears so you can see it. 0 = right at the bottom. Default: 50."
       },
       "showLabels": {
-        "Name": "Show name labels under puppets",
-        "Hint": "Master switch for all puppet labels. Each puppet can still hide its own label in Backstage. Default: on."
+        "Name": "Show puppet cards",
+        "Hint": "Master switch for the card (name plate) under every puppet. Each puppet can still hide its own card in Backstage. Default: on."
+      },
+      "puppetCardActive": {
+        "Name": "Active puppet card design",
+        "Hint": "What the cards under player characters show: their name, or live values such as AC, HP and level. Every other puppet shows just its name. Default: Name only."
+      },
+      "puppetCardWho": {
+        "Name": "Full card shown to",
+        "Hint": "Who sees a player character's full card; everyone else sees just the name. Default: Everyone.",
+        "Choices": { "everyone": "Everyone", "owner": "Only its owner and the GM", "nobody": "Nobody (name only)" }
+      },
+      "puppetCardScale": {
+        "Name": "Card size on this screen",
+        "Hint": "Makes the puppet cards bigger or smaller on your screen only (cards already grow and shrink with your screen, like the puppets). Default: 1."
       },
       "puppetEdge": {
         "Name": "Puppet edge on cut-out art",
@@ -983,6 +996,19 @@
       "lightning": "thunder, storm, bolt, zap, strike",
       "shockwave": "blast, explosion, impact, boom, pulse",
       "spiritSwirl": "magic, vortex, spirits, summoning, ghosts, swirl"
+    },
+    "Card": {
+      "Level": "Level",
+      "Abil": { "str": "Str", "dex": "Dex", "con": "Con", "int": "Int", "wis": "Wis", "cha": "Cha" },
+      "Design": {
+        "NameOnly": "Name only",
+        "NameHp": "Name + HP bar",
+        "ClassicPf2e": "Classic (PF2e)",
+        "ClassicDnd5e": "Classic (D&D 5e)",
+        "ClassicGeneric": "Classic (Generic)",
+        "StatPf2e": "Stat block (PF2e)",
+        "StatDnd5e": "Stat block (D&D 5e)"
+      }
     }
-  }
+}
 }

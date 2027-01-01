@@ -65,7 +65,7 @@ Words like Stage Manager (the GM), puppet actors (players), Backstage, spot, eye
 | CARD-22 | **Live:** the card refreshes when its character changes (HP, level, class, items gained or lost) and when its token changes (its bar attributes, or a rename, PAT-21c), batched so a burst of changes redraws once. Bars slide to their new value rather than jumping. | Agreed |
 | CARD-23 | **It follows its puppet:** it dims and shrinks with the puppet during a spotlight, stays readable (not mirrored) when the puppet is mirrored, sits clear of emotion effects, and shows for cameos from the Actor Lineup like any puppet. | Agreed |
 | CARD-24 | **Crowding:** every card is capped at **its spot's width** (the same share of the screen its puppet may use, PAT-30b), whatever its width setting (CARD-29). Text that doesn't fit ends in "…". When many puppets stand side by side, all cards shrink alike, so Fixed cards still match each other. | Agreed |
-| CARD-25 | **Sizes follow the screen, as puppets do:** puppets are sized by screen height (PAT-23), so a card's sizes are too. Every size in a design (font, frame, padding, the bar's minimum width) is given at **design size**, as it looks on a **1080-pixel-high** screen, and is multiplied by *screen height ÷ 1080*, then by **Card scale on this screen**: a **per-player** setting (default 1, from 0.5 to 2), like Raise the stage on this screen (PAT-30c), so a player on a small laptop can enlarge the cards without changing anyone else's (13 px at design size is only 9 px on a 1366×768 screen). A card then keeps the same proportions under its puppet on a 1366 laptop, a 1080p monitor and a 1440p or 4K screen. The **Font** is chosen in the designer, including fonts added in Foundry's font settings (a parchment plate wants a serif). Measured 2026-12-31: half-body art (3:4) is drawn 219 / 307 / 410 px wide on 1366×768 / 1920×1080 / 2560×1440, limited by its spot's width. | Agreed |
+| CARD-25 | **Sizes follow the screen, as puppets do:** puppets are sized by screen height (PAT-23), so a card's sizes are too. Every size in a design (font, frame, padding, the bar's minimum width) is given at **design size**, as it looks on a **1080-pixel-high** screen, and is multiplied by *screen height ÷ 1080*, then by **Card scale on this screen** (in the settings list: *Card size on this screen*): a **per-player** setting (default 1, from 0.5 to 2), like Raise the stage on this screen (PAT-30c), so a player on a small laptop can enlarge the cards without changing anyone else's (13 px at design size is only 9 px on a 1366×768 screen). A card then keeps the same proportions under its puppet on a 1366 laptop, a 1080p monitor and a 1440p or 4K screen. The **Font** is chosen in the designer, including fonts added in Foundry's font settings (a parchment plate wants a serif). Measured 2026-12-31: half-body art (3:4) is drawn 219 / 307 / 410 px wide on 1366×768 / 1920×1080 / 2560×1440, limited by its spot's width. | Agreed |
 | CARD-25a | **Font size:** each design has a **Font size** (px at design size; *Name only* 18, the size of today's label; the other built-ins 13). A line starting with `[large]` (1.25×) or `[small]` (0.8×) is drawn bigger or smaller; they combine with the alignment pieces, e.g. `[large][center]{{name}}`. The framed built-ins put `[large]` on the name line (about 16 px). Previewed 2026-12-31 in Signika on both test plates: a 16 px name over 13 px lines reads best. | Agreed |
 | CARD-26 | **Where it sits:** inside the floor bar, centred under its puppet, at the top of the bar, as the label is now (PAT-21). The bar is 64 px (PAT-30, no setting) and **grows by itself** to fit the active design's **full template**: every line counted as if none were hidden (CARD-17), at the current size (screen height and Card scale, CARD-25). So the bar's height **doesn't depend on what a viewer may see** (the full card or the name only, CARD-20; viewers differ only by their own screen size and Card scale), doesn't move when a line such as "Dying" appears, and puppets never change height mid-scene; hidden lines just leave empty space below the card. Only switching designs, a viewer changing their own Card scale or resizing their window changes the bar's height (on that screen), and that change **animates**. Each person's own lift (PAT-30c) moves the whole thing up or down on their screen. **No floor bar** (a cameo on a stopped stage, PAT-95): the card sits just above the bottom edge, as the label does today. | Agreed |
 
@@ -74,7 +74,7 @@ Words like Stage Manager (the GM), puppet actors (players), Backstage, spot, eye
 | ID | Requirement | Status |
 |---|---|---|
 | CARD-27 | **Text alignment:** a designer setting for the whole card, **Left / Centre / Right** (default Centre, like today's label). A line can override it by starting with `[left]`, `[center]` or `[right]`, e.g. the name centred with the stats left-aligned below it. | Agreed |
-| CARD-28 | **Columns on one line:** the divider `[\|]` splits a line into parts, **up to three** (two dividers): `A [\|] B` puts A on the left and B on the right; `A [\|] B [\|] C` puts A left, B **centred**, C right; an empty part leaves its place empty, so `A [\|] B [\|]` is left + centre and `[\|] B [\|] C` is centre + right. E.g. `[fa-shield] {{system.attributes.ac.value}} [\|] [fa-heart] {{system.attributes.hp.value}} [\|] [fa-bolt] {{system.attributes.speed.total}}`. The middle part is centred **on the card** (not in the space between its neighbours), so with a Fixed width (CARD-29) middle values line up from row to row and across cards. If parts would overlap, the middle one gives way first and ends in "…"; left and right stay whole. Lines without a divider follow the card's alignment or their own `[left]` / `[center]` / `[right]` (CARD-27). Columns keep cards shorter, so the floor bar grows less (CARD-26). A third divider on a line is ignored (shown as text). | Agreed |
+| CARD-28 | **Columns on one line:** the divider `[\|]` splits a line into parts, **up to three** (two dividers): `A [\|] B` puts A on the left and B on the right; `A [\|] B [\|] C` puts A left, B **centred**, C right; an empty part leaves its place empty, so `A [\|] B [\|]` is left + centre and `[\|] B [\|] C` is centre + right. E.g. `[fa-shield] {{system.attributes.ac.value}} [\|] [fa-heart] {{system.attributes.hp.value}} [\|] [fa-bolt] {{system.movement.speeds.land.value}}`. The middle part is centred **on the card** (not in the space between its neighbours), so with a Fixed width (CARD-29) middle values line up from row to row and across cards. If parts would overlap, the middle one gives way first and ends in "…"; left and right stay whole. Lines without a divider follow the card's alignment or their own `[left]` / `[center]` / `[right]` (CARD-27). Columns keep cards shorter, so the floor bar grows less (CARD-26). A third divider on a line is ignored (shown as text). | Agreed |
 | CARD-29 | **Card width:** a designer setting, relative rather than in px:<br>• **Fit:** as wide as its widest line (*Name only* uses this, like today's label).<br>• **Match puppet:** a percentage of **its puppet's drawn width** (default 90%), like a plaque under a statue; a narrower puppet (full-body art) gets a narrower card. The default for the framed built-in designs. At 1080p that's about 275 px under half-body art, room for three columns.<br>• **Fixed:** a percentage of the **spot's width** (default 85%), so every card on stage is exactly the same width, even under narrower art.<br>Either way a card is capped at its spot's width (CARD-24); text too long for the width ends in "…". The card is always centred under its puppet and sits at the top of the floor bar, just under the puppet's feet. A cameo's card matches the cameo's size. | Agreed |
 
 ### The background
@@ -168,7 +168,7 @@ On small screens the fonts get small (9 px on 1366×768); that player sets their
 | `[bar1:hp] {{system.attributes.hp.value}}/{{system.attributes.hp.max}}` | green-yellow bar · 24/31 | empty red bar · 0/18 |
 | `{{#if (eq system.attributes.hp.value 0)}}[fa-skull] Dying{{/if}}` | (line hidden) | 💀 Dying |
 | `[fa-shield] {{system.attributes.ac.value}} [\|] [fa-heart] {{system.attributes.hp.value}}` | 🛡 19 ······ ❤ 24 | 🛡 15 ······ ❤ 0 |
-| `[fa-shield] {{system.attributes.ac.value}} [\|] [fa-heart] {{system.attributes.hp.value}} [\|] [fa-bolt] {{system.attributes.speed.total}}` | 🛡 19 ··· ❤ 24 ··· ⚡ 25 | 🛡 15 ··· ❤ 0 ··· ⚡ 20 |
+| `[fa-shield] {{system.attributes.ac.value}} [\|] [fa-heart] {{system.attributes.hp.value}} [\|] [fa-bolt] {{system.movement.speeds.land.value}}` | 🛡 19 ··· ❤ 24 ··· ⚡ 25 | 🛡 15 ··· ❤ 0 ··· ⚡ 20 |
 | `{{name}} [\|] Lv {{system.details.level.value}} [\|]` | Borin ··· Lv 3 ··· (left + centre) | … |
 | `Str {{numberFormat system.abilities.str.mod sign=true}}` | Str +4 | Str +0 |
 | `[gap]` | (an empty line, kept) | (an empty line, kept) |
@@ -213,7 +213,26 @@ To do **before building the template**:
 
 **Tests to write** (run only when told), in `r-puppet-card.mjs`: each row of [Filling in a template](#filling-in-a-template-card-11-card-13-card-17-card-19-card-28--pf2e); a value containing `<b>` or `&` shows literally; `{{delete}}` and `{{actor.update}}` fill in as nothing and change nothing; `{{name}}` follows a renamed token (PAT-21c); a broken template is refused with the error shown.
 
-**Result:** to be filled in here once checked.
+**Result (2026-12-31),** run in Node against the Handlebars Foundry v14 ships (4.7.10), with a stand-in document class (stored data, a getter, a getter using a private field, and `delete` / `update` methods), wrapped in the Proxy from item 2, compiled with `noEscape` and run with `allowProtoPropertiesByDefault: true, allowProtoMethodsByDefault: false`:
+
+| Template | Result | Item |
+|---|---|---|
+| `{{name}}` | the puppet's label ("Hooded Figure"), not the actor's name | 2 ✓ |
+| `{{actor.name}}` | the actor's name | 2 ✓ |
+| `{{class.name}}` | "Fighter" (a getter on the prototype) | 1 ✓ |
+| a getter that uses a private field | its value (the Proxy reads with the document itself as receiver) | 2 ✓ |
+| `{{delete}}`, `{{actor.update}}` | nothing; **neither method ran** | 1 ✓ |
+| `{{delete}}` with Foundry's own options (methods allowed) | **the method ran**: confirms the danger CARD-18 guards against | 1 ✓ |
+| `{{#if (eq system.hp.value 0)}}Dying{{/if}}` | "Dying" | ✓ |
+| `{{numberFormat system.ac.value sign=true}}` | "+15" | ✓ |
+| `{{no.such.path}}` | nothing | ✓ |
+| `A & B <b>x</b>` (as text) | shown as typed, not escaped | 3 ✓ |
+| `{{system.[hp].value}}` | the value: brackets inside `{{ }}` are Handlebars' own, so the piece pre-pass must skip `{{ … }}` | 4 (noted) |
+| `{{#if class}}X` (no `{{/if}}`) | a parse error, for the designer to show (CARD-16) | ✓ |
+
+**Item 7:** Foundry v14 ships **Font Awesome Pro 7.2.0**. The solid style is the family "Font Awesome 7 Pro" at weight 900 (`fa-solid-900.woff2`). An icon name is turned into its character at runtime by reading the CSS variable `--fa` of a hidden `<i class="fa-solid fa-NAME">`; no icon list is kept in the module. An unknown name has no `--fa`, so it shows nothing (CARD-12).
+
+Items 5 (caching) and 6 (refreshing the dropdown) are settled while building.
 
 ## Tests to write
 
@@ -306,17 +325,17 @@ Build stops after each phase for the Stage Manager to look. Tests are written wi
 - [x] Agree on this plan (2026-12-31).
 
 **Phase 1: the core** (cards usable with the built-in designs)
-- [ ] The Handlebars check (CARD-11); record the results in its section.
-- [ ] Template: Handlebars compile and fill in (methods blocked), the short pieces and PAT's helpers, empty lines and `[gap]`, drawing; `{{name}}` default identical to today's label.
-- [ ] Layout: alignment and per-line overrides, `[|]` columns (up to three), Fit / Match puppet / Fixed widths, font size with `[large]` / `[small]`; every size scaled by screen height and Card scale.
-- [ ] Bars: bar1/bar2 (token or prototype token) and two paths, colours, the 120 px minimum, sliding.
-- [ ] Game Settings: Show puppet cards, Active puppet card design (choices refreshed on open), Full card shown to (world), Card scale on this screen (per player); live refresh (actor and token).
-- [ ] Following the puppet (spotlight, mirror, cameos); crowding and the spot-width cap.
-- [ ] Floor bar: height from the active design's full template, per screen; animated when the design or scale changes; no-floor-bar cameos.
-- [ ] Built-in designs without frames (*Name only*, *Name + HP bar*, *Classic* PF2e / 5e / Generic, *Stat block* PF2e / 5e), words from the language file.
+- [x] The Handlebars check (CARD-11); results recorded in its section (2027-01-01).
+- [x] Template: Handlebars compile and fill in (methods blocked), the short pieces and PAT's helpers, empty lines and `[gap]`, drawing; `{{name}}` default identical to today's label.
+- [x] Layout: alignment and per-line overrides, `[|]` columns (up to three), Fit / Match puppet / Fixed widths, font size with `[large]` / `[small]`; every size scaled by screen height and Card scale.
+- [x] Bars: bar1/bar2 (token or prototype token) and two paths, colours, the 120 px minimum, sliding.
+- [x] Game Settings: Show puppet cards, Active puppet card design (choices refreshed on open), Full card shown to (world), Card scale on this screen (per player); live refresh (actor and token).
+- [x] Following the puppet (spotlight, mirror, cameos); crowding and the spot-width cap.
+- [x] Floor bar: height from the active design's full template, per screen; animated when the design or scale changes; no-floor-bar cameos.
+- [x] Built-in designs without frames (*Name only*, *Name + HP bar*, *Classic* PF2e / 5e / Generic, *Stat block* PF2e / 5e), words from the language file.
 - [ ] A **D&D 5e test world** (the dnd5e system installed in the test Foundry) for the 5e built-in designs.
-- [ ] Existing worlds: *Name only* identical to today's label at 1080p (CARD-40).
-- [ ] Phase 1 tests written.
+- [x] Existing worlds: *Name only* identical to today's label at 1080p (CARD-40): checked 2027-01-01 in the test Foundry (centred 32 px below the feet, 25 px tall).
+- [x] Phase 1 tests written: `tests/suites/za-puppet-card.mjs` (not run yet).
 
 **Phase 2: designs**
 - [ ] Puppet card designer window (menu button in Game Settings): design dropdown, template box, piece reference, live preview, Save / Save and make active / Cancel.
