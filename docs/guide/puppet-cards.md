@@ -112,7 +112,7 @@ A line that fills in as nothing (a value the character doesn't have, or an `{{#i
 
 ## Backgrounds
 
-Pick or upload any image with the file picker next to **Image**. No image means the dark box.
+Click **Upload…** next to **Image** to upload a picture from your computer: it goes into your world's `puppet-cards` folder (so it travels with the world's backups) and becomes the background at once. To use an image already in Foundry, choose it with the file picker button beside it. No image means the dark box.
 
 - **Fit: 9-slice (frames)** keeps a framed image's corners crisp however tall or wide the card gets: the image is cut into a 3×3 grid, the corners stay as drawn, the edges stretch, and the middle fills the rest. **Fit: Tile (textures)** repeats the image like wallpaper instead.
 - **Frame size** is how big the corners are drawn (20 px on a 1080p screen by default). A card is never shorter than its corners.

@@ -126,6 +126,7 @@ export class PuppetCardDesigner extends ApplicationV2 {
         <h4>${esc(loc("Background"))}</h4>
         <div class="pat-dz-grid">
           <label class="pat-dz-src">${esc(loc("Image"))} <input type="text" name="bgSrc" value="${esc(bg.src)}" placeholder="${esc(loc("ImageNone"))}">
+            <button type="button" data-act="upload" class="pat-dz-upload" data-tooltip="${esc(loc("UploadTip", { dir: uploadDir() }))}"><i class="fa-solid fa-upload"></i> ${esc(loc("Upload"))}</button>
             <button type="button" data-act="pick" data-tooltip="${esc(loc("PickTip"))}"><i class="fa-solid fa-file-image"></i></button>
             <button type="button" data-act="clearBg" data-tooltip="${esc(loc("ClearTip"))}" ${bg.src ? "" : "disabled"}><i class="fa-solid fa-xmark"></i></button></label>
           <label>${esc(loc("Fit"))} ${sel("bgFit", bg.fit, { slice: loc("FitSlice"), tile: loc("FitTile") })}</label>
@@ -272,6 +273,20 @@ export class PuppetCardDesigner extends ApplicationV2 {
           return foundry.utils.saveDataToFile(JSON.stringify(exportData(this.draft), null, 2), "application/json", file);
         }
         case "import": return this.#import();
+        case "upload": {
+          const input = document.createElement("input");
+          input.type = "file"; input.accept = "image/*";
+          input.addEventListener("change", async () => {
+            const file = input.files?.[0];
+            if ( !file ) return;
+            try {
+              const path = await uploadCardImage(file);
+              ui.notifications.info(loc("Uploaded", { path }));
+              await this.#setImage(path);
+            } catch(err) { ui.notifications.error(String(err?.message ?? err)); }
+          }, { once: true });
+          return input.click();
+        }
         case "pick": {
           const FP = foundry.applications.apps?.FilePicker?.implementation ?? FilePicker;
           return new FP({ type: "image", current: this.draft.pc.bg.src || "", callback: path => this.#setImage(path) }).render(true);
@@ -446,6 +461,24 @@ export class PuppetCardDesigner extends ApplicationV2 {
       });
     });
   }
+}
+
+/* -------------------------------------------- */
+/*  Upload (CARD-30)                             */
+/* -------------------------------------------- */
+
+/** Where Upload puts background images: inside the world, so they travel with its backups and exports. */
+export const uploadDir = () => `worlds/${game.world.id}/puppet-cards`;
+
+/** Upload an image file from the computer into the world's puppet-cards folder (made the first time); returns its path. */
+export async function uploadCardImage(file) {
+  if ( !file?.type?.startsWith("image/") ) throw new Error(loc("UploadNotImage"));
+  const FP = foundry.applications.apps?.FilePicker?.implementation ?? FilePicker;
+  const dir = uploadDir();
+  try { await FP.browse("data", dir); } catch(err) { await FP.createDirectory("data", dir); }
+  const res = await FP.upload("data", dir, file, {}, { notify: false });
+  if ( !res?.path ) throw new Error(loc("UploadFailed"));
+  return res.path;
 }
 
 /* -------------------------------------------- */

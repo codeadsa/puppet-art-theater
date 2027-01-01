@@ -1044,7 +1044,7 @@
         "Background": "Background",
         "Image": "Image",
         "ImageNone": "none: the dark box",
-        "PickTip": "Pick or upload an image",
+        "PickTip": "Choose an image already in Foundry (the file picker)", "Upload": "Upload…", "UploadTip": "Upload an image from your computer into {dir}", "Uploaded": "Uploaded {path}.", "UploadFailed": "The image couldn't be uploaded.", "UploadNotImage": "That file isn't an image.",
         "ClearTip": "No image (the dark box)",
         "Fit": "Fit",
         "FitSlice": "9-slice (frames)",

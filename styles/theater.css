@@ -590,6 +590,7 @@ body.pat-backdrop-up #token-hud, body.pat-backdrop-up #pf2e-hud-token, body.pat-
 .pat-designer .pat-dz-grid input[name=font] { width: 130px; }
 .pat-designer .pat-dz-src input[type=text] { width: 300px; }
 .pat-designer .pat-dz-src button { width: 28px; flex: 0 0 auto; }
+.pat-designer .pat-dz-src button.pat-dz-upload { width: auto; padding: 0 8px; }
 .pat-designer .pat-dz-canvas { background: repeating-conic-gradient(#3a3a3a 0% 25%, #2e2e2e 0% 50%) 50% / 16px 16px; border-radius: 4px; line-height: 0; }
 .pat-designer .pat-dz-hint { font-size: 0.85em; opacity: 0.75; margin: 4px 0; }
 .pat-designer .pat-dz-actor { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }

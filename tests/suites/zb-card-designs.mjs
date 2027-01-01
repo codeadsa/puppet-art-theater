@@ -125,3 +125,15 @@ test(["CARD-34"], "the Node tool guesses the bundled frames' insets (the same co
   t.check("slate: symmetric insets, about 150 across", slate.insets.l === slate.insets.r && Math.abs(slate.insets.l - 150) < 8, JSON.stringify(slate.insets));
   t.check("parchment: about 127 / 112, no crop", !parch.crop && Math.abs(parch.insets.l - 127) < 8, JSON.stringify(parch));
 }, { static: true });
+
+test(["CARD-30"], "Upload puts an image from the computer into the world's puppet-cards folder", async t => {
+  const r = await t.g(`${C} const blob = await (await fetch("pat-test-art/Card_ParchmentIron.jpg")).blob();
+    const path = await D.uploadCardImage(new File([blob], "zb-upload-test.jpg", { type: "image/jpeg" }));
+    let notImage = null; try { await D.uploadCardImage(new File(["hello"], "x.txt", { type: "text/plain" })); } catch(e) { notImage = e.message; }
+    const ok = (await fetch(path)).ok;
+    return { path, dir: D.uploadDir(), ok, notImage }`);
+  t.check("it lands in worlds/<world>/puppet-cards/", r.path.startsWith(r.dir + "/") && r.dir === "worlds/pat-test/puppet-cards", r.path);
+  t.check("…and can be loaded", r.ok);
+  t.check("a file that isn't an image is refused", !!r.notImage, r.notImage);
+  t.info("the uploaded test file (zb-upload-test.jpg) stays in the test world's puppet-cards folder; it's overwritten each run");
+});
