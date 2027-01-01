@@ -48,7 +48,7 @@ export function builtinDesigns() {
     level: "{{system.details.level.value}}", cls: "{{#if class}}: {{class.name}}{{/if}}",
     // CARD-13b: Focus Points, Dying and Wounded (only while above 0), Hero Points.
     counters: `[pips:system.resources.focus:img=${ICON_ROOT}/focus-star.svg] [|] [pips:system.attributes.dying:img=${ICON_ROOT}/skull.svg:hide0] [|] `
-      + `[pips:system.attributes.wounded:img=${ICON_ROOT}/blood-drop.svg:hide0] [|] [pips:system.resources.heroPoints:dice-d20:#d33]`
+      + `[pips:system.attributes.wounded:img=${ICON_ROOT}/blood-drop.svg:hide0] [|] [pips:system.resources.heroPoints:img=${ICON_ROOT}/d20.svg]`
   };
   const dnd = {
     ac: "{{system.attributes.ac.value}}", hp: hpDnd, speed: "{{system.attributes.movement.walk}}",

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Puppet Art Theater: Hero Point icon (a red d20, front view, its faces in shades of red). Drawn for the module. The card adds
+       the black outline (1.1 px), so the outer shape has no stroke of its own. -->
+  <polygon points="14,35 64,6 64,30" fill="#d83030" stroke="#5a0a0f" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="64,6 114,35 64,30" fill="#f04444" stroke="#5a0a0f" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="114,35 96,84 64,30" fill="#e03a3a" stroke="#5a0a0f" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="14,35 64,30 32,84" fill="#c42828" stroke="#5a0a0f" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="114,35 114,93 96,84" fill="#b11f1f" stroke="#5a0a0f" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="14,35 32,84 14,93" fill="#9e1a1a" stroke="#5a0a0f" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="96,84 114,93 64,122" fill="#a31c1c" stroke="#5a0a0f" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="32,84 64,122 14,93" fill="#8e1616" stroke="#5a0a0f" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="32,84 96,84 64,122" fill="#c22626" stroke="#5a0a0f" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="64,30 96,84 32,84" fill="#ff5a5a" stroke="#5a0a0f" stroke-width="3" stroke-linejoin="round"/>
+  <!-- a glint on the top face -->
+  <path d="M70 18 L96 34" stroke="#ffffff" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+</svg>
