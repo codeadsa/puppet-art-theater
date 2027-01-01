@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 (2026-12-31)
+
+### Changed
+- **Stage links:** the ⇩ Load icon in a journal's stage link (or Shift+click) now brings Backstage up showing the loaded stage, with its name flashing gold in the title bar, so you can see at once that it loaded and which stage it is. ▶ Go live still leaves the journal in view.
+
+### Guide
+- Each main guide page opens with a picture of where that part of Backstage is.
+- The Actor Lineup page explains why the lineup shows token images rather than portraits.
+- The README opens its Quick start with an "at a glance" GM screen and points GMs to the players' guide to hand out.
+
 ## 1.0.0 (2026-12-31)
 
 The first public release of Puppet Art Theater. Everything below is new.
