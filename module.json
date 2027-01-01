@@ -2,7 +2,7 @@
   "id": "puppet-art-theater",
   "title": "Puppet Art Theater",
   "description": "Character art on a live stage over your map: puppets (any image) that blink, talk and emote, over backdrops with weather, creatures, one-time effects and ambient sound, run by the GM from the Backstage window. Saved stages hold whole scenes: switch, freeze and go live with one click, from the Stage Manager or a journal link.",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "authors": [
     {
       "name": "codeadsa",

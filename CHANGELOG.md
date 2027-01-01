@@ -1,8 +1,10 @@
 # Changelog
 
-## 1.0.0 (not released yet)
+## 1.0.0 (2026-12-31)
 
-The first public release. Everything below is new.
+The first public release of Puppet Art Theater. Everything below is new.
+
+Install from Foundry's **Add-on Modules → Install Module** with the manifest URL `https://github.com/codeadsa/puppet-art-theater/releases/latest/download/module.json`. The full guide: [docs/guide](https://github.com/codeadsa/puppet-art-theater/tree/main/docs/guide).
 
 ### The stage
 - Any actor, token or image becomes a puppet, in one of six spots along the bottom of the screen. Each spot has a queue of up to four, and only one puppet per spot is visible at a time.
