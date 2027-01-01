@@ -12,7 +12,7 @@ Puppets come alive: they blink, their mouths move as they talk, and emotions are
 
 ---
 
-| One puppet, played once into each emotion |
+| Example emotions playing on a puppet |
 |:---:|
 | ![Pagma playing Rage, Confused, Beaming and Love](assets/media/pagma-emotions.webp) |
 

@@ -15,7 +15,7 @@ Character art on a live stage over your map: puppets that blink, talk and emote,
 
 ---
 
-| One backdrop… | …many moods |
+| An example backdrop… | …can express a variety of moods by adding filters |
 |:---:|:---:|
 | ![The forest backdrop](assets/media/forest-base.webp) | ![The same forest: stormy, birds and butterflies, warm, cold, dark, bloom](assets/media/forest-feels.webp) |
 
