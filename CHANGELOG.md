@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2027-01-01)
 
 ### New
 - **Zoom** for half-body pictures: a slider in Backstage (50–250%) zooms each picture's half-body frame in or out around the head, so everyone's bust can be the same size. It belongs to the picture, so every puppet and saved stage using it follows.
