@@ -1,0 +1,42 @@
+# Checks the bundled MediaPipe version against the OSV vulnerability database (https://osv.dev).
+# Dependabot can't do this: lib/mediapipe is a copy without a package.json.
+# The version is read from lib/mediapipe/README.md, so keep that table up to date.
+# The run fails when a known vulnerability is found or the check itself can't be done.
+name: Bundled library check
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  push:
+    branches: [main]
+    paths: ["lib/mediapipe/**", ".github/workflows/vendored-check.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  osv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Look up MediaPipe in OSV
+        shell: bash
+        run: |
+          name='@mediapipe/tasks-vision'
+          version=$(grep -oP '`@mediapipe/tasks-vision` \K[0-9]+(\.[0-9]+)+' lib/mediapipe/README.md | sort -u)
+          if [ "$(grep -c . <<< "$version")" -ne 1 ]; then
+            echo "::error::Expected exactly one MediaPipe version in lib/mediapipe/README.md, found: ${version//$'\n'/, }"
+            exit 1
+          fi
+          query=$(jq -n --arg n "$name" --arg v "$version" '{version: $v, package: {name: $n, ecosystem: "npm"}}')
+          result=$(curl -sS --fail --retry 3 https://api.osv.dev/v1/query -d "$query")
+          count=$(jq '.vulns // [] | length' <<< "$result")
+          if [ "$count" -gt 0 ]; then
+            jq -r '.vulns[] | "\(.id): \(.summary // "no summary") https://osv.dev/vulnerability/\(.id)"' <<< "$result"
+            echo "::error::$name $version has $count known vulnerabilities"
+            exit 1
+          fi
+          echo "$name $version: no known vulnerabilities"
