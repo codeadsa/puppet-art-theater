@@ -128,7 +128,7 @@ A backdrop covers the whole map, so vision, walls and fog don't matter while it'
 - Filters and creatures are drawn on the GPU: on a slow machine, use fewer at once.
 
 ## Install
-Not yet in Foundry's package browser. Once a release is out, install it from Foundry's **Add-on Modules → Install Module** with this manifest URL:
+In Foundry, open **Add-on Modules → Install Module** and paste this manifest URL into the **Manifest URL** box at the bottom, then click **Install**:
 
 ```
 https://github.com/codeadsa/puppet-art-theater/releases/latest/download/module.json
