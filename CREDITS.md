@@ -10,6 +10,10 @@ Puppet Art Theater was inspired by, or uses, the following works. Thank you to t
 
 Face and pose tracking uses Google's [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache License 2.0; see `lib/mediapipe/LICENSE`).
 
+## The module's own art
+
+All other art was made for this module and is covered by its licence: the emotions (`art/emotions/`: badges, effects and held poses), the puppet card icons (`art/card-icons/`), the default curtain backdrop (`art/default-backdrop.svg`), the Show emotion icon (`art/show-emotion.svg`) and the clapperboard icon. The backdrop Filters and Effects (weather, tints, particles, lightning and the rest) and the faces drawn on puppets are drawn by the module's own code.
+
 ## Creature sprite sheets
 
 Each creature is rendered from a 3D model into sprite sheets by the tools in `tools/sprites/`. All models are licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/).
