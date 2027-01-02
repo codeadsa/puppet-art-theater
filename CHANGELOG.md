@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 (2027-01-01)
 
 ### New
 - **Entrance cues:** give a backdrop an entrance cue, one or more one-time Effects (each at its own strength) that play once by themselves every time it appears, right after its transition: a thunderclap as the storm scene comes in. Set them with the **clapperboard** (a new open-clapperboard icon) beside each strength in the Effects list. With a backdrop selected, that list now opens even while the stage is Stopped, so cues can be set up before the show. A backdrop with an entrance cue shows a clapperboard on its thumbnail, beside the Filters icon. Each screen plays it when its own transition ends, so no one sees it twice and a reload doesn't replay it.
@@ -11,6 +11,7 @@
 - **Emotion search:** *frustrated* finds Anger.
 
 ### Guide
+- The Filters and Effects page has a new **Entrance cues** section and the Sound page an **Entrance cue sound** section, each with a new picture.
 - The players' guide shows all six of a player's settings in one picture, listed in the order the settings window shows them, and says that a stopwatch emotion ends on No emotion.
 - The README's download badges read **Downloads (latest version)** and **Total downloads**.
 
