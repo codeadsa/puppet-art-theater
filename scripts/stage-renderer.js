@@ -1016,7 +1016,7 @@ export function stageSnapshot() {
       playing: v.player?.def?.id ?? "", heldIcon: !!v.player?.held, faceEmotion: v.face?.emotion ?? "",
       cutout: !!v.cutout,
       face: v.face ? { talking: !!v.face.talking, flapping: !!v.face.flapping, expr: v.face.expr.length, bits: v.face.steam.length, bitsAlpha: Math.max(0, ...v.face.steam.map(b => b.alpha)), hasFace: !!v.face.face, lids: v.face.lids.length,
-        lidAlpha: Math.max(0, ...v.face.lids.map(l => l.alpha)), mouthLayer: num(v.face.mouthLayer.alpha), flapAlpha: v.face.flap ? num(v.face.flap.alpha) : null, mouthParts: v.face.mouthLayer.children.length, tint: v.face.tint } : null,
+        lidAlpha: Math.max(0, ...v.face.lids.map(l => l.alpha)), flapSx: v.face.flap?.part?.sx ?? 1, mouthLayer: num(v.face.mouthLayer.alpha), flapAlpha: v.face.flap ? num(v.face.flap.alpha) : null, mouthParts: v.face.mouthLayer.children.length, tint: v.face.tint } : null,
       spriteTint: v.sprite.tint
     };
   });

@@ -440,7 +440,7 @@ const EM_PER_D = 1.1;
  */
 export function oneEyePoints(eyes, eye, mouth, ang = 0) {
   const across = { x: Math.cos(ang), y: Math.sin(ang) }, down = { x: -Math.sin(ang), y: Math.cos(ang) };
-  const em = Math.max(4.4, ((mouth.x - eye.x) * down.x) + ((mouth.y - eye.y) * down.y));
+  const em = Math.max(5.5, ((mouth.x - eye.x) * down.x) + ((mouth.y - eye.y) * down.y));   // a mouth marked above the eye still gives a (tiny) face
   const d = em / EM_PER_D;
   const at = k => ({ x: eye.x + (across.x * d * k), y: eye.y + (across.y * d * k) });
   if ( eyes === "left" ) return { eyeL: { x: eye.x, y: eye.y }, eyeR: at(1) };
