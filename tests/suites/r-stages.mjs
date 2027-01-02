@@ -824,7 +824,7 @@ test(["STG-07", "PAT-71", "PAT-70"], "title bar: a slightly shaky click (3 px of
   t.check("dragging the empty part of the title bar moves Backstage", (moved.left - home.left) >= 20 && (moved.top - home.top) >= 10, JSON.stringify([home, moved]));
 });
 
-test(["STG-29", "STG-07", "STG-13", "STG-17"], "copy a stage link: the link icon on every Stage Manager row and in Backstage's title bar; the dialog is filled in with the stage's name; Shift+click copies at once; braces are refused", async t => {
+test(["STG-29", "STG-07", "STG-13", "STG-17"], "copy a stage link: the link icon on every Stage Manager row and in Backstage's title bar copies @Stage[name] at once, with no dialog (Shift+click the same)", async t => {
   await nameCurrent(t, "Castle gate");
   await makeStage(t, "The tavern", 1);
   // the clipboard is recorded (the test browser has no real clipboard permission)
@@ -832,48 +832,175 @@ test(["STG-29", "STG-07", "STG-13", "STG-17"], "copy a stage link: the link icon
   const clip = () => t.g(`return window.__clip.at(-1) ?? null`);
   const clips = () => t.g(`return window.__clip.length`);
   const at = sel => t.g(`const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find(x => x.getBoundingClientRect().width > 0); if ( !e ) return null; const b = e.getBoundingClientRect(); return { cx: b.x + b.width / 2, cy: b.y + b.height / 2 }`);
-  const press = async (sel, extra = {}) => { const r = await at(sel); if ( !r ) return false; await t.gm.click(r.cx, r.cy, extra); return true; };
-  const dialogText = async () => { await t.waitFor(t.gm, `!!document.querySelector("input[name=label]")`, 6000).catch(() => {}); return t.g(`return document.querySelector("input[name=label]")?.value ?? null`); };
-  const answer = async text => { await t.g(`const i = document.querySelector("input[name=label]"); i.value = ${JSON.stringify(text)}; return true`); await press(".application button[data-action=ok]"); await t.sleep(700); };
+  const press = async (sel, extra = {}) => { const r = await at(sel); if ( !r ) return false; await t.gm.click(r.cx, r.cy, extra); await t.sleep(800); return true; };
+  const dialog = () => t.g(`return [...foundry.applications.instances.values()].some(a => a.rendered && a.constructor.name === "DialogV2")`);
 
   await t.g(`await api.stages.openManager(); return true`);
   await t.waitFor(t.gm, `!!document.querySelector(".pat-stagemgr tr[data-id]")`, 8000);
   const counts = await t.g(`const rows = document.querySelectorAll(".pat-stagemgr tr[data-id]"); return { rows: rows.length, links: document.querySelectorAll(".pat-stagemgr tr[data-id] [data-act=link]").length }`);
   t.check("every row has the link icon (the live and current rows too)", counts.rows >= 2 && counts.links === counts.rows, JSON.stringify(counts));
   const row = `.pat-stagemgr tr[data-id="${await byName(t, "Castle gate")}"] [data-act=link]`;
+  const tip = await t.g(`return document.querySelector(${JSON.stringify(row)})?.dataset.tooltip ?? ""`);
+  t.check("its tooltip no longer mentions Shift+click", tip === "Copy a link to this stage for a journal page", tip);
 
-  await press(row);
-  t.check("click: the dialog asks for the link's text, filled in with the stage's name", (await dialogText()) === "Castle gate");
-  await answer("Enter the castle");
-  t.check("…Copy puts @Stage[name]{text} on the clipboard", (await clip()) === "@Stage[Castle gate]{Enter the castle}", String(await clip()));
-  t.check("…and a notice says what was copied", (await notes(t)).some(n => /Copied: @Stage\[Castle gate\]\{Enter the castle\}/.test(n)), JSON.stringify(await notes(t)));
-
-  await press(row); await dialogText();
-  await answer("Castle gate");
-  t.check("the stage's own name (unchanged): the short @Stage[name]", (await clip()) === "@Stage[Castle gate]", String(await clip()));
-
-  const n0 = await clips();
-  await press(row, { modifiers: 8 }); await t.sleep(800);
-  t.check("Shift+click: copied at once with the stage's name, no dialog", (await clips()) === n0 + 1 && (await clip()) === "@Stage[Castle gate]" && !(await t.g(`return !!document.querySelector("input[name=label]")`)), String(await clip()));
-
-  const n1 = await clips();
   await t.clearNotes(t.gm);
-  await press(row); await dialogText();
-  await answer("Go {now}");
-  t.check("braces in the text: refused with a notice, nothing copied", (await clips()) === n1 && (await notes(t)).some(n => /can't contain/.test(n)), JSON.stringify(await notes(t)));
+  const n0 = await clips();
+  await press(row);
+  t.check("click: @Stage[Castle gate] is copied at once", (await clips()) === n0 + 1 && (await clip()) === "@Stage[Castle gate]", String(await clip()));
+  t.check("…with no dialog", !(await dialog()));
+  t.check("…and a notice says what was copied", (await notes(t)).some(n => /Copied: @Stage\[Castle gate\]/.test(n)), JSON.stringify(await notes(t)));
+  await press(row, { modifiers: 8 });
+  t.check("Shift+click does the same", (await clips()) === n0 + 2 && (await clip()) === "@Stage[Castle gate]" && !(await dialog()), String(await clip()));
   await t.g(`await foundry.applications.instances.get(MOD + "-stage-manager")?.close(); return true`); await t.sleep(500);
 
   // Backstage's title bar: the current stage (The tavern)
   await t.g(`await api.openBackstage(); return true`);
   await t.waitFor(t.gm, `!!document.querySelector(".pat-backstage [data-action=stageLink]")`, 8000);
-  const n2 = await clips();
   await press(".pat-backstage [data-action=stageLink]");
-  t.check("the title bar's link icon: the dialog for the current stage", (await dialogText()) === "The tavern");
-  await t.g(`for ( const a of [...foundry.applications.instances.values()] ) if ( a.rendered && a.constructor.name === "DialogV2" ) await a.close(); return true`); await t.sleep(600);
-  t.check("…closing the dialog copies nothing", (await clips()) === n2);
-  await press(".pat-backstage [data-action=stageLink]", { modifiers: 8 }); await t.sleep(800);
-  t.check("…and Shift+click copies @Stage[The tavern] at once", (await clip()) === "@Stage[The tavern]", String(await clip()));
+  t.check("the title bar's link icon: @Stage[The tavern] at once, no dialog", (await clip()) === "@Stage[The tavern]" && !(await dialog()), String(await clip()));
   t.check("copying changed nothing: still on The tavern", (await cur(t)) === "The tavern");
+});
+
+test(["STG-29", "STG-17"], "a stage link with its own button text typed in the journal (@Stage[name]{text}) still works: the button reads the text and goes live with the stage", async t => {
+  await nameCurrent(t, "Castle gate");
+  await makeStage(t, "The tavern", 1);
+  const html = await t.g(`const e = await foundry.applications.ux.TextEditor.implementation.enrichHTML("<p>@Stage[Castle gate]{Enter the castle}</p>"); return e`);
+  t.check("the button's label reads 'Enter the castle', and the link points at Castle gate (found, not marked missing)", /class="pat-stage-act pat-stage-label"[^>]*>Enter the castle</.test(html) && /data-stage="Castle gate"/.test(html) && !/missing/.test(html), html.slice(0, 500));
+});
+
+/* ---------- Backdrop links (STG-30) and backdrop names (PAT-71m) ---------- */
+
+/** A journal "STG-30 links" with these paragraphs, open; waits for its links to draw. */
+async function linkJournal(t, lines) {
+  await t.g(`const old = game.journal.getName("STG-30 links"); if ( old ) await old.delete();
+    const j = await JournalEntry.create({ name: "STG-30 links", pages: [{ name: "Links", type: "text", text: { content: ${JSON.stringify(lines.map(l => `<p>${l}</p>`).join(""))} } }] });
+    await j.sheet.render(true); j.sheet.bringToFront?.(); return true`);
+  await t.waitFor(t.gm, `document.querySelectorAll(".pat-stage-link").length >= ${lines.length}`, 8000);
+  await t.sleep(300);
+}
+const dropJournal = t => t.g(`for ( const j of game.journal.filter(j => j.name === "STG-30 links") ) await j.delete(); return true`);
+const clickLink = async (t, i, act = "live", extra = {}) => {
+  const r = await t.g(`const e = document.querySelectorAll(".pat-stage-link")[${i}]?.querySelector('.pat-stage-act[data-act="${act}"]'); if ( !e ) return null; const b = e.getBoundingClientRect(); return { cx: b.x + b.width / 2, cy: b.y + b.height / 2 }`);
+  if ( r ) await t.gm.click(r.cx, r.cy, extra);
+  await t.sleep(1800); await settle(t);
+  return !!r;
+};
+/** Forest, saved with two backdrops (skull.svg active, mystery-man.svg), then Cave made current. */
+async function forestAndCave(t) {
+  await nameCurrent(t, "Forest");
+  await t.g(`await S.addBackdrop("icons/svg/skull.svg", { show: true }); await S.addBackdrop("icons/svg/mystery-man.svg"); return true`);
+  await g(t, `await ST.saveCurrent(); await ST.settled(); return true`);
+  await makeStage(t, "Cave", 1);
+}
+const bdId = (t, name) => t.g(`return S.backdropIdByName(St.getState(), ${JSON.stringify(name)})`);
+
+test(["PAT-71m"], "backdrop names: the file name, unique in the stage (ignoring case), a clash numbered 'night (2).jpg'; link-breaking characters swapped out; 'default' kept for the default backdrop; a new backdrop keeps its name", async t => {
+  const names = await t.g(`const m = S.backdropNames({ backdrops: [
+      { id: "a", img: "x/night.jpg" }, { id: "b", img: "y/night.jpg" }, { id: "c", img: "z/Night.JPG" }, { id: "d", img: "w/for[est]{1}:2.jpg" }, { id: "e", img: "q/default" } ] });
+    return Object.fromEntries(m)`);
+  t.check("night.jpg, then night (2).jpg, then Night (3).JPG", names.a === "night.jpg" && names.b === "night (2).jpg" && names.c === "Night (3).JPG", JSON.stringify(names));
+  t.check("[ ] { } become round brackets and : a dash", names.d === "for(est)(1)-2.jpg", names.d);
+  t.check("a picture called 'default' can't take the default backdrop's name", names.e === "default (2)", names.e);
+  await t.set("activateOnFirst", false);
+  await t.g(`await S.addBackdrop("icons/svg/skull.svg"); return true`);
+  const stored = await t.g(`return St.getState().backdrops.at(-1)?.name`);
+  t.check("a backdrop added now stores its name", stored === "skull.svg", String(stored));
+});
+
+test(["STG-30", "PAT-71m"], "the thumbnail's link icon: shown on hover (left edge, between Filters and the speaker); a click copies @Stage[stage:name] without selecting it; the default backdrop's link says 'default'", async t => {
+  await nameCurrent(t, "Forest");
+  await t.g(`await S.addBackdrop("icons/svg/skull.svg"); return true`);
+  await t.g(`window.__clip = []; game.clipboard.copyPlainText = async text => { window.__clip.push(text); }; return true`);
+  await t.g(`await api.openBackstage(); return true`);
+  await t.waitFor(t.gm, `!!document.querySelector(".pat-backstage .pat-bdthumb:not(.pinned)")`, 8000); await t.sleep(500);
+  const id = await bdId(t, "skull.svg");
+  const thumb = `.pat-backstage .pat-bdthumb[data-bd="${id}"]`;
+  const box = await t.g(`const b = document.querySelector('${thumb}').getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, cx: b.x + b.width / 2, cy: b.y + b.height / 2 }`);
+  const away = await t.g(`const b = document.querySelector(".pat-backstage .window-title").getBoundingClientRect(); return { cx: b.x + b.width / 2, cy: b.y + b.height / 2 }`);
+  await t.gm.move(away.cx, away.cy); await t.sleep(200);
+  t.check("not hovered: no link icon", await t.g(`return getComputedStyle(document.querySelector('${thumb} .pat-bd-link')).display === "none"`));
+  t.check("the tooltip shows the backdrop's name", (await t.g(`return document.querySelector('${thumb}').dataset.tooltip`)) === "skull.svg");
+  await t.gm.move(box.cx, box.cy); await t.sleep(300);
+  const icon = await t.g(`const e = document.querySelector('${thumb} .pat-bd-link'); const b = e.getBoundingClientRect(); return { shown: getComputedStyle(e).display !== "none", cx: b.x + b.width / 2, cy: b.y + b.height / 2 }`);
+  t.check("hovered: it shows on the left edge, halfway down", icon.shown && Math.abs(icon.cx - box.x) < 4 && Math.abs(icon.cy - box.cy) < 4, JSON.stringify({ icon, box }));
+  const before = (await t.state()).activeBackdrop;
+  await t.gm.move(icon.cx, icon.cy); await t.gm.click(icon.cx, icon.cy); await t.sleep(600);
+  t.check("click: @Stage[Forest:skull.svg] copied", (await t.g(`return window.__clip.at(-1) ?? null`)) === "@Stage[Forest:skull.svg]", String(await t.g(`return window.__clip.at(-1) ?? null`)));
+  t.check("…and the backdrop wasn't selected", (await t.state()).activeBackdrop === before);
+  const def = await t.g(`const m = await import("/modules/puppet-art-theater/scripts/stage-manager.js"); return await m.copyBackdropLink("default")`);
+  t.check("the default backdrop's link: @Stage[Forest:default]", def === "@Stage[Forest:default]", String(def));
+});
+
+test(["STG-30", "STG-17"], "backdrop links in a journal: 'Forest: skull.svg', 'Forest: Default backdrop'; a backdrop the stage doesn't have is red with ⚠; a stage named with a colon still links whole", async t => {
+  await forestAndCave(t);
+  await g(t, `await ST.newStage(); await ST.settled(); await ST.renameStage(ST.currentStage().id, "Act 1: Tavern"); await ST.settled(); return true`);
+  try {
+    await linkJournal(t, ["@Stage[Forest:skull.svg]", "@Stage[Forest:default]", "@Stage[Forest:gone.jpg]", "@Stage[Act 1: Tavern]", "@Stage[Forest:skull.svg]{Night in the forest}"]);
+    const r = await t.g(`return [...document.querySelectorAll(".pat-stage-link")].map(e => ({ stage: e.dataset.stage, bd: e.dataset.backdrop ?? null, label: e.querySelector(".pat-stage-label")?.textContent ?? e.textContent.trim(), missing: e.classList.contains("missing"), tip: e.dataset.tooltip ?? "" }))`);
+    t.check("@Stage[Forest:skull.svg] → 'Forest: skull.svg', found", r[0].stage === "Forest" && r[0].bd === "skull.svg" && r[0].label === "Forest: skull.svg" && !r[0].missing, JSON.stringify(r[0]));
+    t.check("@Stage[Forest:default] → 'Forest: Default backdrop', found (the module's curtain is set)", r[1].label === "Forest: Default backdrop" && !r[1].missing, JSON.stringify(r[1]));
+    t.check("@Stage[Forest:gone.jpg] → red, its tooltip naming the missing backdrop", r[2].missing && /Forest has no backdrop called "gone\.jpg"/.test(r[2].tip), JSON.stringify(r[2]));
+    t.check("@Stage[Act 1: Tavern] → the stage itself (the colon is part of its name)", r[3].stage === "Act 1: Tavern" && !r[3].bd && !r[3].missing, JSON.stringify(r[3]));
+    t.check("{text} still sets the button's words", r[4].label === "Night in the forest" && r[4].bd === "skull.svg", JSON.stringify(r[4]));
+  } finally { await dropJournal(t); }
+});
+
+test(["STG-30", "STG-16", "STG-08"], "▶ on a backdrop link from another stage: that stage goes live showing that backdrop, set in the same step (its own backdrop never active), and the save keeps it", async t => {
+  await forestAndCave(t);
+  try {
+    await linkJournal(t, ["@Stage[Forest:mystery-man.svg]"]);
+    await t.g(`window.__bdSeen = []; Hooks.on(St.STAGE_HOOK, () => { const s = St.getState(); window.__bdSeen.push([s.stageId, s.activeBackdrop, s.stage]); }); return true`);
+    await clickLink(t, 0, "live");
+    const s = await t.state(), man = await bdId(t, "mystery-man.svg"), skull = await bdId(t, "skull.svg");
+    t.check("Forest is current and live, with mystery-man.svg active", (await cur(t)) === "Forest" && s.stage === "showing" && !s.paused && s.activeBackdrop === man, JSON.stringify([await cur(t), s.stage, s.activeBackdrop, man]));
+    const forestId = await byName(t, "Forest");
+    const seen = await t.g(`return window.__bdSeen`);
+    t.check("skull.svg (Forest's saved backdrop) was never the active one on Forest", !seen.some(([id, bd]) => (id === forestId) && (bd === skull)), JSON.stringify(seen));
+    const saved = await savedOf(t, "Forest");
+    t.check("going live saved Forest with mystery-man.svg active", saved?.activeBackdrop === man, String(saved?.activeBackdrop));
+  } finally { await dropJournal(t); }
+});
+
+test(["STG-30", "STG-16"], "⇩ on a backdrop link loads the stage with that backdrop (nothing goes live); on the stage already current, only the backdrop changes", async t => {
+  await forestAndCave(t);
+  try {
+    await linkJournal(t, ["@Stage[Forest:mystery-man.svg]", "@Stage[Forest:skull.svg]"]);
+    await clickLink(t, 0, "load");
+    let s = await t.state();
+    t.check("⇩: Forest loaded, mystery-man.svg active, still Stopped", (await cur(t)) === "Forest" && s.activeBackdrop === (await bdId(t, "mystery-man.svg")) && s.stage === "stopped", JSON.stringify([await cur(t), s.activeBackdrop, s.stage]));
+    await t.g(`game.journal.getName("STG-30 links").sheet.bringToFront(); return true`); await t.sleep(300);
+    const puppets = Object.keys(s.puppets).sort().join();
+    await clickLink(t, 1, "load");
+    s = await t.state();
+    t.check("already on Forest: only the backdrop changed (skull.svg), the puppets untouched", (await cur(t)) === "Forest" && s.activeBackdrop === (await bdId(t, "skull.svg")) && Object.keys(s.puppets).sort().join() === puppets, JSON.stringify([s.activeBackdrop]));
+  } finally { await dropJournal(t); }
+});
+
+test(["STG-30"], "a backdrop link whose backdrop is gone still brings the stage up, with its own backdrop and a notice; the default link counts as missing while the setting is empty", async t => {
+  await forestAndCave(t);
+  try {
+    await linkJournal(t, ["@Stage[Forest:gone.jpg]"]);
+    await t.clearNotes(t.gm);
+    await clickLink(t, 0, "load");
+    const s = await t.state();
+    t.check("Forest loaded with its own backdrop (skull.svg)", (await cur(t)) === "Forest" && s.activeBackdrop === (await bdId(t, "skull.svg")), String(s.activeBackdrop));
+    t.check("…and a notice that the backdrop wasn't found", (await notes(t)).some(n => /has no backdrop called "gone\.jpg"/.test(n)), JSON.stringify(await notes(t)));
+    await t.set("defaultBackdrop", "");
+    const gone = await t.g(`return S.backdropIdByName(St.getState(), "default")`);
+    t.check("default backdrop turned off in the settings: the 'default' link finds nothing", gone === null, String(gone));
+  } finally { await dropJournal(t); }
+});
+
+test(["STG-30", "STG-14"], "renaming a stage updates its backdrop links too (and leaves another stage whose name starts the same alone)", async t => {
+  await forestAndCave(t);
+  await g(t, `await ST.newStage(); await ST.settled(); await ST.renameStage(ST.currentStage().id, "Forest:Night"); await ST.settled(); return true`);
+  try {
+    await linkJournal(t, ["@Stage[Forest]", "@Stage[Forest:skull.svg]", "@Stage[Forest:Night]"]);
+    await g(t, `await ST.renameStage(ST.stageByName("Forest").id, "Woods", { confirmFn: () => true }); await ST.settled(); return true`);
+    const text = await t.g(`return game.journal.getName("STG-30 links").pages.contents[0].text.content`);
+    t.check("@Stage[Forest] → @Stage[Woods], @Stage[Forest:skull.svg] → @Stage[Woods:skull.svg]", /@Stage\[Woods\]/.test(text) && /@Stage\[Woods:skull\.svg\]/.test(text), text);
+    t.check("…but @Stage[Forest:Night] (a stage of its own) is untouched", /@Stage\[Forest:Night\]/.test(text), text);
+  } finally { await dropJournal(t); }
 });
 
 test(["STG-17"], "stage link Load brings Backstage up on the loaded stage with its name flashing; Go live keeps the journal in view (Backstage stays closed)", async t => {

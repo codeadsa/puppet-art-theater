@@ -3,6 +3,7 @@
 ## 1.4.0 (unreleased)
 
 ### New
+- **Backdrop links:** copy a link to a backdrop with the new link icon on its thumbnail, and paste it into a journal: `@Stage[Forest:Night_Scene.jpg]` shows **▶ ⇩ Forest: Night_Scene.jpg** and goes live with that stage showing that backdrop. Backdrop names (their file names) are now unique within a stage: a second `night.jpg` becomes `night (2).jpg`. The default backdrop's link follows the module setting.
 - **Several tokens at once:** select tokens on the map, right-click one of them and click **Add to stage**. A small window asks: **Add to existing \<name\> stage** (they go in by the fill order, switched off, and the stage stays as it is, ready for you to arrange; one message for all of them) or **Show all in a new stage**. With one token, a click still adds it straight away.
 - **Show all in a new stage:** a new, automatically named stage with everyone visible (one per spot; past six, the rest wait behind), no backdrop, live straight away. **Shift+click** Add to stage goes straight there, no question. The stage you were on keeps its changes.
 - **Fill order setting:** **Both edges first, then the middle fills in** (1, 6, 2, 3, 4, 5, as before) or **Left to right** (1 to 6).
@@ -11,6 +12,7 @@
 - **Side views and cyclopes:** a face can have just one visible eye. Pictures facing well to one side are recognised by themselves; in **Mark face… / Adjust face…** a new **Eyes** row picks **Both**, **Facing left**, **Facing right** or **One (in the middle)**. The puppet blinks with the eye that's there, emotions draw only on it (no lid, brow or tear floating on a hidden eye), and on a side view mouths are drawn narrower, turned the way the face looks. Pictures already checked are looked at again once, to spot side views.
 
 ### Changed
+- **Copy stage link** copies `@Stage[name]` straight away, with no dialog asking for the button's text (stage names are unique, so the name is enough). For other words on the button, type them in the journal: `@Stage[name]{text}`.
 - **Show newly added puppets when nobody is showing** (was "Activate stage when first puppet is added"): it now also works on a stage whose puppets are all switched off, not only an empty one. The puppets you add show (one per spot) and the stage goes live; while paused, only the queued stage changes. Adding several tokens with Add to existing never switches them on.
 - **Add to stage has a new icon:** a person whose head is a smiling theatre mask, with a plus, in place of the plain person with a plus. It ties the button to the theatre while staying clearly different from Show emotion's two masks beside it. It is the same everywhere Add to stage appears: token HUD, actor sheet title bar, Actor Lineup, image toolbar and pop-outs, the Actors sidebar menu and the Add puppet window.
 

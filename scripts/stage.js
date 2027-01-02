@@ -431,6 +431,59 @@ export function backdropRow(s = getState()) {
 }
 
 /** The active backdrop's image, or null (none active, or it points at an emptied default). */
+/* -------------------------------------------- */
+/*  Backdrop names (PAT-71m), for backdrop links (STG-30)  */
+/* -------------------------------------------- */
+
+/** STG-30: the name a backdrop link uses for the pinned default backdrop (whatever the module setting holds). */
+export const DEFAULT_BACKDROP_NAME = "default";
+
+/** A picture's file name, with the characters a link can't carry swapped out (`[ ] { }` → brackets, `:` → a dash). */
+function safeFileName(path) {
+  let n;
+  try { n = decodeURIComponent(String(path).split("/").pop().split("?")[0]); } catch(err) { n = String(path).split("/").pop(); }
+  return (n || "backdrop").replace(/[[{]/g, "(").replace(/[\]}]/g, ")").replace(/:/g, "-").trim();
+}
+
+/** The first of `base`, "stem (2).ext", "stem (3).ext"… not in `used` (lower-case names). */
+function freeName(base, used) {
+  if ( !used.has(base.toLowerCase()) ) return base;
+  const dot = base.lastIndexOf(".");
+  const [stem, ext] = dot > 0 ? [base.slice(0, dot), base.slice(dot)] : [base, ""];
+  for ( let k = 2; ; k++ ) { const n = `${stem} (${k})${ext}`; if ( !used.has(n.toLowerCase()) ) return n; }
+}
+
+/**
+ * PAT-71m: each backdrop's name in a stage's row, as a Map id → name: the name it was given when added, else its file name;
+ * unique within the row (ignoring upper/lower case), a clash numbered like "night (2).jpg". "default" is kept for the
+ * pinned default backdrop. Works on the live state or a saved stage's snapshot.
+ */
+export function backdropNames(s = getState()) {
+  const used = new Set([DEFAULT_BACKDROP_NAME]);
+  const out = new Map();
+  for ( const b of s?.backdrops ?? [] ) {
+    const n = freeName(b.name || safeFileName(b.img), used);
+    used.add(n.toLowerCase());
+    out.set(b.id, n);
+  }
+  return out;
+}
+
+/** A backdrop's name (the default's is "default"). */
+export const backdropName = (id, s = getState()) => (id === DEFAULT_BACKDROP_ID) ? DEFAULT_BACKDROP_NAME : (backdropNames(s).get(id) ?? null);
+
+/**
+ * STG-30: the backdrop in a stage's row (live state or snapshot) with this name, as its id, or null. "default" is the
+ * pinned default backdrop, only while the module setting has one.
+ */
+export function backdropIdByName(s, name) {
+  const n = String(name ?? "").trim().toLowerCase();
+  if ( !n ) return null;
+  if ( n === DEFAULT_BACKDROP_NAME ) return defaultBackdropImg() ? DEFAULT_BACKDROP_ID : null;
+  for ( const [id, bn] of backdropNames(s) ) if ( bn.toLowerCase() === n ) return id;
+  return null;
+}
+
 export function activeBackdropImg(s = getState()) {
   const id = s.activeBackdrop;
   if ( !id ) return null;
@@ -459,7 +512,8 @@ export async function addBackdrop(img, { show = false } = {}) {
   }
   const id = foundry.utils.randomID();
   await commit(s => {
-    s.backdrops.push({ id, img });
+    const used = new Set([DEFAULT_BACKDROP_NAME, ...[...backdropNames(s).values()].map(n => n.toLowerCase())]);
+    s.backdrops.push({ id, img, name: freeName(safeFileName(img), used) });   // PAT-71m: its name, unique in this stage
     if ( show ) s.activeBackdrop = id;
   });
   Hooks.callAll(BACKDROP_FLASH_HOOK, id);

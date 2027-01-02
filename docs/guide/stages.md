@@ -152,12 +152,19 @@ Renaming a stage offers to update every stage link to it.
 
 ### Copying a stage link
 
-You don't have to type the link yourself. Click the **link icon** <img src="assets/icons/stage-link.png" alt="Copy stage link icon" height="18"> on a stage's row in the Stage Manager, or the one in Backstage's title bar for the stage you're working on. A dialog asks you to **Enter journal text for link**, filled in with the stage's name: change it to the text you want on the button, then **Copy**. Paste the link into any journal page.
+You don't have to type the link yourself. Click the **link icon** <img src="assets/icons/stage-link.png" alt="Copy stage link icon" height="18"> on a stage's row in the Stage Manager, or the one in Backstage's title bar for the stage you're working on: it copies `@Stage[The tavern]` straight away. Paste it into any journal page, where it shows the stage's name.
 
-- Left as the stage's name (or emptied), it copies the short `@Stage[The tavern]`, which shows the stage's name.
-- The text can't contain `{` or `}`, since they'd break the link.
+Want other words on the button? Add them in the journal, in braces after the name: `@Stage[The tavern]{Enter the tavern}`.
 
-> **⚡ Shortcut:** **Shift+click** the link icon to copy the link straight away with the stage's name, no dialog.
+### Backdrop links
+
+A **backdrop link** is a stage link that also picks the backdrop: `@Stage[Forest:Night_Scene.jpg]` goes live with the Forest stage **showing Night_Scene.jpg**, a night scene you can jump to from your notes. It shows as **▶ ⇩ Forest: Night_Scene.jpg**, and works like a stage link: **▶** goes live, **⇩** (or Shift+click) loads.
+
+- **Copy one** with the **link icon** on a backdrop's thumbnail in Backstage (its left edge, between the Filters icon and the speaker; it shows while the mouse is on the backdrop). It copies the link for the stage you're working on.
+- The backdrop appears straight away, in the same step as the stage: players never see the stage's old backdrop first. If you're already on that stage, only the backdrop changes.
+- The **default backdrop**'s link says `default` (`@Stage[Forest:default]`) and always means whatever the default backdrop is in the module settings.
+- If the stage no longer has that backdrop, the link shows red with ⚠; clicking it still brings up the stage, with its own backdrop, and says so.
+- Renaming the stage updates its backdrop links too, when you let it update its stage links.
 
 ## Backups
 

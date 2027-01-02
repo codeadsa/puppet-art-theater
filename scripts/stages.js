@@ -4,7 +4,7 @@
 // baseline); loading another stage matches the characters both stages share, so they move instead of re-entering.
 import { MOD, SPOTS, SPOT_QUEUE } from "./constants.js";
 import { STAGE_HOOK, commit, effectiveLabel, emptyState, getState, identityOf } from "./state.js";
-import { discardChanges, setRemoveGuard } from "./stage.js";
+import { DEFAULT_BACKDROP_NAME, backdropIdByName, discardChanges, setRemoveGuard } from "./stage.js";
 
 const FLAG = "stage";
 const JOURNAL_FLAG = "stagesJournal";
@@ -446,8 +446,10 @@ export function emptyStageIds(s = getState()) {
 /**
  * Make a stage the current backstage; `live`: put it in front of players now (Go live), else Load (STG-16).
  * Live + Load freezes first; Frozen + Go live unfreezes; Stopped + Go live goes live.
+ * `backdrop` (STG-30, a backdrop link): that backdrop's name in the stage, made the active backdrop in the same step
+ * (so the stage's own backdrop never shows first). Not found: the stage comes anyway, with a notice.
  */
-export function switchTo(targetId, { live = false, quiet = false } = {}) {
+export function switchTo(targetId, { live = false, quiet = false, backdrop = null } = {}) {
   return serial(async () => {
     if ( !isGM() ) return null;
     await ensureCurrent();
@@ -455,11 +457,19 @@ export function switchTo(targetId, { live = false, quiet = false } = {}) {
     const s0 = getState();
     const target = stageById(targetId);
     if ( !target ) return null;
+    const pick = snap => {                                                      // STG-30: the linked backdrop, or a notice
+      if ( !backdrop ) return undefined;
+      const id = backdropIdByName(snap, backdrop);
+      if ( !id ) ui.notifications.warn(loc("Stages.LinkNoBackdrop", { stage: target.name, name: backdropLabel(backdrop) }));
+      return id ?? undefined;
+    };
     if ( targetId === s0.stageId ) {                                            // the stage that's already current
-      if ( live && !isLive(s0) ) {
+      const bd = pick(s0);
+      const goLive = live && !isLive(s0);
+      if ( goLive || (bd && (bd !== s0.activeBackdrop)) ) {
         const saved = hasRehearsal(s0);
-        await commit(n => { n.stage = "showing"; n.paused = false; n.live = null; });
-        if ( !quiet ) summary(target.name, { moved: 0, entered: 0, left: 0, off: 0, missing: [] }, { live: true, rehearsalSaved: saved });
+        await commit(n => { if ( bd ) n.activeBackdrop = bd; if ( goLive ) { n.stage = "showing"; n.paused = false; n.live = null; } });
+        if ( goLive && !quiet ) summary(target.name, { moved: 0, entered: 0, left: 0, off: 0, missing: [] }, { live: true, rehearsalSaved: saved });
       }
       return target.id;
     }
@@ -468,6 +478,8 @@ export function switchTo(targetId, { live = false, quiet = false } = {}) {
     const fresh = stageById(targetId);
     const snap = parse(fresh.rehearsal) ?? parse(fresh.saved) ?? emptySnapshot();
     const { content, counts } = await hydrate(s0, snap);
+    const bd = pick(content);
+    if ( bd ) content.activeBackdrop = bd;
     const wasLive = isLive(s0);
     await commit(n => {
       if ( wasLive && !live ) { const copy = foundry.utils.deepClone(n); delete copy.live; n.live = copy; n.paused = true; }   // Load while live: freeze
@@ -583,7 +595,9 @@ export function copyStage(name, { asSub = true, fromId = null } = {}) {
 /** The stage links to a stage name, in world journals (not the stages journal, not compendiums: STG-14). */
 function linkPages(names) {
   const out = [];
-  const res = names.map(n => new RegExp(`@Stage\\[${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\]`, "g"));
+  // STG-14 / STG-30: a link to the stage itself, or to one of its backdrops (`@Stage[name:backdrop]`)
+  const esc = n => n.replace(/[.*+?^${}()|[\]\\]/g, m => `\\${m}`);
+  const res = names.map(n => new RegExp(`@Stage\\[${esc(n)}(?::[^\\]\\[{}]*)?\\]`, "g"));
   for ( const j of game.journal ?? [] ) {
     if ( j.getFlag(MOD, JOURNAL_FLAG) ) continue;
     for ( const p of j.pages ) {
@@ -622,7 +636,7 @@ export function renameStage(id, raw, { confirmFn = null } = {}) {
       const pairs = [[old, name], ...kids.map(k => [k.old, k.name])];
       for ( const p of pages ) {
         let text = p.text.content;
-        for ( const [a, b] of pairs ) text = text.split(`@Stage[${a}]`).join(`@Stage[${b}]`);
+        for ( const [a, b] of pairs ) text = renameInLinks(text, a, b);
         await p.update({ "text.content": text });
       }
     }
@@ -876,23 +890,65 @@ function installRemoveGuard() {
 /*  The stage link (STG-17)                 */
 /* -------------------------------------------- */
 
+/**
+ * STG-30: what a stage link points at: `@Stage[name]` a stage; `@Stage[name:backdrop]` one of its backdrops, split at
+ * the last colon. A whole name that is itself a stage wins (stage names may contain colons). { stage, backdrop|null }.
+ */
+export function parseStageLink(raw) {
+  const full = String(raw ?? "").trim();
+  if ( stageByName(full) ) return { stage: full, backdrop: null };
+  const i = full.lastIndexOf(":");
+  if ( i > 0 ) {
+    const stage = full.slice(0, i).trim(), backdrop = full.slice(i + 1).trim();
+    if ( stage && backdrop ) return { stage, backdrop };
+  }
+  return { stage: full, backdrop: null };
+}
+
+/** STG-30: a backdrop link's backdrop as shown: its name, or "Default backdrop" for the pinned default. */
+export const backdropLabel = name => (String(name).toLowerCase() === DEFAULT_BACKDROP_NAME) ? loc("Stages.LinkDefaultBackdrop") : name;
+
+/** STG-30: a stage's row as Go live would show it: the current stage as it is, another's rehearsal, else its save. */
+function sceneFor(st) {
+  if ( st.id === getState().stageId ) return getState();
+  return parse(st.rehearsal) ?? parse(st.saved) ?? emptySnapshot();
+}
+
+/**
+ * STG-14 / STG-30: rename a stage in journal text: `@Stage[old]` and its backdrop links `@Stage[old:…]` (unless that
+ * whole name is a stage of its own).
+ */
+function renameInLinks(text, from, to) {
+  return text.replace(/@Stage\[([^\][{}]+)\]/g, (m, inner) => {
+    if ( inner === from ) return `@Stage[${to}]`;
+    if ( inner.startsWith(`${from}:`) && !stageByName(inner) ) return `@Stage[${to}${inner.slice(from.length)}]`;
+    return m;
+  });
+}
+
 function enrichStage(match) {
-  const name = match[1].trim();
-  const label = (match[2] ?? "").trim() || name;
+  const raw = match[1].trim();
+  const { stage: name, backdrop } = parseStageLink(raw);
+  const label = (match[2] ?? "").trim() || (backdrop ? `${name}: ${backdropLabel(backdrop)}` : name);
   const span = document.createElement("span");
   if ( !isGM() ) return span;                                                   // players see nothing of it
   span.className = "pat-stage-link";
   span.dataset.stage = name;
-  const exists = !!stageByName(name);
+  if ( backdrop ) span.dataset.backdrop = backdrop;
+  const st = stageByName(name);
   const esc = t => foundry.utils.escapeHTML?.(t) ?? t;
-  if ( !exists ) {
+  if ( !st ) {
     span.classList.add("missing");
     span.dataset.tooltip = loc("Stages.LinkMissing", { name });
     span.innerHTML = `<i class="fa-solid fa-triangle-exclamation" inert></i> ${esc(label)}`;
     return span;
   }
-  span.innerHTML = `<a class="pat-stage-act" data-act="live" data-tooltip="${esc(loc("Stages.LinkLiveTip"))}"><i class="fa-solid fa-play" inert></i></a>`
-    + `<a class="pat-stage-act" data-act="load" data-tooltip="${esc(loc("Stages.LinkLoadTip"))}"><i class="fa-solid fa-download" inert></i></a>`
+  // STG-30: a backdrop the stage doesn't have: red with ⚠, but it still goes live / loads the stage (with a notice).
+  const noBackdrop = !!backdrop && !backdropIdByName(sceneFor(st), backdrop);
+  if ( noBackdrop ) { span.classList.add("missing"); span.dataset.tooltip = loc("Stages.LinkNoBackdrop", { stage: name, name: backdropLabel(backdrop) }); }
+  span.innerHTML = (noBackdrop ? `<i class="fa-solid fa-triangle-exclamation" inert></i>` : "")
+    + `<a class="pat-stage-act" data-act="live" data-tooltip="${esc(loc(backdrop ? "Stages.LinkBackdropLiveTip" : "Stages.LinkLiveTip"))}"><i class="fa-solid fa-play" inert></i></a>`
+    + `<a class="pat-stage-act" data-act="load" data-tooltip="${esc(loc(backdrop ? "Stages.LinkBackdropLoadTip" : "Stages.LinkLoadTip"))}"><i class="fa-solid fa-download" inert></i></a>`
     + `<a class="pat-stage-act pat-stage-label" data-act="live" data-tooltip="${esc(loc("Stages.LinkLabelTip"))}">${esc(label)}</a>`;
   return span;
 }
@@ -902,10 +958,11 @@ function onLinkClick(event) {
   if ( !a || !isGM() ) return;
   event.preventDefault();
   event.stopPropagation();
-  const st = stageByName(a.closest(".pat-stage-link").dataset.stage);
-  if ( !st ) return void ui.notifications.warn(loc("Stages.LinkMissing", { name: a.closest(".pat-stage-link").dataset.stage }));
+  const link = a.closest(".pat-stage-link");
+  const st = stageByName(link.dataset.stage);
+  if ( !st ) return void ui.notifications.warn(loc("Stages.LinkMissing", { name: link.dataset.stage }));
   const load = (a.dataset.act === "load") || event.shiftKey;
-  const done = switchTo(st.id, { live: !load });
+  const done = switchTo(st.id, { live: !load, backdrop: link.dataset.backdrop || null });   // STG-30: with its backdrop
   // STG-17: Load brings Backstage up (opened, or to the front) on the loaded stage, its name flashing once.
   // Go live doesn't open it: the journal stays in view.
   if ( load ) Promise.resolve(done).then(async () => {

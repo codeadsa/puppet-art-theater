@@ -22,12 +22,12 @@ import { isVideoPath, openAddBackdrop } from "./add-backdrop.js";
 import { openAddPuppet, worldActorFor } from "./add-puppet.js";
 import { LINEUP_DRAG_TYPE } from "./actor-lineup.js";
 import { sourceFromActor, sourceFromToken } from "./entry-points.js";
-import { addPuppet } from "./stage.js";
+import { addPuppet, backdropName } from "./stage.js";
 import { onEscape } from "./escape-first.js";
 import { playEmotionOnce } from "./emotion-once.js";
 import { closeSearch, openSearch, searchBoxHTML, searchInUse } from "./menu-search.js";
 import { backToLive, currentStage, goBack, goNext, hasRehearsal, liveStage, newStage, nextStage, prevStage, revertCurrent, saveCurrent } from "./stages.js";
-import { copyStageLink, openStageManager, promptCopy, promptRename } from "./stage-manager.js";
+import { copyBackdropLink, copyStageLink, openStageManager, promptCopy, promptRename } from "./stage-manager.js";
 
 /** PAT-65l: dragging a backdrop thumbnail carries this too, so the spots can tell it from a dragged actor. */
 const BACKDROP_DRAG_TYPE = "application/x-pat-backdrop";
@@ -73,7 +73,7 @@ export class Backstage extends ApplicationV2 {
       stageRevert: () => revertCurrent(),
       stageCopy: () => promptCopy(),
       stageList: () => openStageManager(),
-      stageLink: event => { const st = currentStage(); if ( st ) copyStageLink(st.id, { quick: event.shiftKey }); },   // STG-29: this stage's link (Shift: no question)
+      stageLink: () => { const st = currentStage(); if ( st ) copyStageLink(st.id); },   // STG-29: this stage's link, copied at once
       stageRename: () => { const st = currentStage(); if ( st ) promptRename(st.id); },
       addBackdropTile: () => openAddBackdrop(),            // PAT-71l
       addPuppetTile: (event, target) => openAddPuppet(Number(target.dataset.spot)),   // PAT-34h
@@ -120,7 +120,8 @@ export class Backstage extends ApplicationV2 {
 
     const row = backdropRow(state);
     const bdThumbs = row.map(b => {
-      const tip = esc(b.pinned ? loc("Backdrop.DefaultTip", { name: fileName(b.img) }) : fileName(b.img));
+      const tip = esc(b.pinned ? loc("Backdrop.DefaultTip", { name: fileName(b.img) }) : (backdropName(b.id, state) ?? fileName(b.img)));   // PAT-71m: its name (unique in the stage)
+      const linkTip = esc(loc("Backdrop.LinkTip"));
       return `<div class="pat-bdthumb ${state.activeBackdrop === b.id ? "active" : ""} ${b.pinned ? "pinned" : ""}" data-bd="${b.id}"
           draggable="${b.pinned ? "false" : "true"}" data-tooltip="${tip}">
           ${isVideoPath(b.img) ? `<video src="${esc(b.img)}" muted preload="metadata" draggable="false"></video>` : `<img src="${esc(b.img)}" alt="" draggable="false">`}
@@ -136,6 +137,7 @@ export class Backstage extends ApplicationV2 {
             const tip = esc(loc("Fx.CueMark", { list: names.join(", ") }));
             return `<span class="pat-ico pat-bd-cue" data-tooltip="${tip}" aria-label="${tip}">${clapperIcon()}</span>`;
           })()}
+          <button type="button" class="pat-ico pat-bd-link" data-tooltip="${linkTip}" aria-label="${linkTip}"><i class="fa-solid fa-link" inert></i></button>
           ${backdropAmbient(state, b.id) ? (() => {                 // PAT-90: its ambience, silenced or playing (bottom left)
             const off = backdropAmbientOff(state, b.id), name = backdropAmbient(state, b.id).name;
             const tip = esc(loc(off ? "Ambience.PlayTip" : "Ambience.SilenceTip", { name }));
@@ -629,6 +631,7 @@ export class Backstage extends ApplicationV2 {
       if ( !t ) return;
       const id = t.dataset.bd;
       if ( event.target.closest(".pat-bd-remove") ) { last = null; return (event.detail > 1) ? undefined : removeBackdrop(id); }   // ⓧ clicks never count; the 2nd click of a double-click is ignored (the row closes up under the pointer)
+      if ( event.target.closest(".pat-bd-link") ) { last = null; return copyBackdropLink(id); }   // STG-30: copy its backdrop link (doesn't select it)
       if ( event.target.closest(".pat-bd-sparkle") ) { last = null; return toggleBackdropFxOff(id); }   // PAT-67: show / hide its effects
       if ( event.target.closest(".pat-bd-ambient") ) { last = null; return toggleBackdropAmbientOff(id); }   // PAT-90: silence / play its ambience
       const now = performance.now();

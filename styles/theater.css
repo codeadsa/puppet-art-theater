@@ -326,6 +326,9 @@
 .pat-backstage .pat-bd-sparkle.off svg { filter: grayscale(1); opacity: 0.55; }
 /* PAT-90: a backdrop's ambience, bottom left of its thumbnail (silenced: crossed out and greyed) */
 .pat-backstage .pat-bd-ambient { bottom: -10px; left: -10px; color: #8fd3ff; }
+/* STG-30: copy a backdrop link: the left edge, halfway between the Filters icon and the speaker; only while the mouse is on the thumbnail */
+.pat-backstage .pat-bd-link { top: calc(50% - 10px); left: -10px; color: #ddd; font-size: 10px; }
+.pat-backstage .pat-bdthumb:not(:hover) .pat-bd-link { display: none; }
 /* PAT-96: a backdrop with an entrance: a clapperboard on the top edge, right beside the Filters icon (shows only; a click selects the backdrop) */
 .pat-backstage .pat-bd-cue { top: -10px; left: 12px; color: #ffd86b; font-size: 11px; cursor: inherit; }
 .pat-backstage .pat-bd-cue:hover { outline: none; }

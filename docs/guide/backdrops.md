@@ -23,6 +23,8 @@ A backdrop covers the map behind the puppets, like a curtain, and sets the scene
 
 ## The backdrop row
 
+Each backdrop's name is its file name (rest the mouse on it to see it), and names are unique within a stage: a second picture with the same file name is called, say, `night (2).jpg`.
+
 The row along the top of Backstage holds up to **twenty** backdrops. The default backdrop counts as one of them, so while it's set there's room for nineteen of your own. When they don't all fit, the row scrolls sideways.
 
 | Action | Result |
@@ -31,6 +33,7 @@ The row along the top of Backstage holds up to **twenty** backdrops. The default
 | **Double-click** the active one | Hides it: no backdrop, the map shows. The row is kept. |
 | **Drag** | Reorders the row, so you can lay backdrops out in the order you'll use them. |
 | **Filters icon** <img src="assets/icons/bd-filters.png" alt="Filters icon" height="18"> (top left, on a backdrop with filters) | Switches that backdrop's filters off, and on again with a second click. They're kept, not removed; while off, the icon is grey. On the backdrop that's showing, they fade out or in for everyone. |
+| **Link icon** (left edge, between the Filters icon and the speaker; shows while the mouse is on the backdrop) | Copies a [backdrop link](stages.md#backdrop-links) for a journal page, like `@Stage[Forest:Night_Scene.jpg]`: it goes live with this stage showing this backdrop. It doesn't select the backdrop. |
 | **Speaker** <img src="assets/icons/bd-ambient.png" alt="speaker icon" height="18"> (bottom left, on a backdrop with ambience) | Silences that backdrop's ambience, and plays it again with a second click. The sound is kept; while silenced, the speaker is crossed out <img src="assets/icons/bd-ambient-off.png" alt="crossed-out speaker icon" height="18">. |
 | **Clapperboard** <img src="assets/icons/clapper.svg" alt="clapperboard" height="18"> (beside the Filters icon, on a backdrop with an entrance cue) | Shows that this backdrop has an [entrance cue](filters-effects.md#entrance-cues): something that plays once, by itself, as it appears. Rest the mouse on it to see what plays; clicking it does nothing. |
 | **Red ⓧ** <img src="assets/icons/remove.png" alt="red ⓧ icon" height="18"> | Removes that backdrop (no question). Removing the active one shows the map again. |

@@ -4,6 +4,7 @@
 import { MOD } from "./constants.js";
 import { PEEK_HOOK, endPeek, peekFor, peekInfo, peekStage } from "./stage-renderer.js";
 import { STAGE_HOOK, getState } from "./state.js";
+import { backdropName } from "./stage.js";
 import {
   checkName, copyPuppetsFrom, emptyStageIds, peekStateOf, stageCounts, copyStage, currentStage, deleteStages, dropStage, hasRehearsal, listStages, liveStage, newStage,
   promoteStage, renameStage, replaceStage, stageById, switchTo, variantName
@@ -56,24 +57,27 @@ export function stageLinkText(name, label) {
 }
 
 /**
- * STG-29: copy a stage link to the clipboard, to paste into a journal page. Asks for the link's text (filled in with
- * the stage's name, which can be changed); `quick` (Shift+click) copies straight away with the stage's name.
+ * STG-29: copy a stage link to the clipboard, to paste into a journal page: `@Stage[name]`, at once (stage names are
+ * unique, so the name is all a link needs; other text for its button can be typed in the journal: `@Stage[name]{text}`).
  * Returns the copied text, or null when nothing was copied.
  */
-export async function copyStageLink(id, { quick = false } = {}) {
+export async function copyStageLink(id) {
   const st = stageById(id);
   if ( !st ) return null;
-  let label = st.name;
-  if ( !quick ) {
-    label = await DialogV2.prompt({
-      window: { title: loc("Stages.LinkCopyTitle") }, rejectClose: false,
-      content: `<label class="pat-dlg">${loc("Stages.LinkCopyPrompt")}<input type="text" name="label" maxlength="100" value="${esc(st.name)}" autofocus></label>`,
-      ok: { label: loc("Stages.LinkCopy"), callback: (event, button) => button.form.elements.label.value }
-    });
-    if ( label == null ) return null;
-    if ( /[{}]/.test(label) ) { ui.notifications.warn(loc("Stages.LinkBadChar")); return null; }   // a brace would end the link early
-  }
-  const text = stageLinkText(st.name, label);
+  const text = stageLinkText(st.name);
+  await game.clipboard.copyPlainText(text);
+  ui.notifications.info(loc("Notice.Copied", { path: text }));
+  return text;
+}
+
+/**
+ * STG-30: copy a backdrop link for the current stage's backdrop: `@Stage[stage:backdrop]`, at once, like a stage link.
+ * The pinned default backdrop's link says "default" (it follows the module setting). Returns the copied text, or null.
+ */
+export async function copyBackdropLink(backdropId) {
+  const st = currentStage(), name = backdropName(backdropId);
+  if ( !st || !name ) return null;
+  const text = `@Stage[${st.name}:${name}]`;
   await game.clipboard.copyPlainText(text);
   ui.notifications.info(loc("Notice.Copied", { path: text }));
   return text;
@@ -321,7 +325,7 @@ export class StageManager extends ApplicationV2 {
       case "rename": return promptRename(id);
       case "copy": return promptCopy({ fromId: id });
       case "copyIn": return copyPuppetsFrom(id);                             // STG-27
-      case "link": return copyStageLink(id, { quick: event.shiftKey });       // STG-29
+      case "link": return copyStageLink(id);                                  // STG-29
       case "promote": return promoteStage(id);
       case "delete": return confirmDelete([id]);
     }
