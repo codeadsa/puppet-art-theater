@@ -201,3 +201,83 @@ test(["PAT-46c"], "the editor's trial view shows the frame Save keeps: detection
     await putEntry(t, PAGMA, orig);
   }
 });
+
+/* One visible eye: side views and cyclopes (PAT-46d) */
+const FA = `const FA = await import("/modules/puppet-art-theater/scripts/face-art.js");`;
+
+test(["PAT-46d"], "one eye by hand: Facing right / Facing left / One are saved with the picture; the size comes from the eye-to-mouth height; blinking, emotions and the mouth follow the eyes that are there", async t => {
+  const orig = await entryOf(t, BOXED);
+  try {
+    const pts = { eyeL: { x: 100, y: 100 }, eyeR: { x: 160, y: 100 }, mouth: { x: 130, y: 166 } };
+    const run = eyes => t.g(`${FD} ${FA} const ok = await FD.saveManualFace(${JSON.stringify(BOXED)}, ${JSON.stringify(pts)}, ${JSON.stringify(eyes)});
+      const f = foundry.utils.deepClone(game.settings.get(MOD, "faceData")[${JSON.stringify(BOXED)}]);
+      const count = e => FA.expressionParts(f, e).length;
+      return { ok, eyes: f.eyes ?? "both", eyeOne: f.eyeOne ?? null, d: Math.round(FA.eyeDist(f)), lids: FA.blinkParts(f).map(p => Math.round(p.x)), flapSx: FA.flapPart(f).sx ?? 1,
+        love: count("love"), cry: count("cry"), mad: FA.expressionParts(f, "mad").filter(p => p.mouth).map(p => p.sx ?? 1), bawl: FA.bawlParts(f).length, manual: !!f.manual }`);
+    const both = await run("both");
+    t.check("Both (as before): two lids, two hearts, two tears, a full-width mouth", both.eyes === "both" && both.lids.length === 2 && both.love === 2 && both.cry === 2 && both.mad.every(s => s === 1) && both.d === 60, JSON.stringify(both));
+    const left = await run("left");
+    t.check("Facing right (stored as left: the eye on the picture's left is seen): saved as a side view, by hand", left.ok && left.eyes === "left" && left.manual, JSON.stringify(left));
+    t.check("…one lid, on the left eye (x 100)", left.lids.join() === "100", left.lids.join());
+    t.check("…one heart, one tear, three Bawling droplets (one eye's worth)", left.love === 1 && left.cry === 1 && left.bawl === 3, JSON.stringify(left));
+    t.check("…the size from the eye-to-mouth height (66 px / 1.1 = 60)", left.d === 60, String(left.d));
+    t.check("…mouths squeezed to 60% (an emotion's and the talking one)", left.mad.length > 0 && left.mad.every(s => s === 0.6) && left.flapSx === 0.6, JSON.stringify(left));
+    const right = await run("right");
+    t.check("Facing left: one lid, on the eye on the picture's right (x 160)", right.eyes === "right" && right.lids.join() === "160", JSON.stringify(right));
+    const one = await run("one");
+    t.check("One (a cyclops): its eye is the L point, one lid there, one heart, a full-width mouth", one.eyes === "one" && one.eyeOne?.x === 100 && one.lids.join() === "100" && one.love === 1 && one.flapSx === 1, JSON.stringify(one));
+  } finally { await putEntry(t, BOXED, orig); }
+});
+
+test(["PAT-46d"], "Mad's vein, Monocle and Sad's tear go on the visible eye; a cyclops's single eye gets the left eye's brow", async t => {
+  const r = await t.g(`${FA} const base = { eyeL: { x: 100, y: 100 }, eyeR: { x: 160, y: 100 }, mouth: { x: 130, y: 166 }, skinL: "#c99", skinR: "#c99" };
+    const left = { ...base, eyes: "left" }, one = { ...base, eyes: "one", eyeOne: { x: 130, y: 100 } };
+    const mono = FA.expressionParts(left, "monocle"), sad = FA.expressionParts(left, "sad")[0], vein = FA.expressionParts(left, "mad").find(p => !p.mouth && (p.r < 30));
+    const oneMad = FA.expressionParts(one, "mad").filter(p => !p.mouth && (p.r > 30));
+    return { monoAtLeft: mono.filter(p => p.kind === "raise" || p.kind === "feat").every(p => Math.abs(p.x - 100) < 40), monoCount: mono.length, sadEx: sad.ex, veinX: Math.round(vein.x), oneBrows: oneMad.map(p => Math.round(p.x)) }`);
+  t.check("Facing right, Monocle: the wide eye and the monocle on the left eye (no squint on a hidden eye)", r.monoAtLeft && r.monoCount === 3, JSON.stringify(r));
+  t.check("Facing right, Sad: the tear runs from the left eye", r.sadEx === 100, JSON.stringify(r));
+  t.check("Facing right, Mad: the vein sits at the left temple, outside the visible eye", r.veinX < 100, JSON.stringify(r));
+  t.check("One, Mad: a single brow, on the cyclops's eye", r.oneBrows.join() === "130", JSON.stringify(r));
+});
+
+test(["PAT-46d", "PAT-46b"], "side views found automatically: the nose near the face's left edge → only the right eye; near the right edge → only the left; in between → both", async t => {
+  const r = await t.g(`${FD} const mesh = noseX => { const lm = Array.from({ length: 478 }, () => ({ x: 200, y: 200 }));
+      lm[10] = { x: 200, y: 100 }; lm[152] = { x: 200, y: 300 }; lm[234] = { x: 120, y: 200 }; lm[454] = { x: 280, y: 200 }; lm[1] = { x: noseX, y: 210 }; return lm; };
+    return [200, 130, 270, 110, 290].map(x => { const t = FD.faceTurn(mesh(x)); return { x, eyes: t.eyes, t: Math.round(t.t * 100) / 100 }; })`);
+  const by = x => r.find(q => q.x === x)?.eyes;
+  t.check("nose in the middle: both eyes", by(200) === "both", JSON.stringify(r));
+  t.check("nose near the left edge (turned left) or past it: only the right eye", by(130) === "right" && by(110) === "right", JSON.stringify(r));
+  t.check("nose near the right edge or past it: only the left eye", by(270) === "left" && by(290) === "left", JSON.stringify(r));
+});
+
+test(["PAT-46d", "PAT-46c"], "the editor's Eyes row: Facing right keeps one eye marker (lettered E; Tab skips the other); One uses it too; Save keeps it; the right panel names it", async t => {
+  const orig = await entryOf(t, BOXED);
+  try {
+    await select(t, BOXED, "Box");
+    const b = await rect(t.gm, "[data-action=markFace]");
+    await t.gm.click(b.cx, b.cy);
+    await t.waitFor(t.gm, `!!document.querySelector(".pat-facemark .pat-fm-handle")`, 8000);
+    await t.sleep(500);
+    const row = await t.g(`return [...document.querySelectorAll(".pat-facemark .pat-fm-eyes")].map(c => c.textContent.trim() + (c.classList.contains("on") ? "*" : ""))`);
+    t.check("the Eyes row: Both (chosen), Facing left, Facing right, One (in the middle)", row.join(" | ") === "Both* | Facing left | Facing right | One (in the middle)", row.join(" | "));
+    await t.g(`document.querySelector('.pat-facemark .pat-fm-eyes[data-eyes="left"]').click(); return true`); await t.sleep(200);
+    const shown = () => t.g(`return [...document.querySelectorAll(".pat-facemark .pat-fm-handle")].filter(h => h.style.display !== "none").map(h => h.querySelector(".pat-fm-letter").textContent)`);
+    t.check("Facing right (the eye on the picture's left is seen): just that eye's marker, lettered E, and M", (await shown()).join() === "E,M" && (await t.g(`return document.querySelector('.pat-facemark .pat-fm-handle[data-key="eyeL"]').style.display !== "none"`)), (await shown()).join());
+    const act = [];
+    for ( let i = 0; i < 3; i++ ) { await t.g(`document.querySelector(".pat-facemark .pat-fm").dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true })); return true`); act.push(await t.g(`return document.querySelector(".pat-facemark .pat-fm-handle.active")?.dataset.key`)); }
+    t.check("Tab goes between the two markers in use only", act.join() === "mouth,eyeL,mouth", act.join());
+    await t.g(`document.querySelector('.pat-facemark .pat-fm-eyes[data-eyes="one"]').click(); return true`); await t.sleep(200);
+    t.check("One: the eye marker is lettered E", (await shown()).join() === "E,M", (await shown()).join());
+    const s = await rect(t.gm, ".pat-facemark [data-action=save]");
+    await t.gm.click(s.cx, s.cy); await t.sleep(1500);
+    const e = await entryOf(t, BOXED);
+    t.check("Save keeps it: a hand-placed face with one eye in the middle", e?.manual && e.eyes === "one" && !!e.eyeOne, JSON.stringify(e && { eyes: e.eyes, eyeOne: e.eyeOne, manual: e.manual }));
+    await t.sleep(800);
+    const text = await t.g(`return document.querySelector(".pat-side")?.textContent ?? ""`);
+    t.check("the right panel says 'One eye, in the middle of the face.'", /One eye, in the middle of the face\./.test(text), text.slice(0, 300));
+  } finally {
+    await t.g(`for ( const a of [...foundry.applications.instances.values()] ) if ( a.constructor.name === "FaceMarker" ) await a.close(); return true`);
+    await putEntry(t, BOXED, orig);
+  }
+});

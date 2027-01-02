@@ -103,7 +103,7 @@ export class FacePlayer {
     s.position.set(at.x, at.y);
     s.rotation = p.ang;
     const base = (2 * p.r * k) / s.texture.orig.width;
-    s.scale.set(base * (s.ak ?? 1), base * (s.ak ?? 1) * (s.aky ?? 1));
+    s.scale.set(base * (s.ak ?? 1) * (p.sx ?? 1), base * (s.ak ?? 1) * (s.aky ?? 1));   // sx: a profile's squeezed mouth (PAT-46d)
   }
 
   relayout() {

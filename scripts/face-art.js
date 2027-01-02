@@ -16,6 +16,25 @@ export const MOUTH_EMOTIONS = ["idea", "cringe", "mad", "annoyed", "disgust", "s
 export const eyeDist = f => Math.hypot(f.eyeR.x - f.eyeL.x, f.eyeR.y - f.eyeL.y);
 export const faceAngle = f => Math.atan2(f.eyeR.y - f.eyeL.y, f.eyeR.x - f.eyeL.x);
 
+/**
+ * PAT-46d: the eyes really there, as [point, side (-1 picture left, 1 right), lid skin colour]: both; only the left or
+ * only the right (a profile: the other one's point is just where it would be); or a cyclops's single eye (as the left).
+ */
+export function eyeSides(f) {
+  const m = f.eyes ?? "both";
+  if ( m === "one" ) return [[f.eyeOne ?? f.eyeL, -1, f.skinL]];
+  return [[f.eyeL, -1, f.skinL], [f.eyeR, 1, f.skinR]].filter(([, side]) => (m === "both") || ((m === "left") === (side < 0)));
+}
+/** PAT-46d: which way a profile looks: 1 (picture right: the left eye is the one seen), -1 (left), or 0 (not a profile). */
+export const facingOf = f => ({ left: 1, right: -1 })[f.eyes] ?? 0;
+/** PAT-46d: on a profile, a mouth drawing is squeezed to 60% of its width and nudged a little toward where the face looks. */
+function profileMouth(p, f, d, ang) {
+  const facing = facingOf(f);
+  if ( !facing ) return p;
+  const at = shifted(p, ang, facing * 0.05 * d, 0);
+  return Object.assign(p, { x: at.x, y: at.y, sx: 0.6 });
+}
+
 /** A point moved by (ox, oy) in the face's tilted frame. */
 function shifted(pt, ang, ox, oy) {
   const c = Math.cos(ang), s = Math.sin(ang);
@@ -76,7 +95,18 @@ export function expressionParts(f, emotion, { held = false } = {}) {
   const d = eyeDist(f);
   const ang = faceAngle(f);
   const parts = [];
-  const add = (pt, svg, r, kind = "feat") => parts.push({ kind, x: pt.x, y: pt.y, ang, r, svg, mouth: pt === f.mouth });
+  // PAT-46d: an item on an eye that isn't there is left out; a cyclops's left-eye items go on its one eye, its right-eye
+  // items are left out. Items drawn on one side only (the vein, the monocle, Sad's tear, Sweat's drop) go on the right
+  // eye, or on the one that's there (E1), their offsets mirrored (one).
+  const mode = f.eyes ?? "both";
+  const onEye = pt => (pt === f.eyeL) ? ((mode === "right") ? null : (mode === "one") ? (f.eyeOne ?? pt) : pt)
+    : (pt === f.eyeR) ? (((mode === "left") || (mode === "one")) ? null : pt) : pt;
+  const one = (mode === "left") ? -1 : 1;
+  const E1 = (mode === "one") ? (f.eyeOne ?? f.eyeL) : (one < 0 ? f.eyeL : f.eyeR);
+  const add = (pt0, svg, r, kind = "feat") => {
+    const pt = onEye(pt0);
+    if ( pt ) parts.push({ kind, x: pt.x, y: pt.y, ang, r, svg, mouth: pt0 === f.mouth });
+  };
   const eye = (side, svg) => add(side < 0 ? f.eyeL : f.eyeR, svg, 0.85 * d);
   const both = fn => { eye(-1, fn(-1)); eye(1, fn(1)); };
   const mouth = svg => add(f.mouth, svg, 0.62 * d);
@@ -93,7 +123,7 @@ export function expressionParts(f, emotion, { held = false } = {}) {
       mouth(`<filter id="m" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="${(0.07*d).toFixed(2)}"/></filter>
         <ellipse cy="${0.04*d}" rx="${0.52*d}" ry="${0.3*d}" fill="${skin(-1)}" filter="url(#m)"/>
         <path d="M${-0.33*d},${0.17*d} C${-0.31*d},${0.03*d} ${-0.14*d},${-0.04*d} 0,${-0.04*d} C${0.14*d},${-0.04*d} ${0.31*d},${0.03*d} ${0.33*d},${0.17*d} L${0.27*d},${0.15*d} C${0.23*d},${0.08*d} ${0.11*d},${0.05*d} 0,${0.05*d} C${-0.11*d},${0.05*d} ${-0.23*d},${0.08*d} ${-0.27*d},${0.15*d} Z" fill="${INK}" stroke="${INK}" stroke-width="${0.03*d}" stroke-linejoin="round"/>`);
-      add(shifted(f.eyeR, ang, 0.62 * d, -0.9 * d), vein(d / 150), 0.45 * d);
+      add(shifted(E1, ang, one * 0.62 * d, -0.9 * d), vein(d / 150), 0.45 * d);
       break;
     case "anger":                                        // heavier, lower brows, a clenched frown with teeth, the same vein (steam: steamParts)
       both(side => `<path d="M${side*0.4*d},${-0.52*d} L${-side*0.14*d},${-0.2*d}" stroke="${INK}" stroke-width="${0.14*d}" stroke-linecap="round"/>`);
@@ -101,7 +131,7 @@ export function expressionParts(f, emotion, { held = false } = {}) {
         <ellipse cy="${0.1*d}" rx="${0.46*d}" ry="${0.28*d}" fill="${skin(-1)}" filter="url(#m)"/>
         <path d="M${-0.36*d},${0.08*d} Q0,${-0.16*d} ${0.36*d},${0.08*d} L${0.31*d},${0.24*d} Q0,${0.02*d} ${-0.31*d},${0.24*d} Z" fill="#fff" stroke="${INK}" stroke-width="${0.045*d}" stroke-linejoin="round"/>
         <path d="M${-0.33*d},${0.16*d} Q0,${-0.07*d} ${0.33*d},${0.16*d} M${-0.17*d},${0.0*d} v${0.17*d} M${-0.055*d},${-0.045*d} v${0.17*d} M${0.055*d},${-0.045*d} v${0.17*d} M${0.17*d},${0.0*d} v${0.17*d}" stroke="${INK}" stroke-width="${0.03*d}" fill="none"/>`);
-      add(shifted(f.eyeR, ang, 0.62 * d, -0.9 * d), vein(d / 150), 0.45 * d);
+      add(shifted(E1, ang, one * 0.62 * d, -0.9 * d), vein(d / 150), 0.45 * d);
       break;
     case "rage": {                                       // glaring narrowed eyes, brows slammed down, a shouting mouth, the same vein
       both(side => `<ellipse rx="${0.27*d}" ry="${0.17*d}" fill="#fff" stroke="${INK}" stroke-width="${0.035*d}"/><circle cx="${-side*0.03*d}" cy="${0.03*d}" r="${0.035*d}" fill="${INK}"/>
@@ -111,7 +141,7 @@ export function expressionParts(f, emotion, { held = false } = {}) {
         <path d="M${-0.3*d},${-0.11*d} Q0,${-0.18*d} ${0.3*d},${-0.11*d} L${0.29*d},${-0.02*d} Q0,${-0.08*d} ${-0.29*d},${-0.02*d} Z" fill="#fff"/>
         <path d="M${-0.25*d},${0.37*d} Q0,${0.43*d} ${0.25*d},${0.37*d} L${0.26*d},${0.29*d} Q0,${0.35*d} ${-0.26*d},${0.29*d} Z" fill="#fff"/>
         <path d="M${-0.12*d},${0.28*d} Q0,${0.16*d} ${0.12*d},${0.28*d} Z" fill="#e57373"/>`);
-      add(shifted(f.eyeR, ang, 0.62 * d, -0.9 * d), vein(d / 150), 0.45 * d);
+      add(shifted(E1, ang, one * 0.62 * d, -0.9 * d), vein(d / 150), 0.45 * d);
       break;
     }
     case "worried": {                                    // brows / \ and furrow lines
@@ -120,16 +150,16 @@ export function expressionParts(f, emotion, { held = false } = {}) {
       add(mid, `<path d="M${-0.07*d},${-0.5*d} v${0.16*d} M${0.07*d},${-0.5*d} v${0.16*d}" stroke="${INK}" stroke-opacity=".7" stroke-width="${0.035*d}" stroke-linecap="round"/>`, 0.6 * d);
       break;
     }
-    case "monocle": {                                    // 🧐: one eye squinting under a lowered brow; the other wide under a raised brow, a monocle raised to it
-      eye(-1, `<ellipse rx="${0.34*d}" ry="${0.26*d}" fill="${skin(-1)}" filter="url(#s)"/>
+    case "monocle": {                                    // (one visible eye: it gets the wide eye and the monocle, PAT-46d)                                    // 🧐: one eye squinting under a lowered brow; the other wide under a raised brow, a monocle raised to it
+      if ( (mode === "both") || (mode === "right") ) eye(-1, `<ellipse rx="${0.34*d}" ry="${0.26*d}" fill="${skin(-1)}" filter="url(#s)"/>
         <path d="M${-0.24*d},${0.02*d} Q0,${-0.06*d} ${0.24*d},${0.02*d}" stroke="${INK}" stroke-width="${0.06*d}" stroke-linecap="round" fill="none"/>
         <path d="M${-0.14*d},${0.0*d} a${0.1*d},${0.08*d} 0 0 0 ${0.2*d},0 Z" fill="${INK}"/>
         <path d="M${-0.34*d},${-0.28*d} Q0,${-0.3*d} ${0.32*d},${-0.2*d}" stroke="${INK}" stroke-width="${0.085*d}" stroke-linecap="round" fill="none"/>`);
-      eye(1, `<ellipse rx="${0.36*d}" ry="${0.32*d}" fill="${skin(1)}" filter="url(#s)"/>
+      add(E1, `<ellipse rx="${0.36*d}" ry="${0.32*d}" fill="${skin(1)}" filter="url(#s)"/>
         <circle r="${0.24*d}" fill="#fff" stroke="${INK}" stroke-width="${0.035*d}"/><circle cx="${-0.02*d}" cy="${0.02*d}" r="${0.11*d}" fill="${INK}"/>
         <circle cx="${-0.06*d}" cy="${-0.03*d}" r="${0.035*d}" fill="#fff"/>
         <path d="M${-0.32*d},${-0.52*d} Q0,${-0.82*d} ${0.34*d},${-0.56*d}" stroke="${INK}" stroke-width="${0.085*d}" stroke-linecap="round" fill="none"/>`);
-      const rest = { ex: f.eyeR.x, ey: f.eyeR.y, ang, d };
+      const rest = { ex: E1.x, ey: E1.y, ang, d };
       const at = raiseAt(rest, 1);
       const hang = chainAt({ ...rest, ang0: ang }, 1);
       parts.push({ kind: "raiseChain", x: hang.x, y: hang.y, ...rest, ang0: ang, r: 1.25 * d, svg: monocleChain(d) });
@@ -434,8 +464,8 @@ export function expressionParts(f, emotion, { held = false } = {}) {
       }
       break;
     case "sad": {                                        // one tear: it runs down the cheek while the emotion plays, then rests just under the eye
-      const rest = dropAt({ ex: f.eyeR.x, ey: f.eyeR.y, ang, d }, 0);
-      parts.push({ kind: "drop", x: rest.x, y: rest.y, ex: f.eyeR.x, ey: f.eyeR.y, ang, d, r: 0.26 * d, svg: teardrop(d * 1.6) });
+      const rest = dropAt({ ex: E1.x, ey: E1.y, ang, d }, 0);
+      parts.push({ kind: "drop", x: rest.x, y: rest.y, ex: E1.x, ey: E1.y, ang, d, r: 0.26 * d, svg: teardrop(d * 1.6) });
       break;
     }
     case "bawling":                                      // streams of tears arching away from both eyes (droplets fly along them: bawlParts)
@@ -459,12 +489,12 @@ export function expressionParts(f, emotion, { held = false } = {}) {
         <path d="M${-0.2*d},${0.2*d} Q0,${0.3*d} ${0.2*d},${0.2*d}" stroke="#6a4c93" stroke-opacity=".55" stroke-width="${0.05*d}" stroke-linecap="round" fill="none"/>`);
       break;
     case "sweat":                                        // a drop at the temple
-      add(shifted(f.eyeR, ang, 0.62 * d, -0.5 * d), `<g transform="scale(${d / 120})"><path d="M0,-22 C8,-8 16,2 16,10 A16,16 0 0 1 -16,10 C-16,2 -8,-8 0,-22 Z" fill="#4fc3f7" stroke="#0277bd" stroke-width="4"/><ellipse cx="-6" cy="6" rx="4" ry="7" fill="#fff" opacity=".6"/></g>`, 0.32 * d);
+      add(shifted(E1, ang, one * 0.62 * d, -0.5 * d), `<g transform="scale(${d / 120})"><path d="M0,-22 C8,-8 16,2 16,10 A16,16 0 0 1 -16,10 C-16,2 -8,-8 0,-22 Z" fill="#4fc3f7" stroke="#0277bd" stroke-width="4"/><ellipse cx="-6" cy="6" rx="4" ry="7" fill="#fff" opacity=".6"/></g>`, 0.32 * d);
       break;
     default:
       break;
   }
-  for ( const p of parts ) p.pin ??= "stay";
+  for ( const p of parts ) { p.pin ??= "stay"; if ( p.mouth ) profileMouth(p, f, d, ang); }
   return held ? parts.filter(p => p.pin !== "go") : parts;   // PAT-47b: the pinned pose leaves out the "go" props
 }
 
@@ -495,7 +525,7 @@ export function sighParts(f) {
   const d = eyeDist(f);
   const ang = faceAngle(f);
   const mid = { x: (f.eyeL.x + f.eyeR.x) / 2, y: (f.eyeL.y + f.eyeR.y) / 2 };
-  const side = (f.mouth.x - mid.x) < (-0.06 * d) ? -1 : 1;
+  const side = facingOf(f) || ((f.mouth.x - mid.x) < (-0.06 * d) ? -1 : 1);   // a profile blows toward where it looks (PAT-46d)
   const cloud = `<g fill="#fff" stroke="#9aa0ad" stroke-width="${0.035*d}"><circle cx="${-0.14*d}" cy="${0.03*d}" r="${0.12*d}"/><circle cy="${-0.05*d}" r="${0.17*d}"/><circle cx="${0.15*d}" cy="${0.03*d}" r="${0.12*d}"/></g>
     <g fill="#fff"><circle cx="${-0.14*d}" cy="${0.03*d}" r="${0.105*d}"/><circle cy="${-0.05*d}" r="${0.155*d}"/><circle cx="${0.15*d}" cy="${0.03*d}" r="${0.105*d}"/><rect x="${-0.15*d}" y="${0.0*d}" width="${0.3*d}" height="${0.14*d}"/></g>`;
   return [0].map(offset => ({ kind: "breath", x: f.mouth.x, y: f.mouth.y, nx: f.mouth.x, ny: f.mouth.y, side, offset, d, ang, r: 0.4 * d, svg: cloud }));
@@ -565,7 +595,7 @@ export function bawlParts(f) {
   const d = eyeDist(f);
   const ang = faceAngle(f);
   const parts = [];
-  for ( const [pt, side] of [[f.eyeL, -1], [f.eyeR, 1]] ) {
+  for ( const [pt, side] of eyeSides(f) ) {                // only the eyes that are there (PAT-46d)
     for ( const offset of [0, 1 / 3, 2 / 3] ) parts.push({ kind: "droplet", x: pt.x, y: pt.y, ex: pt.x, ey: pt.y, side, offset, d, ang, r: 0.14 * d, svg: teardrop(d * 0.85) });
   }
   return parts;
@@ -581,7 +611,7 @@ export function bawlAt(part, ph) {
 export function blinkParts(f) {
   const d = eyeDist(f);
   const ang = faceAngle(f);
-  return [[f.eyeL, f.skinL], [f.eyeR, f.skinR]].map(([pt, skin]) => ({
+  return eyeSides(f).map(([pt, , skin]) => ({              // one lid per eye that's there (PAT-46d)
     kind: "blink", x: pt.x, y: pt.y, ang, r: 0.6 * d,
     svg: `<ellipse rx="${0.32*d}" ry="${0.2*d}" fill="${skin || "#e8c3a0"}" filter="url(#s)"/>
       <path d="M${-0.22*d},0 Q0,${0.12*d} ${0.22*d},0" stroke="${INK}" stroke-width="${0.045*d}" stroke-linecap="round" fill="none"/>`
@@ -593,11 +623,11 @@ export function flapPart(f) {
   const d = eyeDist(f);
   const ang = faceAngle(f);
   const top = shifted(f.mouth, ang, 0, -0.06 * d);
-  return {
+  return profileMouth({                                  // squeezed on a profile, like an emotion's mouth (PAT-46d)
     kind: "flap", x: top.x, y: top.y, ang, r: 0.4 * d,
     svg: `<ellipse cy="${0.16*d}" rx="${0.22*d}" ry="${0.16*d}" fill="#4a1e14" stroke="${INK}" stroke-width="${0.035*d}"/>
       <ellipse cy="${0.25*d}" rx="${0.12*d}" ry="${0.055*d}" fill="#e57373"/>`
-  };
+  }, f, d, ang);
 }
 
 /**

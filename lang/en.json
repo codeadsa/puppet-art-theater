@@ -5,9 +5,14 @@
       "Title": "Add puppet: spot {n}",
       "AddToSpot": "Add to spot {n}",
       "Actor": "An actor",
-      "ActorPlaceholder": "Type to find an actor…",
+      "ActorPlaceholder": "Type to find an actor (in the world or a compendium)…",
       "NoActor": "No actor by that name.",
       "ActorChosen": "{name}: its portrait and name, as Add to stage from its sheet.",
+      "FromPack": "{pack} · imported when added",
+      "FromPackTip": "From the {pack} compendium: adding it imports it into your world, in the \"{folder}\" actor folder",
+      "PackChosen": "{name}, from {pack}: adding it imports it into your world (the \"{folder}\" actor folder), then uses its portrait and name like any actor.",
+      "ImportFolder": "Puppet Art Theater",
+      "ImportFailed": "Couldn't import {name} from its compendium.",
       "Hint": "Or a picture: from Foundry's files or uploaded from this computer (images only). From a website? Save it first, then upload it.",
       "ErrCors": "That site doesn't let other sites use its files, so it can't be a puppet from there. Download the image, then use Upload from this computer.",
       "ErrVideo": "Puppets are pictures: videos and streams can't be puppets (face detection needs a still picture).",
@@ -44,6 +49,8 @@
       "Copied": "Copied: {path}",
       "AlreadyOnStage": "\"{name}\" is already on stage: rename the token or use the Label box.",
       "StageFull": "All {n} places on the stage are full.",
+      "DropCreaturesOnly": "Only creatures can be dropped on a spot.",
+      "DropNotCreature": "{name} isn't a creature, so it can't be a puppet.",
       "GMOnly": "Only the GM can open Backstage.",
       "SpotFull": "Spot {n} is full (5): drop refused.",
       "TalkNeedsEnabled": "Enable the puppet first: only enabled puppets can play the talk animation.",
@@ -127,6 +134,11 @@
       "AdjustFace": "Adjust face…",
       "AdjustFaceTip": "Move the eyes and the mouth this picture's face uses",
       "FaceByHand": "Face placed by hand.",
+      "FaceEyes": {
+        "left": "Side view, facing right: one eye is drawn on. Adjust face… to change it.",
+        "right": "Side view, facing left: one eye is drawn on. Adjust face… to change it.",
+        "one": "One eye, in the middle of the face."
+      },
       "Zoom": "Zoom",
       "ZoomTip": "Zoom the half-body frame in or out, to match head sizes across your puppets. It belongs to the picture: every puppet and saved stage using it follows.",
       "ZoomReset": "Back to the automatic frame (100%)",
@@ -851,7 +863,20 @@
     },
     "FaceMarker": {
       "Title": "Mark the face",
-      "Help": "Drag the three markers onto the left eye, the right eye and the mouth (the middle of each). Left and right are the picture's own sides.",
+      "Help": "Drag the three markers onto the left eye, the right eye and the mouth (the middle of each). Left and right are the picture's own sides. Only one eye showing (a side view, a cyclops)? Pick which way it faces under Eyes first.",
+      "Eyes": "Eyes:",
+      "EyesChoice": {
+        "both": "Both",
+        "right": "Facing left",
+        "left": "Facing right",
+        "one": "One (in the middle)"
+      },
+      "EyesTip": {
+        "both": "Both eyes show: mark the left eye, the right eye and the mouth",
+        "right": "A side view looking to the left of the picture: one eye shows. Mark it (E) and the mouth",
+        "left": "A side view looking to the right of the picture: one eye shows. Mark it (E) and the mouth",
+        "one": "A single eye in the middle of the face (a cyclops): mark it (E) and the mouth"
+      },
       "PreviewNote": "How the stage will show it, at the half-body zoom size (the whole picture when it isn't zoomed). The markers are hidden.",
       "BackToEditing": "Back to editing",
       "Keys": "Tab picks the next marker; the arrow keys move it one pixel (Shift: five). The mouse wheel zooms; drag the background to move a zoomed picture; double-click it to fit again.",

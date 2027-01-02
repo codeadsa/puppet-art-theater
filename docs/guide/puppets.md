@@ -24,11 +24,12 @@ All of these are for the GM only.
 | **An image in a journal** | Rest the mouse on the image (view mode); the toolbar at its top has **Add to backdrop · Copy art path · Add to stage**. |
 | **An image window** | Foundry's image popout (for example after clicking a sheet portrait) has the same three icons in its title bar. |
 | **The Actor Lineup** | Rest the mouse on a token and click its masked-person-with-a-plus, or drag it onto a spot in Backstage. |
+| **Quick Insert, the Actors sidebar or a compendium** | Drag a creature onto a spot in Backstage: it lands where the marker shows. A compendium creature is imported into your world first (the **Puppet Art Theater** actor folder). Items, loot and other non-creatures are refused. |
 | **Backstage itself** | Rest the mouse on a spot and click the **+** tile at the top of its queue. |
 
 The **+** tile opens **Add puppet** for that spot, with three ways in:
 
-- **An actor:** type to search the world's actors by name.
+- **An actor:** type to search by name. It searches your world's actors first, then the actor compendiums (the system's bestiaries, modules' and your own), tagged with their compendium. Picking a compendium actor imports it into your world when you click Add, into an actor folder called **Puppet Art Theater**, so it works like any of your actors; picking it again later uses that same copy.
 - **Browse Foundry Files…:** any image Foundry can reach.
 - **Upload from this computer…:** the file goes into `worlds/<your world>/pat-puppets/`. A name that's already there gets a number; nothing is overwritten.
 

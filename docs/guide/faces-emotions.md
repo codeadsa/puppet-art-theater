@@ -44,6 +44,7 @@ When no face can be read, the module still tries to find the **head**: first fro
 
 **Mark face…** (or **Adjust face…**) in the right panel opens a window with the picture and three markers: **L** (the picture's left eye), **R** (its right eye) and **M** (the mouth). Drag each onto the middle of its feature.
 
+- **Eyes:** **Both**, **Facing left**, **Facing right** or **One (in the middle)**. For a side view, pick the way the face looks (a dragon with its snout to the right is **Facing right**); for a character with one eye in the middle (a cyclops), pick **One**. Only one eye marker then stays, lettered **E**, plus the mouth. The puppet then blinks with that one eye, and emotions draw only on it: the hidden eye gets no lid, brow or tear, and on a side view the mouth is drawn narrower, turned the way the face looks. Side views facing well to one side are usually recognised by themselves; the right panel then says "Side view, facing right: one eye is drawn on", and **Adjust face…** changes it if it's wrong.
 - **Try it:** pick an expression (Mad, Happy, Rage, Love…) to see it drawn on the picture the way the stage will show it, at the half-body zoom. **Back to editing** returns to the markers.
 - **Save** keeps the face. It's saved for that picture, so every puppet using it, and every player's screen, uses it from then on, and automatic detection never replaces it.
 - **Reset** puts the markers back; **Back to automatic** forgets the hand-placed face and checks the picture again.

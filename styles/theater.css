@@ -91,6 +91,9 @@
 .pat-addpup-hit { display: flex; align-items: center; gap: 8px; text-align: left; padding: 2px 6px; }
 .pat-addpup-hit > img { width: 26px; height: 26px; object-fit: cover; border: none; border-radius: 3px; }
 .pat-addpup-hit.chosen { background: rgba(226, 181, 82, 0.25); }
+/* PAT-34h: a compendium actor's hit names its compendium (imported into the world when added). */
+.pat-addpup-hit > span { flex: 1; }
+.pat-addpup-pack { opacity: 0.7; font-size: 12px; white-space: nowrap; }
 .pat-addpup-none { margin: 0; font-size: 0.85em; opacity: 0.7; }
 .pat-addpup-preview:not(:empty) { aspect-ratio: auto; height: 180px; }
 .pat-backstage .pat-thumbwrap { display: flex; flex-direction: column; align-items: center; padding: 10px 10px 0; pointer-events: none; }
@@ -502,6 +505,8 @@ body.pat-backdrop-up #token-hud, body.pat-backdrop-up #pf2e-hud-token, body.pat-
 .pat-facemark .pat-fm-side { display: flex; flex-direction: column; gap: 4px; }
 .pat-facemark .pat-fm-loupe { width: 130px; height: 130px; border: 1px solid var(--color-border, #555); background: #222; }
 .pat-facemark .pat-fm-try-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+/* PAT-46d: which eyes the picture shows (Both · Left only · Right only · One). */
+.pat-facemark .pat-fm-eyes-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .pat-facemark .pat-fm-chip { width: auto; padding: 0 8px; line-height: 1.6; }
 .pat-facemark .pat-fm-chip.on { background: rgba(226, 181, 82, 0.35); }
 .pat-facemark .pat-fm-foot { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }

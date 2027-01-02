@@ -21,6 +21,14 @@
       "status": "partial",
       "note": "Foundry's own token HUD tested. The Axeom HUD row isn't testable here (module not installed in the test world)."
     },
+    "PAT-46d": {
+      "status": "partial",
+      "note": "The drawing rules, hand placement, the editor's Eyes row and the turn measure (on a made-up face mesh) are tested. Whether real side-view art is recognised (the 50° limit) needs eyes on real pictures; the test world has no side-view art."
+    },
+    "PAT-65l": {
+      "status": "partial",
+      "note": "Drops are tested with Foundry's standard actor drag data (what Quick Insert, the Actors sidebar and compendium windows send). Quick Insert itself isn't installed in the test world, and a real mouse drag from another window isn't driven."
+    },
     "PAT-18a": {
       "status": "partial",
       "note": "Foundry's own token HUD tested with several selected tokens. The Axeom HUD row and pf2e-hud's icon call the same code, but those modules aren't installed in the test world."

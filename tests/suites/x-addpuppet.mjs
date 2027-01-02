@@ -140,6 +140,91 @@ test(["PAT-34h", "PAT-34"], "edges: choosing an actor that's already on stage ad
   t.check("…with the 'already on stage' notice", (await t.notes(t.gm)).some(n => /already/i.test(n)), (await t.notes(t.gm)).join(" | "));
 });
 
+test(["PAT-34h"], "compendium actors: the search also finds them (after the world's, tagged with their compendium); Add imports one into the world's 'Puppet Art Theater' folder, once", async t => {
+  const AP = `const AP = await import("/modules/puppet-art-theater/scripts/add-puppet.js");`;
+  const cleanup = () => t.g(`for ( const a of game.actors.filter(a => /^Cyclops Test/.test(a.name)) ) await a.delete();
+    const fo = game.folders.find(f => f.type === "Actor" && f.name === "Puppet Art Theater"); if ( fo && !fo.contents.length ) await fo.delete();
+    const p = game.packs.find(p => p.metadata.label === "PAT Test Monsters"); if ( p ) await p.deleteCompendium(); return true`);
+  await cleanup();
+  try {
+    const uuid = await t.g(`const CC = foundry.documents.collections?.CompendiumCollection ?? CompendiumCollection;
+      const pack = await CC.createCompendium({ label: "PAT Test Monsters", type: "Actor" });
+      const type = game.documentTypes.Actor.includes("npc") ? "npc" : game.documentTypes.Actor.find(x => x !== "base");
+      const a = await Actor.implementation.create({ name: "Cyclops Test", type, img: "icons/svg/eye.svg" }, { pack: pack.collection });
+      await Actor.implementation.create({ name: "Cyclops Test World", type, img: "icons/svg/mystery-man.svg" });
+      await pack.getIndex(); return a.uuid`);
+    await bs(t);
+    await openFor(t, 2);
+    const search = async q => { await t.g(`const i = document.querySelector("${W} .pat-addpup-find"); i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event("input", { bubbles: true })); return true`); await t.sleep(300);
+      return t.g(`return [...document.querySelectorAll("${W} .pat-addpup-hit")].map(b => ({ name: b.querySelector("span").textContent.trim(), pack: b.querySelector(".pat-addpup-pack")?.textContent.trim() ?? null }))`); };
+    let hits = await search("cyclops test");
+    t.check("both found: the world's first, then the compendium's, tagged 'PAT Test Monsters · imported when added'",
+      hits.length === 2 && hits[0].name === "Cyclops Test World" && !hits[0].pack && hits[1].name === "Cyclops Test" && hits[1].pack === "PAT Test Monsters · imported when added", JSON.stringify(hits));
+    const before = await t.g(`return game.actors.size`);
+    await t.g(`[...document.querySelectorAll("${W} .pat-addpup-hit")].find(b => b.dataset.pack).click(); return true`); await t.sleep(300);
+    let st = await winState(t);
+    t.check("choosing it previews its picture and says it's imported when added (nothing imported yet)", st.preview === "IMG" && st.add && /imports it into your world/.test(st.msg) && (await t.g(`return game.actors.size`)) === before, JSON.stringify(st));
+    await clickAdd(t); await t.sleep(800);
+    const r = await t.g(`const a = game.actors.find(a => a.name === "Cyclops Test"); const s = St.getState(); const p = Object.values(s.puppets).find(p => p.autoLabel === "Cyclops Test");
+      return { world: !!a, folder: a?.folder?.name ?? null, from: a?._stats?.compendiumSource ?? a?.flags?.core?.sourceId ?? null, puppet: !!p, actorUuid: p?.actorUuid, top: p ? s.spots[2].indexOf(p.id) : -1, n: game.actors.size }`);
+    t.check("Add imported it into the world, in the 'Puppet Art Theater' folder, remembering where it came from", r.world && r.folder === "Puppet Art Theater" && r.from === uuid && r.n === before + 1, JSON.stringify(r));
+    t.check("…and the puppet is in spot 3, linked to the world actor (not the compendium)", r.puppet && r.top === 0 && /^Actor\./.test(r.actorUuid), JSON.stringify(r));
+    await openFor(t, 3);
+    hits = await search("cyclops test");
+    t.check("searching again: the compendium entry isn't listed twice (the imported actor stands for it)", hits.every(h => !h.pack) && hits.filter(h => h.name === "Cyclops Test").length === 1, JSON.stringify(hits));
+    await closeWin(t);
+    const again = await t.g(`${AP} const a = await AP.worldActorFor(${JSON.stringify(uuid)}); return { same: a?.id === game.actors.find(x => x.name === "Cyclops Test")?.id, n: game.actors.size }`);
+    t.check("picking it again uses the actor already imported (no second copy)", again.same && again.n === before + 1, JSON.stringify(again));
+  } finally {
+    await closeWin(t);
+    await cleanup();
+  }
+});
+
+test(["PAT-65l", "PAT-34h"], "dragging a creature onto a spot (as Quick Insert, the Actors sidebar or a compendium does): a world NPC lands there; a compendium creature is imported first; an item or a loot actor is refused", async t => {
+  const cleanup = () => t.g(`for ( const a of game.actors.filter(a => /^Drop (Ogre|Chest|Cyclops)/.test(a.name)) ) await a.delete(); for ( const i of game.items.filter(i => i.name === "Drop Sword") ) await i.delete();
+    const fo = game.folders.find(f => f.type === "Actor" && f.name === "Puppet Art Theater"); if ( fo && !fo.contents.length ) await fo.delete();
+    const p = game.packs.find(p => p.metadata.label === "PAT Drop Monsters"); if ( p ) await p.deleteCompendium(); return true`);
+  await cleanup();
+  try {
+    const u = await t.g(`const types = game.documentTypes.Actor; const npc = types.includes("npc") ? "npc" : types.find(x => x !== "base");
+      const loot = types.includes("loot") ? "loot" : null;
+      const ogre = await Actor.implementation.create({ name: "Drop Ogre", type: npc, img: "icons/svg/mystery-man.svg" });
+      const chest = loot ? await Actor.implementation.create({ name: "Drop Chest", type: loot, img: "icons/svg/chest.svg" }) : null;
+      const itemType = game.documentTypes.Item.find(x => x !== "base");
+      const sword = await Item.implementation.create({ name: "Drop Sword", type: itemType, img: "icons/svg/sword.svg" });
+      const CC = foundry.documents.collections?.CompendiumCollection ?? CompendiumCollection;
+      const pack = await CC.createCompendium({ label: "PAT Drop Monsters", type: "Actor" });
+      const cyc = await Actor.implementation.create({ name: "Drop Cyclops", type: npc, img: "icons/svg/eye.svg" }, { pack: pack.collection });
+      await pack.getIndex();
+      return { ogre: ogre.uuid, chest: chest?.uuid ?? null, sword: sword.uuid, cyc: cyc.uuid }`);
+    await bs(t);
+    await t.clearNotes(t.gm);
+    const drop = (data, spot) => t.g(`const dt = new DataTransfer(); dt.setData("text/plain", ${JSON.stringify(JSON.stringify(data))});
+      const sp = document.querySelector('.pat-spot[data-spot="${spot}"]'); const r = sp.getBoundingClientRect();
+      const fire = type => sp.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: r.x + r.width / 2, clientY: r.y + 40 }));
+      fire("dragover"); const marker = !!document.querySelector(".pat-drop-marker"); fire("drop"); await new Promise(res => setTimeout(res, 1500)); return marker`);
+    const where = name => t.g(`const s = St.getState(); const p = Object.values(s.puppets).find(p => p.autoLabel === ${JSON.stringify(name)}); return p ? { spot: s.spots.findIndex(q => q.includes(p.id)), eye: p.eye, actorUuid: p.actorUuid } : null`);
+    const marker = await drop({ type: "Actor", uuid: u.ogre }, 3);
+    let w = await where("Drop Ogre");
+    t.check("dragging over a spot shows the drop marker", marker);
+    t.check("a world NPC dropped on spot 4 lands there, eye closed, linked to its actor", w?.spot === 3 && w.eye === false && w.actorUuid === u.ogre, JSON.stringify(w));
+    await drop({ type: "Actor", uuid: u.cyc }, 1);
+    w = await where("Drop Cyclops");
+    const imp = await t.g(`const a = game.actors.find(a => a.name === "Drop Cyclops"); return a ? { folder: a.folder?.name ?? null, uuid: a.uuid } : null`);
+    t.check("a compendium creature dropped on spot 2: imported into the 'Puppet Art Theater' folder, and the puppet links to that copy", !!imp && imp.folder === "Puppet Art Theater" && w?.spot === 1 && w.actorUuid === imp.uuid, JSON.stringify({ w, imp }));
+    const n0 = await t.g(`return Object.keys(St.getState().puppets).length`);
+    await drop({ type: "Item", uuid: u.sword }, 2);
+    if ( u.chest ) await drop({ type: "Actor", uuid: u.chest }, 2);
+    const n1 = await t.g(`return Object.keys(St.getState().puppets).length`);
+    const notes = await t.notes(t.gm);
+    t.check("an item is refused: 'Only creatures can be dropped on a spot.'", notes.some(n => /Only creatures can be dropped on a spot/.test(n)), notes.join(" | "));
+    if ( u.chest ) t.check("a loot actor is refused: 'Drop Chest isn't a creature…'", notes.some(n => /Drop Chest isn't a creature/.test(n)), notes.join(" | "));
+    else t.info("this system has no loot actor type; only the item refusal was checked");
+    t.check("…and nothing was added for them", n1 === n0, `${n0} → ${n1}`);
+  } finally { await cleanup(); }
+});
+
 /* ---------- interactions ---------- */
 
 /* Keyboard controls set aside for now (keyboard focus inside a spot showing its +): put this test back with them.

@@ -14,7 +14,7 @@ import { MOD } from "./constants.js";
 import { STAGE_HOOK, getState } from "./state.js";
 
 export const FACE_HOOK = `${MOD}.facesChanged`;
-const DATA_VERSION = 3;          // older results are checked again once with the current rules
+const DATA_VERSION = 4;          // older results are checked again once with the current rules (4: profiles, PAT-46d)
 
 // Bundled with the module (lib/mediapipe/README.md), found relative to this file so a route prefix works too.
 const lib = file => new URL(`../lib/mediapipe/${file}`, import.meta.url).href;
@@ -210,6 +210,8 @@ function loadImage(src) {
 const r1 = v => Math.round(v * 10) / 10;
 const rpt = p => ({ x: r1(p.x), y: r1(p.y) });
 const avg = (lm, ids) => ({ x: ids.reduce((s, i) => s + lm[i].x, 0) / ids.length, y: ids.reduce((s, i) => s + lm[i].y, 0) / ids.length });
+/** PAT-46d: the eye really there for a side (-1 left, 1 right): itself, or the visible one when it's hidden. */
+const seen = (eyes, { eyeL, eyeR, eyeOne }, side) => (eyes === "one") ? eyeOne : (eyes === "left") ? eyeL : (eyes === "right") ? eyeR : (side < 0 ? eyeL : eyeR);
 
 function findHead(image) {
   const W = image.naturalWidth, H = image.naturalHeight;
@@ -243,7 +245,8 @@ function findHead(image) {
 function implausibleFace(lm, shape) {
   const eyeL = avg(lm, [33, 133, 159, 145]);
   const eyeR = avg(lm, [362, 263, 386, 374]);
-  const tilt = Math.abs(Math.atan2(eyeR.y - eyeL.y, eyeR.x - eyeL.x) * 180 / Math.PI);
+  const turn = faceTurn(lm);
+  const tilt = Math.abs((turn.eyes === "both" ? Math.atan2(eyeR.y - eyeL.y, eyeR.x - eyeL.x) : turn.ang) * 180 / Math.PI);
   if ( tilt > 40 ) return `tilted ${Math.round(tilt)}°`;
   const minY = Math.min(...lm.map(q => q.y)), maxY = Math.max(...lm.map(q => q.y));
   const headH = (maxY - minY) * 1.15;
@@ -395,18 +398,62 @@ function outline(image) {
 /*  What gets saved                             */
 /* -------------------------------------------- */
 
-/** A face (A): the drawing points plus the head. */
+/**
+ * PAT-46d: how far the head is turned, from the face mesh: where the nose tip sits between the face's two side edges,
+ * measured across the face (0.5 = facing us; near 0 = turned to the picture's left, near 1 = to its right). Past the
+ * PROFILE_TURN limits (about 50° of turn) the far eye is taken as hidden: turned left, the left eye is the hidden one.
+ * Also the face's tilt from its upright axis (forehead to chin), which a profile's foreshortened eye line can't give.
+ */
+const PROFILE_TURN = 0.2;
+export function faceTurn(lm) {
+  const top = lm[10], chin = lm[152], nose = lm[1], edgeL = lm[234], edgeR = lm[454];
+  const len = Math.hypot(chin.x - top.x, chin.y - top.y) || 1;
+  const dn = { x: (chin.x - top.x) / len, y: (chin.y - top.y) / len };
+  const across = { x: dn.y, y: -dn.x };                             // the face's "right", square to its axis
+  const at = p => (p.x * across.x) + (p.y * across.y);
+  const span = at(edgeR) - at(edgeL);
+  const t = Math.abs(span) > 1 ? (at(nose) - at(edgeL)) / span : 0.5;
+  const eyes = (t < PROFILE_TURN) ? "right" : (t > (1 - PROFILE_TURN)) ? "left" : "both";
+  return { t, eyes, ang: Math.atan2(across.y, across.x) };
+}
+
+/** A face (A): the drawing points plus the head. A profile (PAT-46d) keeps only its near eye. */
 function faceEntry(lm, image, shape) {
-  const W = image.naturalWidth, H = image.naturalHeight;
   const eyeL = avg(lm, [33, 133, 159, 145]);
   const eyeR = avg(lm, [362, 263, 386, 374]);
   const mouth = avg(lm, [13, 14, 61, 291]);
   const box = { minX: Math.min(...lm.map(q => q.x)), maxX: Math.max(...lm.map(q => q.x)), minY: Math.min(...lm.map(q => q.y)), maxY: Math.max(...lm.map(q => q.y)) };
-  return buildFaceEntry({ eyeL, eyeR, mouth, box }, image, shape, { source: "face" });
+  const turn = faceTurn(lm);
+  if ( turn.eyes === "both" ) return { ...buildFaceEntry({ eyeL, eyeR, mouth, box }, image, shape, { source: "face" }), turn: r1(turn.t * 100) / 100 };
+  const pts = oneEyePoints(turn.eyes, turn.eyes === "left" ? eyeL : eyeR, mouth, turn.ang);
+  return { ...buildFaceEntry({ ...pts, mouth, box }, image, shape, { source: "face", eyes: turn.eyes }), turn: r1(turn.t * 100) / 100 };
 }
 
-/** A face entry from its three points and the face's box (found by detection, or placed by hand). */
-function buildFaceEntry({ eyeL, eyeR, mouth, box }, image, shape, { source, manual = false }) {
+/** PAT-46d: how far a face's eye line sits above its mouth, in eye distances, seen from the front (sizes a one-eye face). */
+const EM_PER_D = 1.1;
+
+/**
+ * PAT-46d: the two eye points a face's drawings are placed from, for a face with one visible eye, from that eye, the
+ * mouth and the face's tilt (`ang`: the eye line's angle, 0 = upright). left / right: that eye is the one seen (a profile);
+ * the hidden one is put where it would be, one eye distance away. one: a single eye in the middle (a cyclops), kept as
+ * eyeOne, with the pair half an eye distance either side of it. The size comes from the eye-to-mouth height.
+ */
+export function oneEyePoints(eyes, eye, mouth, ang = 0) {
+  const across = { x: Math.cos(ang), y: Math.sin(ang) }, down = { x: -Math.sin(ang), y: Math.cos(ang) };
+  const em = Math.max(4.4, ((mouth.x - eye.x) * down.x) + ((mouth.y - eye.y) * down.y));
+  const d = em / EM_PER_D;
+  const at = k => ({ x: eye.x + (across.x * d * k), y: eye.y + (across.y * d * k) });
+  if ( eyes === "left" ) return { eyeL: { x: eye.x, y: eye.y }, eyeR: at(1) };
+  if ( eyes === "right" ) return { eyeL: at(-1), eyeR: { x: eye.x, y: eye.y } };
+  return { eyeL: at(-0.5), eyeR: at(0.5), eyeOne: { x: eye.x, y: eye.y } };
+}
+
+/**
+ * A face entry from its three points and the face's box (found by detection, or placed by hand). `eyes` (PAT-46d):
+ * "both", or "left" / "right" / "one" for a face with one visible eye (eyeL / eyeR then include the hidden one, and
+ * eyeOne is a cyclops's single eye); the skin colours are then sampled beside the eye that's really there.
+ */
+function buildFaceEntry({ eyeL, eyeR, eyeOne = null, mouth, box }, image, shape, { source, manual = false, eyes = "both" }) {
   const W = image.naturalWidth, H = image.naturalHeight;
   const d = Math.hypot(eyeR.x - eyeL.x, eyeR.y - eyeL.y);
   const headH = (box.maxY - box.minY) * 1.15;
@@ -420,12 +467,13 @@ function buildFaceEntry({ eyeL, eyeR, mouth, box }, image, shape, { source, manu
   return {
     v: DATA_VERSION, kind: "face", source, ...(manual ? { manual: true } : {}), w: W, h: H,
     eyeL: rpt(eyeL), eyeR: rpt(eyeR), mouth: rpt(mouth),
+    ...((eyes !== "both") ? { eyes, ...(eyeOne ? { eyeOne: rpt(eyeOne) } : {}) } : {}),
     box: { minX: r1(box.minX), maxX: r1(box.maxX), minY: r1(box.minY), maxY: r1(box.maxY) },
     top: r1(top),
     head: { x: r1(cx), top: r1(top), size: r1(box.maxX - box.minX) },
     // Lid colour: the skin just below each eye (PAT-47).
-    skinL: skinAt(eyeL.x - (0.05 * d), eyeL.y + (0.32 * d), image),
-    skinR: skinAt(eyeR.x + (0.05 * d), eyeR.y + (0.32 * d), image),
+    skinL: (({ x, y }) => skinAt(x - (0.05 * d), y + (0.32 * d), image))(seen(eyes, { eyeL, eyeR, eyeOne }, -1)),
+    skinR: (({ x, y }) => skinAt(x + (0.05 * d), y + (0.32 * d), image))(seen(eyes, { eyeL, eyeR, eyeOne }, 1)),
     // A dark flesh tone (the shadowed skin of the cheeks, jaw and temples) for wrinkle lines (Cringe).
     skinDark: darkFlesh({ eyeL, eyeR, mouth }, image),
     crop: halfBodyCrop(cx, cropTop, box.maxY, headH, W, H)
@@ -451,28 +499,29 @@ export function pictureUrl(img) {
  */
 export async function faceGuess(img) {
   const f = getHead(img);
-  if ( f?.kind === "face" ) return { eyeL: { ...f.eyeL }, eyeR: { ...f.eyeR }, mouth: { ...f.mouth }, w: f.w, h: f.h, manual: !!f.manual };
+  if ( f?.kind === "face" ) return { eyeL: { ...(f.eyeOne ?? f.eyeL) }, eyeR: { ...f.eyeR }, mouth: { ...f.mouth }, eyes: f.eyes ?? "both", w: f.w, h: f.h, manual: !!f.manual };   // one eye: the L marker is the cyclops's eye
   const url = pictureUrl(img);
   if ( !url ) return null;
   const image = await loadImage(url);
   const W = image.naturalWidth, H = image.naturalHeight;
   if ( f?.head ) {                                                   // a head was found: eyes and mouth guessed on it
     const { x, top, size } = f.head, midY = top + (0.5 * size);
-    return { eyeL: { x: x - (0.2 * size), y: midY }, eyeR: { x: x + (0.2 * size), y: midY }, mouth: { x, y: top + (0.78 * size) }, w: W, h: H, manual: false };
+    return { eyeL: { x: x - (0.2 * size), y: midY }, eyeR: { x: x + (0.2 * size), y: midY }, mouth: { x, y: top + (0.78 * size) }, eyes: "both", w: W, h: H, manual: false };
   }
-  return { eyeL: { x: W * 0.4, y: H * 0.35 }, eyeR: { x: W * 0.6, y: H * 0.35 }, mouth: { x: W * 0.5, y: H * 0.5 }, w: W, h: H, manual: false };
+  return { eyeL: { x: W * 0.4, y: H * 0.35 }, eyeR: { x: W * 0.6, y: H * 0.35 }, mouth: { x: W * 0.5, y: H * 0.5 }, eyes: "both", w: W, h: H, manual: false };
 }
 
 /**
- * Save a face placed by hand for this picture: { eyeL, eyeR, mouth } in picture pixels. Everything else (the size and
- * tilt, the face's box for the half-body zoom, the skin colours) is worked out from those three points.
+ * Save a face placed by hand for this picture: { eyeL, eyeR, mouth } in picture pixels, and which eyes are visible
+ * (`eyes`, PAT-46d: "both", "left", "right" or "one"). Everything else (the size and tilt, the face's box for the
+ * half-body zoom, the skin colours) is worked out from those points.
  * Automatic detection never replaces it; clearManualFace puts the picture back to automatic.
  */
-export async function saveManualFace(img, pts) {
+export async function saveManualFace(img, pts, eyes = "both") {
   const url = pictureUrl(img);
   if ( !url || !game.user.isGM ) return false;
   const image = await loadImage(url);
-  const entry = manualEntry(image, pts, outline(image), { frame: keptFrame(img) });
+  const entry = manualEntry(image, pts, outline(image), { frame: keptFrame(img), eyes });
   if ( !entry ) return false;
   await remember(img, entry, { force: true });
   return true;
@@ -491,8 +540,12 @@ export function keptFrame(img) {
 /**
  * The face entry for three hand-placed points (null if the eyes are too close together). Also used for the editor's live
  * preview. `frame`: detection's half-body frame, kept in place of one worked out from the points (PAT-46c).
+ * `eyes` (PAT-46d): with one visible eye, only that eye's point counts (for "one", eyeL is the cyclops's eye); a face
+ * placed by hand with one eye is taken as upright, and the hidden eye is put where it would be.
  */
-export function manualEntry(image, { eyeL, eyeR, mouth }, shape, { frame = null } = {}) {
+export function manualEntry(image, { eyeL: pl, eyeR: pr, mouth }, shape, { frame = null, eyes = "both" } = {}) {
+  let eyeL = pl, eyeR = pr, eyeOne = null;
+  if ( eyes !== "both" ) ({ eyeL, eyeR, eyeOne = null } = oneEyePoints(eyes, eyes === "right" ? pr : pl, mouth, 0));
   const d = Math.hypot(eyeR.x - eyeL.x, eyeR.y - eyeL.y);
   if ( !(d > 4) ) return null;
   const mid = { x: (eyeL.x + eyeR.x) / 2, y: (eyeL.y + eyeR.y) / 2 };
@@ -500,7 +553,7 @@ export function manualEntry(image, { eyeL, eyeR, mouth }, shape, { frame = null 
   // The face's box the way detection's landmarks span it: hairline to chin, cheek to cheek. The heights above the eyes and
   // below the mouth match detection's box on its own faces (median 1.01 over 13 detected pictures, 2027-01-01).
   const box = { minX: mid.x - (1.15 * d), maxX: mid.x + (1.15 * d), minY: mid.y - (0.79 * em), maxY: mouth.y + (0.6 * em) };
-  const entry = buildFaceEntry({ eyeL, eyeR, mouth, box }, image, shape, { source: "manual", manual: true });
+  const entry = buildFaceEntry({ eyeL, eyeR, eyeOne, mouth, box }, image, shape, { source: "manual", manual: true, eyes });
   if ( frame ) { entry.crop = { ...frame }; entry.cropFrom = "detection"; }
   return entry;
 }

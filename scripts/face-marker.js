@@ -2,6 +2,9 @@
 // right eye and the mouth by hand. Those three points are all a face needs (the size and tilt come from the eyes; the
 // skin colours are sampled at them; the half-body zoom is worked out from them). Saved per picture, never replaced by
 // automatic detection afterwards; "Back to automatic" forgets it and checks the picture again.
+// PAT-46d: the Eyes choice (Both · Facing left · Facing right · One) is for faces with one visible eye (a side view, a
+// cyclops): only that eye's marker shows, lettered E. Facing right means the eye on the picture's left is the one seen
+// (stored as "left"), facing left the one on its right ("right"); One uses the L marker as the single eye.
 import { MOD } from "./constants.js";
 import { clearManualFace, faceGuess, faceOutline, keptFrame, loadFacePicture, manualEntry, saveManualFace } from "./face-data.js";
 import { eyeDist, expressionParts, faceAngle } from "./face-art.js";
@@ -14,6 +17,8 @@ const esc = s => foundry.utils.escapeHTML?.(String(s ?? "")) ?? String(s ?? "").
 /** The expressions offered for a trial (the ones drawn on the face; Idea and the animated extras aren't previewed). */
 const TRY = ["mad", "happy", "cringe", "rage", "disgust", "annoyed", "sigh", "surprise", "love"];
 const HANDLES = [["eyeL", "L", "#ffca28"], ["eyeR", "R", "#4fc3f7"], ["mouth", "M", "#f06292"]];
+/** PAT-46d: which eyes the picture shows, and the markers each choice uses. */
+const EYES = { both: ["eyeL", "eyeR", "mouth"], right: ["eyeR", "mouth"], left: ["eyeL", "mouth"], one: ["eyeL", "mouth"] };   // shown in this order: Both · Facing left · Facing right · One
 const BOX = { w: 600, h: 420 };                         // the most room the picture gets, in screen pixels
 const LOUPE = 120, ZOOM = 4;
 
@@ -50,7 +55,8 @@ export class FaceMarker extends ApplicationV2 {
     this.guess = guess;
     this.shape = faceOutline(image);
     this.pts = { eyeL: { ...guess.eyeL }, eyeR: { ...guess.eyeR }, mouth: { ...guess.mouth } };
-    this.active = "eyeL";
+    this.eyes = EYES[guess.eyes] ? guess.eyes : "both";
+    this.active = EYES[this.eyes][0];
     this.emotion = "";
     this.k = Math.min(BOX.w / guess.w, BOX.h / guess.h, 1.5);      // screen pixels per picture pixel (fitted)
     this.zoom = 1;                                                  // the mouse wheel zooms the editing view (1 = fitted, up to 8)
@@ -69,6 +75,8 @@ export class FaceMarker extends ApplicationV2 {
     root.tabIndex = 0;
     root.innerHTML = `
       <p class="pat-hint pat-fm-help">${loc("FaceMarker.Help")}</p>
+      <div class="pat-fm-eyes-row"><span>${loc("FaceMarker.Eyes")}</span>
+        ${Object.keys(EYES).map(k => `<button type="button" class="pat-fm-chip pat-fm-eyes ${k === this.eyes ? "on" : ""}" data-eyes="${k}" data-tooltip="${esc(loc(`FaceMarker.EyesTip.${k}`))}">${loc(`FaceMarker.EyesChoice.${k}`)}</button>`).join("")}</div>
       <p class="pat-hint pat-fm-note">${loc("FaceMarker.PreviewNote")} <button type="button" data-action="edit"><i class="fa-solid fa-crosshairs" inert></i> ${loc("FaceMarker.BackToEditing")}</button></p>
       <div class="pat-fm-stage">
         <div class="pat-fm-canvas">
@@ -143,9 +151,9 @@ export class FaceMarker extends ApplicationV2 {
       if ( this.emotion ) return;                                    // a trial is showing: the markers are hidden
       const step = event.shiftKey ? 5 : 1;
       const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
-      if ( event.key === "Tab" ) {                                  // L, R, M in turn
+      if ( event.key === "Tab" ) {                                  // L, R, M in turn (only the markers in use, PAT-46d)
         event.preventDefault();
-        const keys = HANDLES.map(x => x[0]);
+        const keys = EYES[this.eyes];
         this.active = keys[(keys.indexOf(this.active) + (event.shiftKey ? keys.length - 1 : 1)) % keys.length];
         this.#draw();
         return;
@@ -155,7 +163,18 @@ export class FaceMarker extends ApplicationV2 {
       const p = this.pts[this.active];
       this.#moveTo(this.active, { x: p.x + d[0], y: p.y + d[1] });
     });
-    for ( const chip of root.querySelectorAll(".pat-fm-chip") ) chip.addEventListener("click", () => this.#setTry(chip.dataset.emotion));
+    for ( const chip of root.querySelectorAll(".pat-fm-chip:not(.pat-fm-eyes)") ) chip.addEventListener("click", () => this.#setTry(chip.dataset.emotion));
+    for ( const chip of root.querySelectorAll(".pat-fm-eyes") ) chip.addEventListener("click", () => this.#setEyes(chip.dataset.eyes));
+  }
+
+  /** PAT-46d: which eyes the picture shows. Only those markers show; the trial redraws with the choice. */
+  #setEyes(eyes) {
+    if ( !EYES[eyes] ) return;
+    this.eyes = eyes;
+    for ( const c of this.root.querySelectorAll(".pat-fm-eyes") ) c.classList.toggle("on", c.dataset.eyes === eyes);
+    if ( !EYES[eyes].includes(this.active) ) this.active = EYES[eyes][0];
+    this.#layout();
+    this.#draw();
   }
 
   /**
@@ -164,7 +183,7 @@ export class FaceMarker extends ApplicationV2 {
    */
   #setTry(emotion) {
     this.emotion = emotion;
-    for ( const c of this.root.querySelectorAll(".pat-fm-chip") ) c.classList.toggle("on", c.dataset.emotion === emotion);
+    for ( const c of this.root.querySelectorAll(".pat-fm-chip:not(.pat-fm-eyes)") ) c.classList.toggle("on", c.dataset.emotion === emotion);
     this.#layout();
     this.#preview();
     this.#draw();
@@ -184,7 +203,7 @@ export class FaceMarker extends ApplicationV2 {
       return;
     }
     let crop = { x: 0, y: 0, w, h };
-    const entry = manualEntry(this.image, this.pts, this.shape, { frame: keptFrame(this.img) });   // the trial shows the frame Save keeps
+    const entry = manualEntry(this.image, this.pts, this.shape, { frame: keptFrame(this.img), eyes: this.eyes });   // the trial shows the frame Save keeps
     if ( entry?.crop ) crop = entry.crop;
     const k = Math.min(BOX.w / crop.w, BOX.h / crop.h, 2);
     this.stage.style.width = `${Math.round(crop.w * k)}px`;
@@ -234,6 +253,8 @@ export class FaceMarker extends ApplicationV2 {
       const p = this.pts[hnd.dataset.key];
       hnd.setAttribute("transform", `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${s.toFixed(4)})`);
       hnd.classList.toggle("active", hnd.dataset.key === this.active);
+      hnd.style.display = EYES[this.eyes].includes(hnd.dataset.key) ? "" : "none";   // PAT-46d: only the markers in use
+      if ( hnd.dataset.key !== "mouth" ) hnd.querySelector(".pat-fm-letter").textContent = (this.eyes !== "both") ? "E" : (hnd.dataset.key === "eyeL" ? "L" : "R");   // one eye: E
     }
     this.#loupeDraw();
     clearTimeout(this._previewTimer);
@@ -256,14 +277,14 @@ export class FaceMarker extends ApplicationV2 {
   #preview() {
     const g = this.svg.querySelector(".pat-fm-try");
     if ( !this.emotion ) { g.replaceChildren(); return; }
-    const entry = manualEntry(this.image, this.pts, this.shape);
+    const entry = manualEntry(this.image, this.pts, this.shape, { eyes: this.eyes });
     if ( !entry ) { g.replaceChildren(); return; }
     const d = eyeDist(entry);
     this.svg.querySelector(".pat-fm-blur").setAttribute("stdDeviation", (0.045 * d).toFixed(2));
     const parts = expressionParts(entry, this.emotion);
     g.innerHTML = parts.map(part => {
       const r = part.r;
-      return `<g transform="translate(${part.x.toFixed(1)},${part.y.toFixed(1)}) rotate(${(part.ang * 180 / Math.PI).toFixed(2)})">`
+      return `<g transform="translate(${part.x.toFixed(1)},${part.y.toFixed(1)}) rotate(${(part.ang * 180 / Math.PI).toFixed(2)})${part.sx ? ` scale(${part.sx},1)` : ""}">`
         + `<svg x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" viewBox="${-r} ${-r} ${2 * r} ${2 * r}" overflow="visible">${part.svg}</svg></g>`;
     }).join("");
   }
@@ -271,7 +292,7 @@ export class FaceMarker extends ApplicationV2 {
   /* ---------------- Buttons ---------------- */
 
   async #save() {
-    const ok = await saveManualFace(this.img, this.pts);
+    const ok = await saveManualFace(this.img, this.pts, this.eyes);
     if ( !ok ) return void ui.notifications.warn(loc("FaceMarker.TooClose"));
     ui.notifications.info(loc("FaceMarker.Saved"));
     this.close();
@@ -279,7 +300,7 @@ export class FaceMarker extends ApplicationV2 {
 
   #reset() {
     this.pts = { eyeL: { ...this.guess.eyeL }, eyeR: { ...this.guess.eyeR }, mouth: { ...this.guess.mouth } };
-    this.#draw();
+    this.#setEyes(EYES[this.guess.eyes] ? this.guess.eyes : "both");
   }
 
   async #automatic() {

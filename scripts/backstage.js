@@ -19,15 +19,21 @@ import { requestFromControls } from "./stage-requests.js";   // PAT-65j: the pla
 import { BACKDROP_ACTIONS, FX_BUILT } from "./backdrop-fx.js";
 import { PANELS, choiceLabel, choiceValue, isPanelFx, parseChoice } from "./fx-panels.js";
 import { isVideoPath, openAddBackdrop } from "./add-backdrop.js";
-import { openAddPuppet } from "./add-puppet.js";
+import { openAddPuppet, worldActorFor } from "./add-puppet.js";
 import { LINEUP_DRAG_TYPE } from "./actor-lineup.js";
-import { sourceFromToken } from "./entry-points.js";
+import { sourceFromActor, sourceFromToken } from "./entry-points.js";
 import { addPuppet } from "./stage.js";
 import { onEscape } from "./escape-first.js";
 import { playEmotionOnce } from "./emotion-once.js";
 import { closeSearch, openSearch, searchBoxHTML, searchInUse } from "./menu-search.js";
 import { backToLive, currentStage, goBack, goNext, hasRehearsal, liveStage, newStage, nextStage, prevStage, revertCurrent, saveCurrent } from "./stages.js";
 import { copyStageLink, openStageManager, promptCopy, promptRename } from "./stage-manager.js";
+
+/** PAT-65l: dragging a backdrop thumbnail carries this too, so the spots can tell it from a dragged actor. */
+const BACKDROP_DRAG_TYPE = "application/x-pat-backdrop";
+/** PAT-65l: the actor kinds that aren't creatures (in any system); every other actor can be dropped on a spot. */
+const NOT_CREATURES = ["loot", "vehicle", "party", "hazard", "army", "group"];
+const isCreatureType = type => !!type && !NOT_CREATURES.includes(type);
 
 const { ApplicationV2 } = foundry.applications.api;
 const loc = (key, data) => data ? game.i18n.format(`PAT.${key}`, data) : game.i18n.localize(`PAT.${key}`);
@@ -312,7 +318,8 @@ export class Backstage extends ApplicationV2 {
     if ( head?.kind === "face" ) {
       return `<label class="pat-row"><input type="checkbox" name="faceFeatures" ${p.faceFeatures !== false ? "checked" : ""}> ${loc("Backstage.FaceFeatures")}</label>
         ${halfBody}${bust}${settingOff}
-        <p class="pat-row pat-facerow">${head.manual ? `<span class="pat-hint">${loc("Backstage.FaceByHand")}</span>` : ""}${button("AdjustFace", "AdjustFaceTip")}</p>`;
+        ${head.eyes ? hint(`FaceEyes.${head.eyes}`) : ""}
+        <p class="pat-row pat-facerow">${head.manual ? `<span class="pat-hint">${loc("Backstage.FaceByHand")}</span>` : ""}${button("AdjustFace", "AdjustFaceTip")}</p>`;   // PAT-46d: one visible eye
     }
     if ( head ) {
       return `${halfBody}${hint(head.source === "pose" ? "HeadFromPose" : "HeadFromOutline")}${bust}${settingOff}
@@ -976,6 +983,7 @@ export class Backstage extends ApplicationV2 {
       if ( !t || t.classList.contains("pinned") ) return;
       dragId = t.dataset.bd;
       event.dataTransfer.setData("text/plain", dragId);
+      event.dataTransfer.setData(BACKDROP_DRAG_TYPE, dragId);   // so the spots don't take it for a dragged actor (PAT-65l)
       event.dataTransfer.effectAllowed = "move";
     });
     content.addEventListener("dragover", event => {
@@ -1240,9 +1248,13 @@ export class Backstage extends ApplicationV2 {
     });
     // PAT-65h: a token dragged from the Actor Lineup lands on a spot like a moved puppet.
     const isTokenDrag = event => !dragId && event.dataTransfer?.types?.includes(LINEUP_DRAG_TYPE);
+    // PAT-65l: a Foundry drag (an actor from Quick Insert, the Actors sidebar or a compendium window). What it is can only
+    // be read on drop, so the marker shows for any of them and something that isn't a creature is refused then.
+    const isDocDrag = event => !dragId && !isTokenDrag(event) && !event.dataTransfer?.types?.includes(BACKDROP_DRAG_TYPE)
+      && event.dataTransfer?.types?.includes("text/plain");
     content.addEventListener("dragover", event => {
       const spotEl = event.target.closest?.(".pat-spot");
-      const tokenDrag = isTokenDrag(event);
+      const tokenDrag = isTokenDrag(event) || isDocDrag(event);
       if ( !spotEl || (!dragId && !tokenDrag) ) return;
       event.preventDefault();
       const s = Number(spotEl.dataset.spot);
@@ -1273,6 +1285,25 @@ export class Backstage extends ApplicationV2 {
         if ( refused(s, "") ) return ui.notifications.warn(loc("Notice.SpotFull", { n: s + 1 }));
         const doc = fromUuidSync(event.dataTransfer.getData(LINEUP_DRAG_TYPE), { strict: false });
         const id = doc ? await addPuppet(sourceFromToken(doc)) : null;
+        if ( id ) await movePuppet(id, s, i);
+        return;
+      }
+      if ( spotEl && isDocDrag(event) ) {                      // PAT-65l: a dragged actor (creatures only)
+        event.preventDefault();
+        const s = Number(spotEl.dataset.spot);
+        marker?.remove();
+        const i = indexAt(spotEl, event.clientY);
+        clear();
+        let data = null;
+        try { data = JSON.parse(event.dataTransfer.getData("text/plain")); } catch(err) { return; }   // not a Foundry drag
+        if ( !data?.type ) return;
+        if ( refused(s, "") ) return ui.notifications.warn(loc("Notice.SpotFull", { n: s + 1 }));
+        const entry = (data.type === "Actor") && data.uuid ? fromUuidSync(data.uuid, { strict: false }) : null;   // a compendium actor: its index entry
+        if ( !entry ) return ui.notifications.warn(loc("Notice.DropCreaturesOnly"));
+        if ( !isCreatureType(entry.type) ) return ui.notifications.warn(loc("Notice.DropNotCreature", { name: entry.name }));
+        const actor = data.uuid.startsWith("Compendium.") ? await worldActorFor(data.uuid) : entry;   // imported like the + window's (PAT-34h)
+        if ( !actor ) return ui.notifications.warn(loc("AddPuppet.ImportFailed", { name: entry.name }));
+        const id = await addPuppet(sourceFromActor(actor));
         if ( id ) await movePuppet(id, s, i);
         return;
       }
