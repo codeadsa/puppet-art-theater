@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.0 (unreleased)
+## 1.3.2 (2027-01-02)
 
 ### New
 - **Backdrop links:** copy a link to a backdrop with the new link icon on its thumbnail, and paste it into a journal: `@Stage[Forest:Night_Scene.jpg]` shows **▶ ⇩ Forest: Night_Scene.jpg** and goes live with that stage showing that backdrop. Backdrop names (their file names) are now unique within a stage: a second `night.jpg` becomes `night (2).jpg`. The default backdrop's link follows the module setting.
@@ -19,6 +19,7 @@
 ### Fixed
 - **Hidden puppets while Stopped:** the Hide menu is now in Backstage's bottom panel in every state. Puppets (or NPCs) hidden with Hide puppets stay hidden through Hide all and are saved with the stage, but while Stopped there was no way to show them again. Stopped, the menu has just Hide puppets / Show puppets.
 - The "stage is full" message said 30 places; it's 24.
+- **Sneak Peek click on a busy screen:** a click on a stage's peek icon in the Stage Manager could show nothing if the screen took a moment to draw the peek: the late release was taken for the end of a hold. The click is now timed by when you pressed and let go, not by when the screen got to it.
 
 ### Guide
 - **Backdrops** now mentions entrance cues: the clapperboard on a thumbnail, that a backdrop's entrance cue goes with it, and that it plays once its transition finishes, with links to the Effects and Sound pages.
