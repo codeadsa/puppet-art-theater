@@ -193,10 +193,10 @@ export class StageManager extends ApplicationV2 {
         if ( !state ) return;
         peekStage(state, { id, name: listStages().find(x => x.id === id)?.name ?? "", held: true });
       }
-      const down = performance.now();
-      const up = () => {
+      const down = event.timeStamp;                      // when the press happened, not when this runs (a busy screen runs it late)
+      const up = e => {
         window.removeEventListener("pointerup", up, true); window.removeEventListener("pointercancel", up, true);
-        const quick = (performance.now() - down) < PEEK_CLICK_MS;
+        const quick = (e.timeStamp - down) < PEEK_CLICK_MS;
         if ( again ) return void endPeek();                                              // a second press ends it
         if ( quick ) peekFor(); else endPeek();                                          // click: 5 s · hold: until now
       };

@@ -71,6 +71,8 @@ export async function open(name, port, w = 1600, h = 900) {
     async mouse(type, x, y, extra = {}) { await send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? "none" : "left", clickCount: type === "mouseMoved" ? 0 : 1, ...extra }); },
     async move(x, y) { await s.mouse("mouseMoved", x, y); },
     async click(x, y, extra = {}) { await s.mouse("mouseMoved", x, y); await s.mouse("mousePressed", x, y, extra); await s.mouse("mouseReleased", x, y, extra); },
+    /** A click stamped as a real one (press and release 50 ms apart), however long the page takes to handle the press. */
+    async tap(x, y) { const t0 = Date.now() / 1000; await s.mouse("mouseMoved", x, y); await s.mouse("mousePressed", x, y, { timestamp: t0 }); await s.mouse("mouseReleased", x, y, { timestamp: t0 + 0.05 }); },
     async dblclick(x, y) { await s.mouse("mouseMoved", x, y); for ( const n of [1, 2] ) { await s.mouse("mousePressed", x, y, { clickCount: n }); await s.mouse("mouseReleased", x, y, { clickCount: n }); } },
     /** A real key press (Escape, Enter, a letter…), with the key codes Chromium needs. */
     async key(key, extra = {}) {

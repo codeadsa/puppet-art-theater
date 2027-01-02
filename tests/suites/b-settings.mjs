@@ -8,7 +8,7 @@ suite("b-settings");
 const TABLE = [
   ["PAT-23", "puppetHeight", 40, "world", true], ["PAT-21", "showLabels", true, "world", true],
   ["CARD-37", "puppetCardActive", "builtin:name-only", "world", true], ["CARD-20", "puppetCardWho", "everyone", "world", true], ["CARD-58", "puppetCardPosition", "stage", "world", true], ["CARD-25", "puppetCardScale", 1, "client", true],
-  ["PAT-24a", "puppetEdge", "rim", "world", false], ["PAT-32c", "activateOnFirst", true, "world", true], ["PAT-72", "hideOnSceneChange", false, "world", true], ["STG-20", "npcEmotionCarry", "off", "world", true],
+  ["PAT-24a", "puppetEdge", "rim", "world", false], ["PAT-32c", "activateOnFirst", true, "world", true], ["PAT-32g", "fillOrder", "edges", "world", true], ["PAT-72", "hideOnSceneChange", false, "world", true], ["STG-20", "npcEmotionCarry", "off", "world", true],
   ["PAT-51", "hoverDelay", 450, "world", true], ["PAT-51e", "stageHoverDelay", 700, "world", true], ["PAT-51d", "gmHoverTalk", true, "world", true], ["PAT-51c", "playersHoverTalk", true, "world", true], ["PAT-51f", "voiceTalk", false, "client", true], ["PAT-51f", "voiceSensitivity", 50, "client", true], ["PAT-51f", "voiceFromAV", true, "world", true], ["PAT-44b", "playersSetEmotion", true, "world", true],
   ["PAT-65j", "playersRequestStage", true, "world", true], ["PAT-95c", "playersCameo", true, "world", true], ["PAT-95c", "playersStealShow", true, "world", true],
   ["PAT-95a", "cameoAutoAccept", true, "world", true], ["PAT-30c", "stageRaise", 50, "client", true], ["PAT-53", "spotlightSpeaking", true, "world", true],

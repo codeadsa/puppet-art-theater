@@ -28,8 +28,10 @@ async function openBs(t) {
 async function makeTokens(t, names) {
   await dropTokens(t);
   return t.g(`const a = game.actors.find(x => x.name === "NPC A"); const gs = canvas.grid.size; const names = ${JSON.stringify(names)};
-    const docs = await canvas.scene.createEmbeddedDocuments("Token", names.map((n, i) => ({ name: n, actorId: a.id, actorLink: false, x: gs * (2 + (i % 13)), y: gs * (2 + Math.floor(i / 13)), texture: { src: a.prototypeToken.texture.src } })));
-    await new Promise(r => setTimeout(r, 600)); return docs.map(d => d.id)`);
+    const data = names.map((n, i) => ({ name: n, actorId: a.id, actorLink: false, x: gs * (2 + (i % 13)), y: gs * (2 + Math.floor(i / 13)), texture: { src: a.prototypeToken.texture.src } }));
+    const docs = await canvas.scene.createEmbeddedDocuments("Token", data);
+    await new Promise(r => setTimeout(r, 600));
+    return data.map(w => docs.find(d => (d.x === w.x) && (d.y === w.y)).id)`);   // in the order asked for (Foundry returns them in any order)
 }
 const dropTokens = t => t.g(`const old = canvas.scene.tokens.filter(d => /^(Multi|Edge) /.test(d.name)).map(d => d.id); if ( old.length ) await canvas.scene.deleteEmbeddedDocuments("Token", old); return true`);
 async function selectAndHud(t, ids, pick, hudIndex) {

@@ -465,7 +465,7 @@ test(["STG-28", "PAT-75a"], "peek, click: Castle shows on the GM's screen only f
   t.check("(before: both screens show Tavern)", JSON.stringify(await seen(t.gm)) === JSON.stringify(tavern) && JSON.stringify(await seen(t.pl)) === JSON.stringify(tavern));
   const b = await peekBtn(t, "Castle");
   t.check("Castle's row has the Sneak Peek icon, with a tooltip about click and hold", !!b && !b.disabled && /hold/i.test(b.tip), JSON.stringify(b));
-  await t.gm.click(b.cx, b.cy); await t.sleep(800);
+  await t.gm.tap(b.cx, b.cy); await t.sleep(800);
   const info = await peekInfo(t);
   t.check("peeking: Castle on the GM's screen, faded (preview)", JSON.stringify(await seen(t.gm)) === JSON.stringify(castle) && (await t.snap()).mode === "preview", JSON.stringify(await seen(t.gm)));
   t.check("…tagged 'SNEAK PEEK: Castle (n)', a timed peek", /SNEAK PEEK: Castle \(\d\)/.test(await t.g(`return document.querySelector(".pat-preview-tag")?.textContent ?? ""`)) && info?.held === false && info.left > 3000, JSON.stringify(info));
@@ -494,19 +494,19 @@ test(["STG-28", "STG-10"], "peek edges: it shows the rehearsal (unsaved changes)
   const ghostId = await g(t, `const r = JSON.parse(ST.stageByName("Castle").rehearsal ?? "null"); return r ? Object.values(r.puppets).find(p => p.autoLabel === "Ghost1")?.id ?? Object.keys(r.puppets).find(k => r.puppets[k].autoLabel === "Ghost1") ?? null : null`);
   t.check("(Castle has a rehearsal with the unsaved Ghost1)", !!ghostId, String(ghostId));
   let b = await peekBtn(t, "Castle");
-  await t.gm.click(b.cx, b.cy); await t.sleep(800);
+  await t.gm.tap(b.cx, b.cy); await t.sleep(800);
   t.check("the peek shows the rehearsal: Ghost1 is there", (await seen(t.gm)).includes(ghostId), JSON.stringify(await seen(t.gm)));
   await t.gm.key("Escape"); await t.sleep(400);
   t.check("Esc ends it at once", !(await peekInfo(t)) && JSON.stringify(await seen(t.gm)) === JSON.stringify(tavern));
   b = await peekBtn(t, "Castle");
-  await t.gm.click(b.cx, b.cy); await t.sleep(600);
-  await t.gm.click(b.cx, b.cy); await t.sleep(400);
+  await t.gm.tap(b.cx, b.cy); await t.sleep(600);
+  await t.gm.tap(b.cx, b.cy); await t.sleep(400);
   t.check("a second press of its icon ends it, and the icon is back to normal at once", !(await peekInfo(t)) && !(await t.g(`return !!document.querySelector(".pat-stagemgr .pat-peeking")`)));
   await makeStage(t, "Forest", 1, "For");
   await g(t, `await ST.saveCurrent(); await ST.settled(); return true`);
   await goLive(t, "Tavern"); await t.sleep(400);
   b = await peekBtn(t, "Castle");
-  await t.gm.click(b.cx, b.cy); await t.sleep(600);
+  await t.gm.tap(b.cx, b.cy); await t.sleep(600);
   const f = await peekBtn(t, "Forest");
   await t.gm.click(f.cx, f.cy); await t.sleep(600);
   t.check("peeking Forest while peeking Castle: switches to Forest", (await peekInfo(t))?.name === "Forest", JSON.stringify(await peekInfo(t)));
@@ -519,7 +519,7 @@ test(["STG-28", "STG-10"], "peek edges: it shows the rehearsal (unsaved changes)
 test(["STG-28", "STG-16"], "peek meets going live: if what players see changes during a peek, it ends at once and the new stage shows", async t => {
   await peekSetup(t);
   const b = await peekBtn(t, "Castle");
-  await t.gm.click(b.cx, b.cy); await t.sleep(600);
+  await t.gm.tap(b.cx, b.cy); await t.sleep(600);
   t.check("(peeking)", !!(await peekInfo(t)));
   await goLive(t, "Castle");
   t.check("Castle went live: the peek ended and the live Castle shows (not faded)", !(await peekInfo(t)) && (await t.snap()).mode === "live" && (await cur(t)) === "Castle", JSON.stringify(await peekInfo(t)));

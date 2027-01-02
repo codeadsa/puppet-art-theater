@@ -125,7 +125,7 @@ test(["STG-28", "PAT-75a"], "peek while Stopped (nothing live): Castle shows fad
   await openSM(t);
   t.check("(before: Stopped, nothing drawn on either screen)", (await mode(t.gm)) === null && !(await seen(t.gm)).length && (await mode(t.pl)) === null);
   const b = await peekBtn(t, "Castle");
-  await t.gm.click(b.cx, b.cy); await t.sleep(800);
+  await t.gm.tap(b.cx, b.cy); await t.sleep(800);
   t.check("peeking: Castle on the GM's screen, faded (drawn like Sneak Peek)", same(await seen(t.gm), castle) && (await mode(t.gm)) === "preview", JSON.stringify(await seen(t.gm)));
   t.check("…players still see nothing (no stage)", (await mode(t.pl)) === null && !(await seen(t.pl)).length);
   await t.g(`document.querySelector(".pat-preview-tag")?.click(); return true`); await t.sleep(500);

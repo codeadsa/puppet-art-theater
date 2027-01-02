@@ -13,8 +13,10 @@ const eyes = s => Object.values(s.puppets).filter(p => p.eye).length;
 async function makeTokens(t, n) {
   return t.g(`const old = canvas.scene.tokens.filter(d => /^Multi /.test(d.name)).map(d => d.id); if ( old.length ) await canvas.scene.deleteEmbeddedDocuments("Token", old);
     const a = game.actors.find(x => x.name === "NPC A"); const gs = canvas.grid.size;
-    const docs = await canvas.scene.createEmbeddedDocuments("Token", Array.from({ length: ${n} }, (_, i) => ({ name: "Multi " + (i + 1), actorId: a.id, actorLink: false, x: gs * (2 + 2 * i), y: gs * 2, texture: { src: a.prototypeToken.texture.src } })));
-    await new Promise(r => setTimeout(r, 600)); return docs.map(d => d.id)`);
+    const data = Array.from({ length: ${n} }, (_, i) => ({ name: "Multi " + (i + 1), actorId: a.id, actorLink: false, x: gs * (2 + 2 * i), y: gs * 2, texture: { src: a.prototypeToken.texture.src } }));
+    const docs = await canvas.scene.createEmbeddedDocuments("Token", data);
+    await new Promise(r => setTimeout(r, 600));
+    return data.map(w => docs.find(d => (d.x === w.x) && (d.y === w.y)).id)`);   // in the order asked for (Foundry returns them in any order)
 }
 const dropTokens = t => t.g(`const old = canvas.scene.tokens.filter(d => /^Multi /.test(d.name)).map(d => d.id); if ( old.length ) await canvas.scene.deleteEmbeddedDocuments("Token", old); return true`);
 /** Select these tokens (by index into ids), then open the HUD on the token at hudIndex. */
@@ -191,7 +193,7 @@ test(["PAT-18d", "STG-16"], "Show all in a new stage from the prompt while anoth
   const cur = await g(t, `await ST.settled(); return { name: ST.currentStage()?.name, live: ST.liveStage()?.name }`);
   t.check("the new stage is current and live (players see it)", cur.name === cur.live && cur.name !== "Tavern" && s.stage === "showing" && !s.paused, JSON.stringify(cur));
   t.check("both tokens show on it", eyes(s) === 2 && Object.values(s.puppets).every(p => /^Multi /.test(p.autoLabel)), JSON.stringify(Object.values(s.puppets).map(p => [p.autoLabel, p.eye])));
-  const seen = await t.p(`const R = await import("/modules/puppet-art-theater/scripts/stage-renderer.js"); await new Promise(r => setTimeout(r, 1500)); return R.stageSnapshot().puppets.filter(p => p.visible && !p.cameo).length`);
+  const seen = await t.p(`await new Promise(r => setTimeout(r, 1500)); return R.stageSnapshot().puppets.filter(p => p.visible && !p.cameo).length`);
   t.check("the player's screen shows the two new puppets", seen === 2, String(seen));
   await dropTokens(t);
 });
