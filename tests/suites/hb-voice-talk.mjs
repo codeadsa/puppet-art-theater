@@ -159,6 +159,8 @@ test(["PAT-51f"], "a brief blip doesn't close the microphone (the puppet gone fo
     t.check("gone for good: still open within the grace (1.5 s)…", await t.p(`${V} return V.voiceState().live`));
     t.check("…then it closes", await t.waitFor(t.pl, `const V = await import("/modules/puppet-art-theater/scripts/voice.js"); return !V.voiceState().live`, 3000));
     await t.g(`await S.toggleEye(${JSON.stringify(ids.hero)}); return true`); await t.sleep(800);
+    // only Foundry's voice chat talks now: the fake microphone's beep would keep the player talking from their own (still connected) screen
+    await t.p(`${V} V.pauseSampling(true); V.processLevel(-70, performance.now() + 1000); return true`); await t.sleep(300);
     const p1 = await t.g(`return game.users.getName("Player 1").id`);
     await t.g(`SP.voiceChatSpeaking(${JSON.stringify(p1)}, true); return true`);
     t.check("(talking in Foundry's voice chat)", (await talkers(t)).includes(ids.hero));

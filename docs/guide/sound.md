@@ -16,7 +16,7 @@ Give each backdrop its own looping sound, and let a thunderstorm rumble.
 
 Each backdrop can have an **ambient sound**: a looping sound of its own, like birdsong for a forest or a crackling hearth for a tavern.
 
-![The Ambience list, with a volume slider and playlist sounds](assets/shots/ambience-menu.webp)
+![The Ambience list: the loop's volume, Browse and None; the entrance cue sound (Crackling hearth) with its own volume; then the playlist sounds, each with a clapperboard](assets/shots/ambience-menu.webp)
 
 Open the list from **Ambience** (the speaker icon) <img src="assets/icons/btn-ambience.png" alt="Ambience button" height="22">, the first of the three buttons at the right of the backdrop row. It works on the backdrop on screen, so it's greyed out with no backdrop. In the list:
 
@@ -33,6 +33,18 @@ The button's icon shows what's happening: a **speaker** while the backdrop's amb
 - It keeps playing while the stage is **frozen**, and it's **saved with your stages**, as part of the backdrop.
 - **Sneak Peek** plays it on the GM's screen only.
 - **Hide all** stops it; the next Go live brings it back.
+
+### Entrance cue sound
+
+A backdrop's [entrance cue](filters-effects.md#entrance-cues) can also have a sound that plays **once** when it appears, like a monster's roar as the cave comes in. It plays together with the cue's effects, right after the transition, and never repeats.
+
+- Click the **clapperboard** <img src="assets/icons/clapper.svg" alt="clapperboard" height="18"> at the right of any sound in the Ambience list. Click it again to take it off. Clicking the sound's name still sets the **loop**, so the two are separate.
+- Under the loop's controls, **Entrance cue sound** shows the chosen sound, with its **own volume**, **Browse audio file…** and **None**.
+- A backdrop has one such sound; choosing another replaces it.
+- The Ambience button and the backdrop's thumbnail show a clapperboard while it has one.
+- While it plays, the backdrop's loop dips a little so the roar cuts through, then comes back.
+
+It's heard whenever the entrance cue plays: switching to the backdrop or going live with it (only you hear it in Sneak Peek), and never on a reload or for a late joiner.
 
 ### Silencing a backdrop
 
@@ -56,7 +68,7 @@ To switch a filter's sound off, rest on the filter in the Filters list and choos
 
 - The **map's own ambient sounds** (the sound sources placed on the scene) **fade down** while the stage has sound, and come back up when it stops.
 - **Playlists** (your music) are never touched.
-- Thunder briefly lowers the backdrop's ambience so it cuts through, then lets it back up.
+- Thunder and an entrance cue sound briefly lower the backdrop's ambience so they cut through, then let it back up.
 
 ## For players
 

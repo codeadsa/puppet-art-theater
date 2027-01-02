@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New
+- **Entrance cues:** give a backdrop an entrance cue, one or more one-time Effects (each at its own strength) that play once by themselves every time it appears, right after its transition: a thunderclap as the storm scene comes in. Set them with the **clapperboard** (a new open-clapperboard icon) beside each strength in the Effects list. With a backdrop selected, that list now opens even while the stage is Stopped, so cues can be set up before the show. A backdrop with an entrance cue shows a clapperboard on its thumbnail, beside the Filters icon. Each screen plays it when its own transition ends, so no one sees it twice and a reload doesn't replay it.
+- **Entrance cue sound:** the cue can also have a sound that plays once, with its effects, like a monster's roar. Click the **clapperboard** beside any sound in the Ambience list; it has its own volume, and the backdrop's looping ambience dips while it plays.
+
 ### Changed
 - **Sneak Peek:** a press shorter than half a second on a stage's peek icon now counts as a click (it was 0.35 s), so a slow click or a touchpad tap shows the 5 s peek instead of flashing it away.
 - **Emotion search:** *frustrated* finds Anger.

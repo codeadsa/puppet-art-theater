@@ -94,7 +94,7 @@ export function setFilterSoundActive(on) {
 /**
  * PAT-93: play a one-shot (a thunderclap) on this screen through the same channel, so the Ambient volume and the
  * player's opt-out apply: a stretch of the file (offset, duration), at a pitch (rate), volume and after a delay (ms).
- * The ambience dips by a third while it plays and swells back after.
+ * The ambience dips by a third while it plays and swells back after (duckMs: how long; null = as long as the sound, PAT-96a).
  */
 export async function playOneShot({ src, volume = 1, rate = 1, offset = 0, duration, delay = 0, duckMs = 3000 }) {
   if ( !game.settings.get(MOD, "backdropAmbience") ) return null;
@@ -106,7 +106,7 @@ export async function playOneShot({ src, volume = 1, rate = 1, offset = 0, durat
     const node = sound.sourceNode;
     if ( node?.playbackRate ) node.playbackRate.value = rate;     // the pitch: a little higher or lower each time
     lastShot = { src, rate: +rate.toFixed(3), volume: +volume.toFixed(3), offset, at: Date.now() };
-    duckAmbience(duckMs);
+    duckAmbience(duckMs ?? Math.max(1000, Math.round((((duration ?? sound.duration) || 3) * 1000) / (rate || 1))));
   } catch(err) { console.warn(`${MOD} | Couldn't play ${src}`, err); }
   return sound;
 }

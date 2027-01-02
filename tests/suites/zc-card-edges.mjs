@@ -142,6 +142,8 @@ test(["CARD-02", "PAT-35j", "CARD-22"], "losing player ownership turns a charact
 
 test(["CARD-25", "CARD-24"], "window size: cards scale with the screen's height and stay inside their spot", async t => {
   const ids = await stage(t, "builtin:classic-pf2e");
+  // the driver fixes the screen size with an override: put that back afterwards (clearing it would shrink the screen to the real window)
+  const size = await t.g(`return { width: window.innerWidth, height: window.innerHeight }`);
   try {
     const before = byId(await t.snap(), ids.a).label;
     await t.gm.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
@@ -151,7 +153,7 @@ test(["CARD-25", "CARD-24"], "window size: cards scale with the screen's height 
     const share = await t.g(`return window.innerWidth / 6`);
     t.check("the card fits its spot", after.w <= share * 0.96 + 1, `${after.w} vs ${share}`);
   } finally {
-    await t.gm.send("Emulation.clearDeviceMetricsOverride", {}).catch(() => {});
+    await t.gm.send("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: 1, mobile: false }).catch(() => {});
     await t.g(`window.dispatchEvent(new Event("resize")); return true`).catch(() => {});
     await cleanup(t);
   }

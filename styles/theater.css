@@ -215,6 +215,23 @@
 .pat-backstage .pat-fx-sub .pat-fx-action-degree:last-child { margin-bottom: 4px; }
 .pat-backstage .pat-fx-action i, .pat-backstage .pat-fx-action-degree i { width: 1.2em; text-align: center; margin-right: 3px; }
 .pat-backstage .pat-fx-action .pat-fx-check { color: #ffd86b; }
+/* PAT-96: the clapperboard (our own SVG, open about 10°; 1em square in its holder's colour) */
+.pat-backstage .pat-clapper { display: inline-flex; vertical-align: -0.125em; line-height: 1; }
+.pat-backstage .pat-clapper svg { display: block; }
+/* PAT-96: each degree's line: ▶ plays it now; the clapperboard at its edge (next to the list) puts it in this backdrop's entrance.
+   Stopped with a backdrop, the list opens to set the entrance and the play buttons are greyed out (they say why). */
+.pat-backstage .pat-fx-act-line { position: relative; display: block; margin: 0 4px; }
+.pat-backstage .pat-fx-sub .pat-fx-act-line:first-child { margin-top: 4px; }
+.pat-backstage .pat-fx-sub .pat-fx-act-line:last-child { margin-bottom: 4px; }
+.pat-backstage .pat-fx-act-line > .pat-fx-action-degree { width: 100%; margin: 0; }
+.pat-backstage .pat-fx-act-line.cue > .pat-fx-action-degree { padding-right: 34px; }
+.pat-backstage .pat-fx-cue { position: absolute; top: 1px; bottom: 1px; right: 1px; width: 26px; height: auto; min-height: 0; padding: 0; margin: 0; display: grid; place-items: center;
+  border: 0; border-left: 1px solid rgba(255, 255, 255, 0.18); border-radius: 0; background: transparent; box-shadow: none; color: #999; font-size: 11px; line-height: 1; cursor: pointer; }
+.pat-backstage .pat-fx-cue:hover { background: rgba(226, 181, 82, 0.35); color: #fff; }
+.pat-backstage .pat-fx-cue.on { background: rgba(226, 181, 82, 0.3); color: #ffd86b; }
+.pat-backstage .pat-fx-action.pat-off, .pat-backstage .pat-fx-action-degree.pat-off { opacity: 0.5; cursor: default; }
+.pat-backstage .pat-fx-cued { margin-left: 5px; font-size: 11px; color: #ffd86b; }
+.pat-backstage .pat-fx-cue-mark { margin-left: 2px; font-size: 11px; color: #ffd86b; }
 .pat-backstage .pat-fx-blood { color: #c62828; }
 .pat-backstage .pat-fx-petals { color: #f8bbd0; }
 .pat-backstage .pat-fx-leaves { color: #e8a33d; }
@@ -304,6 +321,9 @@
 .pat-backstage .pat-bd-sparkle.off svg { filter: grayscale(1); opacity: 0.55; }
 /* PAT-90: a backdrop's ambience, bottom left of its thumbnail (silenced: crossed out and greyed) */
 .pat-backstage .pat-bd-ambient { bottom: -10px; left: -10px; color: #8fd3ff; }
+/* PAT-96: a backdrop with an entrance: a clapperboard on the top edge, right beside the Filters icon (shows only; a click selects the backdrop) */
+.pat-backstage .pat-bd-cue { top: -10px; left: 12px; color: #ffd86b; font-size: 11px; cursor: inherit; }
+.pat-backstage .pat-bd-cue:hover { outline: none; }
 .pat-backstage .pat-bd-ambient.off { color: #777; }
 .pat-backstage .pat-bd-ambient.off i { opacity: 0.6; }
 /* the Ambience list's top: the volume slider, then Browse and None */
@@ -317,6 +337,16 @@
 .pat-backstage .pat-fx-menu[data-fx-kind="ambience"] .pat-fx-item { justify-content: flex-start; overflow: hidden; }
 .pat-backstage .pat-amb-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* a long name is cut, the icons stay */
 .pat-backstage .pat-amb-empty { margin: 4px 6px; font-size: 11px; opacity: 0.7; white-space: normal; }
+/* PAT-96a: the entrance sound, played once when the backdrop appears: its own block under the loop's (name, volume, Browse, None),
+   and a clapperboard at the right edge of every sound's row (the row itself still picks the loop) */
+.pat-backstage .pat-amb-once-sep .pat-clapper { margin-right: 3px; color: #ffd86b; }
+.pat-backstage .pat-amb-once-name { display: flex; align-items: center; gap: 5px; min-height: 18px; padding: 0 4px; font-size: 12px; }
+.pat-backstage .pat-amb-once-name .pat-amb-empty { margin: 0; }
+.pat-backstage .pat-amb-line > .pat-amb-pick { padding-right: 32px; }
+.pat-backstage .pat-amb-cue { position: absolute; top: 1px; bottom: 1px; right: 1px; width: 26px; height: auto; min-height: 0; padding: 0; margin: 0; display: grid; place-items: center;
+  border: 0; border-left: 1px solid rgba(255, 255, 255, 0.18); border-radius: 0; background: transparent; box-shadow: none; color: #999; font-size: 11px; line-height: 1; cursor: pointer; }
+.pat-backstage .pat-amb-cue:hover { background: rgba(226, 181, 82, 0.35); color: #fff; }
+.pat-backstage .pat-amb-cue.on { background: rgba(226, 181, 82, 0.3); color: #ffd86b; }
 .pat-backstage .pat-bd-marker { flex: none; width: 3px; height: 45px; margin: 0 -7px; background: #4fc3dc; border-radius: 2px; }
 .pat-backstage .pat-bd-empty { margin: 0; }
 /* The right panel's actor link (opens the sheet). */

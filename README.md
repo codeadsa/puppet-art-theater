@@ -75,6 +75,7 @@ New to it? The guide's **[Getting started](docs/guide/getting-started.md)** walk
 - A row of up to **10 backdrops** (pictures or videos; browse Foundry's files or upload), one click to change.
 - **Filters** set the mood and stack: weather (rain, snow, thunderstorm, fog, wind, sunbeams, falling leaves…), **creatures** (birds, crows, a seagull, a phoenix, butterflies, fairies, fireflies), FX (fire, smoke, embers, bloom, vignette, blur, flashback) and colour (warm, cool, tints, darken, saturation, contrast). **On now** keeps the active ones at the top of the list.
 - One-time **Effects** for dramatic moments: earthquake, shockwave, lightning, flash, blood, jiggle, spirit swirl.
+- **Entrance cues:** give a backdrop effects (and a sound) that play once by themselves every time it appears: a roar and a tremor as the cave comes in.
 - No backdrop? The puppets and one-time effects play **over your map** instead.
 
 *More in the guide:* [Backdrops](docs/guide/backdrops.md) · [Every filter and effect](docs/guide/filters-effects.md)

@@ -25,7 +25,8 @@ test(["CARD-58", "PAT-23a"], "on the stage (the default): cards rest on the floo
     t.check("…drawn in front of the puppet (inside it, not in the bar)", hum.inBody && hum.visible);
     t.check("a Short character's card stays on the same line (subtitles)", Math.abs(hob.y - hum.y) < 1 && byId(s, ids.hob).sink > 0, JSON.stringify([hum.y, hob.y, byId(s, ids.hob).sink]));
     t.check("the floor bar stays 64 px with a tall design", Math.abs((s.floor.h - raise) - 64) < 1, String(s.floor.h - raise));
-    t.check("the player's screen is the same", Math.abs(byId(await t.psnap(), ids.hum).label.y - hum.y) < 1.5);
+    const pl = byId(await t.psnap(), ids.hum)?.label;
+    t.check("the player's screen is the same", Math.abs(pl?.y - hum.y) < 1.5, JSON.stringify({ gm: hum.y, player: pl }));
     await t.set("puppetCardPosition", "bar"); await t.sleep(2500);
     const s2 = await t.snap(), inBar = byId(s2, ids.hum).label;
     t.check("In the floor bar: the card is back below the feet, inside the bar", inBar.y > 0, JSON.stringify(inBar));

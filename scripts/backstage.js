@@ -5,7 +5,8 @@ import { MOD, PUPPET_DURATIONS, SPOT_QUEUE } from "./constants.js";
 import { STAGE_HOOK, displayName, getState, hiddenScope, isHiddenPuppet } from "./state.js";
 import { setEmotionTimed, warnEmotionsOff, pauseStage, discardChanges, clearAll, clearEmotions, clearPuppets, clearSpotlights, togglePuppetsHidden, hideStage, movePuppet, removePuppet, setPuppet, showStage, quickShowTalk, toggleEmotion, toggleEye, toggleSpotlight,
   BACKDROP_FLASH_HOOK, BACKDROP_FX, MAX_BACKDROPS, backdropFx, setBackdropFx, fxDegrees, fxDefaultDegree, fxDegreeAlwaysShown, backdropFxOff, clearBackdropFx, toggleBackdropFx, toggleBackdropFxOff, backdropRow, clearBackdrops, hideBackdrop, moveBackdrop, removeBackdrop, setActiveBackdrop,
-  backdropAmbient, backdropAmbientOff, setBackdropAmbient, setBackdropAmbientVolume, toggleBackdropAmbientOff, backdropFxSoundOff, toggleBackdropFxSound } from "./stage.js";
+  backdropAmbient, backdropAmbientOff, setBackdropAmbient, setBackdropAmbientVolume, toggleBackdropAmbientOff, backdropFxSoundOff, toggleBackdropFxSound, backdropEntrance, toggleBackdropEntrance,
+  backdropEntranceSound, setBackdropEntranceSound, setBackdropEntranceSoundVolume, toggleBackdropEntranceSound } from "./stage.js";
 import { hasFilterSound } from "./filter-sounds.js";   // PAT-93: filters with their own sound (Thunderstorm)
 import { MUTES_HOOK, SPEAKER_HOOK, currentSpeaker, heldSpeaker, hoverSpeaker, isSpeaking, playerMutes, setHover, setPlayerMute, toggleHeld } from "./speaking.js";
 import { isPreviewOn, previewZoom, setPreview, triggerBackdropAction } from "./stage-renderer.js";
@@ -122,6 +123,13 @@ export class Backstage extends ApplicationV2 {
             const tip = esc(loc(off ? "Fx.ShowTip" : "Fx.HideTip"));
             return `<button type="button" class="pat-ico pat-bd-sparkle ${off ? "off" : ""}" data-tooltip="${tip}" aria-label="${tip}" aria-pressed="${!off}">${filtersIcon(`bd-${b.id}`)}</button>`;
           })() : ""}
+          ${(() => {                                                  // PAT-96: it has an entrance: a clapperboard beside the Filters icon (shows only)
+            const e = backdropEntrance(state, b.id), keys = Object.keys(e).filter(k => BACKDROP_ACTIONS.includes(k)), snd = backdropEntranceSound(state, b.id);
+            if ( !keys.length && !snd ) return "";   // PAT-96a: its entrance sound counts too (listed first)
+            const names = [...(snd ? [loc("Fx.CueSound", { name: snd.name })] : []), ...keys.sort((x, y) => loc(`Fx.${x}`).localeCompare(loc(`Fx.${y}`), game.i18n.lang)).map(k => entranceName(k, e[k]))];
+            const tip = esc(loc("Fx.CueMark", { list: names.join(", ") }));
+            return `<span class="pat-ico pat-bd-cue" data-tooltip="${tip}" aria-label="${tip}">${clapperIcon()}</span>`;
+          })()}
           ${backdropAmbient(state, b.id) ? (() => {                 // PAT-90: its ambience, silenced or playing (bottom left)
             const off = backdropAmbientOff(state, b.id), name = backdropAmbient(state, b.id).name;
             const tip = esc(loc(off ? "Ambience.PlayTip" : "Ambience.SilenceTip", { name }));
@@ -404,6 +412,7 @@ export class Backstage extends ApplicationV2 {
     // PAT-90: the Ambience volume slider applies when let go (the list redraws on the change, so not while dragging)
     content.addEventListener("change", event => {
       if ( event.target.matches?.(".pat-amb-volume") ) setBackdropAmbientVolume(Number(event.target.value) / 100);
+      if ( event.target.matches?.(".pat-amb-once-volume") ) setBackdropEntranceSoundVolume(Number(event.target.value) / 100);   // PAT-96a
     });
     content.addEventListener("change", event => {
       // Right panel: the selected puppet's own settings. The label is saved when you leave the
@@ -705,6 +714,12 @@ export class Backstage extends ApplicationV2 {
       this._fxOpen = kind || null;
       // PAT-67: "On now" at the top of Filters stays as it was when the list opened (nothing jumps under the mouse);
       // closing it brings it up to date for next time.
+      if ( (this._fxOpen === "effects") && (was !== "effects") ) this._cuePinned = cueNow(getState());   // PAT-96: the entrance at the top, likewise
+      else if ( (was === "effects") && (this._fxOpen !== "effects") ) {
+        const stale = this._cuePinned && (this._cuePinned.keys.join() !== cueNow(getState()).keys.join());
+        this._cuePinned = null;
+        if ( stale ) this.render();
+      }
       if ( (this._fxOpen === "filters") && (was !== "filters") ) this._fxPinned = pinnedNow(getState());
       else if ( (was === "filters") && (this._fxOpen !== "filters") ) {
         const stale = this._fxPinned && (this._fxPinned.keys.join() !== pinnedNow(getState()).keys.join());
@@ -729,6 +744,16 @@ export class Backstage extends ApplicationV2 {
       }
       if ( event.target.closest(".pat-fx-clear") ) { clearBackdropFx(); return; }
       // PAT-90: the Ambience list (for the active backdrop): a playlist sound, none, or a file of your own
+      // PAT-96a: the entrance sound (played once when the backdrop appears): the clapperboard beside a sound, Browse, None
+      const once = event.target.closest(".pat-amb-cue");
+      if ( once ) { toggleBackdropEntranceSound({ src: once.dataset.src, name: once.dataset.name }); return; }
+      if ( event.target.closest(".pat-amb-once-none") ) { setBackdropEntranceSound(null); return; }
+      if ( event.target.closest(".pat-amb-once-browse") ) {
+        const cur = backdropEntranceSound(getState());
+        const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+        new FP({ type: "audio", current: cur?.src ?? "", callback: path => setBackdropEntranceSound({ src: path, name: fileName(path) }) }).render(true);
+        return;
+      }
       const amb = event.target.closest(".pat-amb-pick");
       if ( amb ) { setBackdropAmbient({ src: amb.dataset.src, name: amb.dataset.name, volume: backdropAmbient(getState())?.volume ?? 0.5 }); return; }
       if ( event.target.closest(".pat-amb-none") ) { setBackdropAmbient(null); return; }
@@ -738,7 +763,10 @@ export class Backstage extends ApplicationV2 {
         new FP({ type: "audio", current: cur?.src ?? "", callback: path => setBackdropAmbient({ src: path, name: fileName(path), volume: cur?.volume ?? 0.5 }) }).render(true);
         return;
       }
+      const cue = event.target.closest(".pat-fx-cue");              // PAT-96: this degree in or out of the backdrop's entrance
+      if ( cue ) { toggleBackdropEntrance(cue.dataset.actionFx, Number(cue.dataset.degree)); return; }
       const act = event.target.closest(".pat-fx-action-degree, .pat-fx-action");
+      if ( act?.classList.contains("pat-off") ) { ui.notifications.info(loc("Fx.NeedLive")); return; }   // the list is open to set an entrance: nothing plays until the stage shows
       if ( act ) { triggerBackdropAction(act.dataset.actionFx, Number(act.dataset.degree) || 2); return; }   // PAT-67a: the list stays open, to play another
       const stop = event.target.closest(".pat-range-stop");           // Distance: a click on a stop moves the nearer handle there
       if ( stop ) {
@@ -981,7 +1009,7 @@ export class Backstage extends ApplicationV2 {
     const active = !!state.activeBackdrop;
     const playable = (state.stage === "showing") || isPreviewOn();   // PAT-67a: effects play on a showing stage (or in Sneak Peek), backdrop or not
     if ( (this._fxOpen === "filters") && !active ) this._fxOpen = null;
-    if ( (this._fxOpen === "effects") && !playable ) this._fxOpen = null;
+    if ( (this._fxOpen === "effects") && !(playable || active) ) this._fxOpen = null;   // PAT-96: with a backdrop it opens to set its entrance, live or not
     const on = backdropFx(state);
     const soundOff = backdropFxSoundOff(state);                     // PAT-93: the filters whose own sound is off on this backdrop
     const degreeName = (k, d) => loc(`Fx.Degree.${k}.${d}`);
@@ -1030,17 +1058,34 @@ export class Backstage extends ApplicationV2 {
     const onNow = pinRows ? `<div class="pat-fx-sep pat-fx-onnow">${loc("Fx.Group.OnNow")}</div>${pinRows}` : "";
     // PAT-67a: one-time actions, no checkbox: click plays it once for everyone (middle degree), or hover for a degree.
     const AICONS = { earthquake: "fa-house-crack", jiggle: "fa-water", blood: "fa-droplet", flash: "fa-burst", lightning: "fa-bolt-lightning", shockwave: "fa-bullseye", spiritSwirl: "fa-hurricane" };
-    const actions = az(BACKDROP_ACTIONS).map(k => {
-      const sub = [1, 2, 3].map(n => `<button type="button" class="pat-fx-action-degree" data-action-fx="${k}" data-degree="${n}">
-        <i class="fa-solid fa-play pat-fx-check" inert></i> ${esc(degreeName(k, n))}</button>`).join("");
-      return `<div class="pat-fx-row">
-        <button type="button" class="pat-fx-action" data-action-fx="${k}" data-tooltip="${esc(loc("Fx.ActionTip"))}">
+    // PAT-96: the active backdrop's entrance, one-time effects it plays once when it appears: the clapperboard beside each
+    // degree's play button sets it (live or not); the ones set are repeated at the top, like Filters' On now.
+    const entrance = active ? backdropEntrance(state) : {};
+    const playTip = esc(loc(playable ? "Fx.ActionTip" : "Fx.NeedLive"));
+    const off = playable ? "" : "pat-off";
+    const actionRow = (k, pin = false) => {
+      const cue = entrance[k];
+      const sub = [1, 2, 3].map(n => {
+        const on = cue === n, tip = esc(loc(on ? "Fx.CueOnTip" : "Fx.CueTip"));
+        return `<div class="pat-fx-act-line ${active ? "cue" : ""}"><button type="button" class="pat-fx-action-degree ${off}" data-action-fx="${k}" data-degree="${n}" ${playable ? "" : `data-tooltip="${playTip}"`}>
+          <i class="fa-solid fa-play pat-fx-check" inert></i> ${esc(degreeName(k, n))}</button>${active ? `<button type="button" class="pat-fx-cue ${on ? "on" : ""}" data-action-fx="${k}" data-degree="${n}"
+          data-tooltip="${tip}" aria-label="${tip}" aria-pressed="${on}">${clapperIcon()}</button>` : ""}</div>`;
+      }).join("");
+      return `<div class="pat-fx-row ${pin ? "pat-fx-pinrow" : ""}">
+        <button type="button" class="pat-fx-action ${off}" data-action-fx="${k}" ${(pin && cue) ? `data-degree="${cue}"` : ""} data-tooltip="${playTip}">
           <i class="fa-solid fa-bolt pat-fx-check" inert></i>
-          <i class="fa-solid ${AICONS[k]} pat-fx-icon pat-fx-${k}" inert></i> ${esc(loc(`Fx.${k}`))}
+          <i class="fa-solid ${AICONS[k]} pat-fx-icon pat-fx-${k}" inert></i> ${esc(loc(`Fx.${k}`))}${(cue && (cue !== 2)) ? `<span class="pat-fx-deg">${esc(degreeName(k, cue))}</span>` : ""}${cue ? `${clapperIcon("pat-fx-cued")}` : ""}
           <i class="fa-solid fa-caret-left pat-fx-more" inert></i></button>
         <div class="pat-fx-sub" role="menu">${sub}</div>
       </div>`;
-    }).join("");
+    };
+    // While the list is open the top keeps the effects it opened with (one taken out stays, without its clapperboard), so nothing moves under the mouse.
+    if ( this._cuePinned && (this._cuePinned.bd !== state.activeBackdrop) ) this._cuePinned = cueNow(state);
+    const cueKeys = ((this._fxOpen === "effects") && this._cuePinned ? this._cuePinned : cueNow(state)).keys.filter(k => BACKDROP_ACTIONS.includes(k));
+    const cueRows = active ? az(cueKeys).map(k => actionRow(k, true)).join("") : "";
+    const actions = (cueRows ? `<div class="pat-fx-sep pat-fx-onnow" data-tooltip="${esc(loc("Fx.Group.EntranceTip"))}">${loc("Fx.Group.Entrance")}</div>${cueRows}<div class="pat-fx-sep">${loc("Fx.Group.PlayNow")}</div>` : "")
+      + az(BACKDROP_ACTIONS).map(k => actionRow(k)).join("");
+    const cueList = az(Object.keys(entrance).filter(k => BACKDROP_ACTIONS.includes(k))).map(k => entranceName(k, entrance[k])).join(", ");
     const count = Object.keys(on).length ? ` (${Object.keys(on).length})` : "";
     const menu = (kind, enabled, why, icon, label, list) => `<div class="pat-fx-menu ${this._fxOpen === kind ? "open" : ""}" data-fx-kind="${kind}">
       <button type="button" class="pat-fx-toggle" ${enabled ? "" : "disabled"} aria-haspopup="menu" aria-expanded="${this._fxOpen === kind}"
@@ -1052,28 +1097,42 @@ export class Backstage extends ApplicationV2 {
     // the world's playlists, by playlist (searchable).
     const amb = active ? backdropAmbient(state, state.activeBackdrop) : null;
     const lists = (game.playlists?.contents ?? []).map(pl => ({ pl, sounds: pl.sounds.contents.filter(sd => sd.path) })).filter(x => x.sounds.length);
+    const once = active ? backdropEntranceSound(state, state.activeBackdrop) : null;   // PAT-96a: played once when it appears
     const ambRow = (src, name, id) => {
-      const on = amb?.src === src;
-      return `<div class="pat-fx-row"><button type="button" class="pat-fx-item pat-amb-pick ${on ? "on" : ""}" data-amb="${esc(id)}" data-src="${esc(src)}" data-name="${esc(name)}" role="menuitemradio" aria-checked="${on}">
-        <i class="fa-regular ${on ? "fa-circle-dot" : "fa-circle"} pat-fx-check" inert></i> <i class="fa-solid fa-music pat-fx-icon" inert></i> <span class="pat-amb-name" data-tooltip="${esc(name)}">${esc(name)}</span></button></div>`;
+      const on = amb?.src === src, cued = once?.src === src, tip = esc(loc(cued ? "Fx.CueOnTip" : "Fx.CueTip"));
+      return `<div class="pat-fx-row pat-amb-line"><button type="button" class="pat-fx-item pat-amb-pick ${on ? "on" : ""}" data-amb="${esc(id)}" data-src="${esc(src)}" data-name="${esc(name)}" role="menuitemradio" aria-checked="${on}">
+        <i class="fa-regular ${on ? "fa-circle-dot" : "fa-circle"} pat-fx-check" inert></i> <i class="fa-solid fa-music pat-fx-icon" inert></i> <span class="pat-amb-name" data-tooltip="${esc(name)}">${esc(name)}</span></button><button type="button" class="pat-amb-cue ${cued ? "on" : ""}" data-src="${esc(src)}" data-name="${esc(name)}"
+        data-tooltip="${tip}" aria-label="${tip}" aria-pressed="${cued}">${clapperIcon()}</button></div>`;
     };
-    const ownFile = (amb && !lists.some(x => x.sounds.some(sd => sd.path === amb.src))) ? `<div class="pat-fx-sep">${loc("Ambience.OwnFile")}</div>${ambRow(amb.src, amb.name, "file")}` : "";
+    const inLists = src => lists.some(x => x.sounds.some(sd => sd.path === src));
+    const own = [...(amb && !inLists(amb.src) ? [amb] : []), ...(once && !inLists(once.src) && (once.src !== amb?.src) ? [once] : [])];
+    const ownFile = own.length ? `<div class="pat-fx-sep">${loc("Ambience.OwnFile")}</div>${own.map((a, i) => ambRow(a.src, a.name, i ? "file-once" : "file")).join("")}` : "";
+    const onceTop = `<div class="pat-fx-sep pat-amb-once-sep" data-tooltip="${esc(loc("Ambience.OnceTip"))}">${clapperIcon()} ${loc("Ambience.Once")}</div>
+      <div class="pat-amb-top pat-amb-once">
+        <div class="pat-amb-once-name">${once ? `<i class="fa-solid fa-music" inert></i> <span class="pat-amb-name" data-tooltip="${esc(once.name)}">${esc(once.name)}</span>` : `<span class="pat-amb-empty">${loc("Ambience.OnceEmpty")}</span>`}</div>
+        <label class="pat-amb-vol" data-tooltip="${esc(loc("Ambience.OnceVolume"))}"><i class="fa-solid fa-volume-low" inert></i>
+          <input type="range" class="pat-amb-once-volume" min="0" max="100" step="5" value="${Math.round((once?.volume ?? 0.8) * 100)}" ${once ? "" : "disabled"} aria-label="${esc(loc("Ambience.OnceVolume"))}">
+          <i class="fa-solid fa-volume-high" inert></i></label>
+        <div class="pat-amb-btns"><button type="button" class="pat-amb-once-browse"><i class="fa-solid fa-folder-open" inert></i> ${loc("Ambience.Browse")}</button>
+          <button type="button" class="pat-amb-once-none" ${once ? "" : "disabled"}><i class="fa-solid fa-volume-xmark" inert></i> ${loc("Ambience.None")}</button></div>
+      </div>`;
     const ambList = `${searchBoxHTML("bs-amb")}<div class="pat-amb-top">
         <label class="pat-amb-vol" data-tooltip="${esc(loc("Ambience.Volume"))}"><i class="fa-solid fa-volume-low" inert></i>
           <input type="range" class="pat-amb-volume" min="0" max="100" step="5" value="${Math.round((amb?.volume ?? 0.5) * 100)}" ${amb ? "" : "disabled"} aria-label="${esc(loc("Ambience.Volume"))}">
           <i class="fa-solid fa-volume-high" inert></i></label>
         <div class="pat-amb-btns"><button type="button" class="pat-amb-browse"><i class="fa-solid fa-folder-open" inert></i> ${loc("Ambience.Browse")}</button>
           <button type="button" class="pat-amb-none" ${amb ? "" : "disabled"}><i class="fa-solid fa-volume-xmark" inert></i> ${loc("Ambience.None")}</button></div>
-      </div>${ownFile}${lists.map(x => `<div class="pat-fx-sep">${esc(x.pl.name)}</div>${x.sounds.map(sd => ambRow(sd.path, sd.name, sd.id)).join("")}`).join("")}
+      </div>${onceTop}${ownFile}${lists.map(x => `<div class="pat-fx-sep">${esc(x.pl.name)}</div>${x.sounds.map(sd => ambRow(sd.path, sd.name, sd.id)).join("")}`).join("")}
       ${lists.length ? "" : `<p class="pat-amb-empty">${loc("Ambience.NoPlaylists")}</p>`}`;
     return `<div class="pat-fx-btns">
       ${menu("ambience", active, loc("Fx.NeedBackdrop"), (amb && !backdropAmbientOff(state, state.activeBackdrop))
         ? `<i class="fa-solid fa-volume-high pat-amb-state" inert></i>`                    // PAT-90: something plays
         : `<i class="fa-solid fa-volume-xmark pat-amb-state pat-amb-silent" inert></i>`,          // nothing plays (none, or silenced): crossed out and greyed
-        loc("Ambience.Button"), ambList)}
+        loc("Ambience.Button") + (once ? ` ${clapperIcon("pat-fx-cue-mark", `data-tooltip="${esc(loc("Fx.CueMark", { list: loc("Fx.CueSound", { name: once.name }) }))}"`)}` : ""), ambList)}
       ${menu("filters", active, loc("Fx.NeedBackdrop"), FILTERS_ICON, `${loc("Fx.Button")}${count}`,
         `${searchBoxHTML("bs-fx")}<button type="button" class="pat-fx-clear" ${Object.keys(on).length ? "" : "disabled"}><i class="fa-solid fa-broom" inert></i> ${loc("Fx.ClearAll")}</button>${onNow}${items}`)}
-      ${menu("effects", playable, loc("Fx.NeedLive"), `<i class="fa-solid fa-wand-magic-sparkles" inert></i>`, loc("Fx.EffectsButton"),
+      ${menu("effects", playable || active, loc("Fx.NeedLiveOrBackdrop"), `<i class="fa-solid fa-wand-magic-sparkles" inert></i>`,
+        loc("Fx.EffectsButton") + (cueList ? ` ${clapperIcon("pat-fx-cue-mark", `data-tooltip="${esc(loc("Fx.CueMark", { list: cueList }))}"`)}` : ""),
         `${searchBoxHTML("bs-act")}${actions}`)}
     </div>`;
   }
@@ -1398,6 +1457,10 @@ function hideItems(hidden) {
    the filter on with the last settings used here (remembered per computer), or off. */
 /** PAT-67: the filters on now (for the Filters list's "On now"), with the backdrop they belong to. */
 const pinnedNow = state => ({ bd: state.activeBackdrop ?? null, keys: Object.keys(backdropFx(state)).sort() });
+/** PAT-96: the active backdrop's entrance effects, as the top of the Effects list shows them while it's open. */
+const cueNow = state => ({ bd: state.activeBackdrop ?? null, keys: Object.keys(backdropEntrance(state)).sort() });
+/** An entrance effect by name, with its degree when it isn't the middle one: "Lightning", "Earthquake (Tremor)". */
+const entranceName = (k, d) => loc(`Fx.${k}`) + ((d && (d !== 2)) ? ` (${loc(`Fx.Degree.${k}.${d}`)})` : "");
 const lastChoice = key => { try { return localStorage.getItem(`puppet-art-theater.last.${key}`) || ((key === "blur") && localStorage.getItem("puppet-art-theater.lastBlur")) || PANELS[key].default; } catch { return PANELS[key].default; } };
 const rememberChoice = (key, v) => { try { localStorage.setItem(`puppet-art-theater.last.${key}`, v); } catch {} };
 /**
@@ -1424,6 +1487,24 @@ function filtersIcon(uid) {
       <defs><clipPath id="${clip}"><circle cx="7" cy="8" r="6"/></clipPath></defs>
       <circle cx="7" cy="8" r="6" fill="#e53935"/><circle cx="13" cy="8" r="6" fill="#1e88e5"/>
       <circle cx="13" cy="8" r="6" fill="#8e24aa" clip-path="url(#${clip})"/></svg>`;
+}
+
+/**
+ * PAT-96: the clapperboard, open about 10° (Font Awesome's free set only has a closed one): the striped arm hinged up
+ * from the top left, a striped bar under it and the slate. One colour (the text colour), the stripes cut out (even-odd),
+ * so it needs no ids and greys or lights with whatever holds it. Square, so it's as big as the icons beside it.
+ * `attrs`: e.g. a tooltip (without one it's inert, so clicks go to its button).
+ */
+function clapperIcon(cls = "", attrs = "") {
+  return `<span class="pat-clapper ${cls}" ${attrs || "inert"}><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" fill-rule="evenodd" aria-hidden="true">${CLAPPER_PATHS}</svg></span>`;
+}
+const CLAPPER_PATHS = `<path transform="rotate(-10 2 9)" d="${clapperBar(5.2, 1)}"/><path d="${clapperBar(9.6, -1)}"/><rect x="2" y="14.2" width="20" height="8.3" rx="1.5"/>`;
+/** A striped bar 20 × 3.8 from (2, y0), its three stripes cut out, slanting one way (the arm) or the other (the bar under it). */
+function clapperBar(y0, dir) {
+  const a = +(y0 + 0.75).toFixed(2), b = +(y0 + 3.05).toFixed(2), sk = +((b - a) * 0.9).toFixed(2), w = 2.6;
+  return [`M2 ${y0}h20v3.8h-20z`, ...[4.6, 10.6, 16.6].map(x => (dir > 0
+    ? `M${+(x + sk).toFixed(2)} ${a}h${w}L${+(x + w).toFixed(2)} ${b}h-${w}z`
+    : `M${x} ${a}h${w}L${+(x + sk + w).toFixed(2)} ${b}h-${w}z`))].join(" ");
 }
 
 /** Move a slider's picture to lo … hi (while dragging, before anything is applied). */

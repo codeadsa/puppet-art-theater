@@ -110,6 +110,30 @@ Effects play on the **live** stage. While Stopped or Frozen, switch Sneak Peek o
 
 > **⚡ Shortcut:** **Click an effect** to play it at its middle strength. The list stays open, so click again to repeat it.
 
+### Entrance cues
+
+Give a backdrop its own **entrance cue**: a thunderclap as the storm scene comes in, or a tremor as the cave appears. Its effects play **once, by themselves, every time that backdrop appears**, right after its transition finishes.
+
+![The Effects list with the backdrop's entrance cue at the top (Earthquake at Tremor, Lightning at Storm), and Lightning's strengths open, each with its clapperboard](assets/shots/effects-entrance.webp)
+
+1. Select the backdrop.
+2. Open **Effects** and rest on an effect to see its strengths.
+3. Click the **clapperboard** <img src="assets/icons/clapper.svg" alt="clapperboard" height="18"> beside a strength. Click it again to take it off.
+
+An entrance cue can hold several effects, each at its own strength (Lightning at *Storm* with Earthquake at *Tremor*), and they all play together. It's saved with the backdrop and in your stages, like its filters. It can have an [entrance cue sound](sound.md#entrance-cue-sound) too, like a roar, played with them.
+
+- You can set them up **before the show**: with a backdrop selected, the Effects list opens even while the stage is Stopped. Its ▶ buttons stay greyed out until you go live.
+- The backdrop's entrance cue is listed at the top of the Effects list, under **Entrance cue**.
+- A backdrop with an entrance cue shows a **clapperboard on its thumbnail**, right beside the Filters icon. Rest on it to see what plays.
+
+When it plays, and when it doesn't:
+
+- It plays when you **switch** to that backdrop, and when you **show the stage** with it already chosen.
+- **Frozen:** it plays when you go live with the change, not while you set things up.
+- **Sneak Peek:** only you see it.
+- Choosing the backdrop that's already up, a player reloading or joining late, or peeking at a saved stage doesn't play it again.
+- Players who switched off **Backdrop effects on this screen** don't see it.
+
 ## Over the map
 
 With no backdrop on screen, **effects** still play: over your map (Shockwave and Jiggle warp the map itself, and Earthquake shakes it). **Filters** need a backdrop, since they're saved with it; for a filter look over a neutral scene, show the default backdrop.

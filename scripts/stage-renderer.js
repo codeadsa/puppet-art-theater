@@ -9,13 +9,13 @@ import { FacePlayer } from "./face-player.js";
 import { FACE_HOOK, facesOn, getFace, getHead } from "./face-data.js";
 import { pictureZoom, statureDrop, zoomFrame } from "./framing.js";
 import { emotionsData, getEmotion } from "./emotions.js";
-import { syncAmbience } from "./ambience.js";
+import { playOneShot, syncAmbience } from "./ambience.js";
 import { syncFilterSounds } from "./filter-sounds.js";
 import { SPEAKER_HOOK, currentSpeaker, frozenSpeakers, hoverSpeaker, isSpeaking, ownsPuppet, playerMutes, playerSpeakers, setHover, setPlayerTalk } from "./speaking.js";
 import { getStageLayer } from "./stage-layer.js";
 import { BackdropDirector } from "./backdrop-view.js";
-import { BACKDROP_FX, activeBackdropImg, backdropFxShown, shownEmotion } from "./stage.js";
-import { FxManager } from "./backdrop-fx.js";
+import { BACKDROP_FX, activeBackdropImg, backdropEntrance, backdropEntranceSound, backdropFxShown, shownEmotion } from "./stage.js";
+import { BACKDROP_ACTIONS, FxManager } from "./backdrop-fx.js";
 import { addMapWarp, clearMapFx, mapFxState, removeMapWarp, shakeMap } from "./map-fx.js";
 import { onEscape } from "./escape-first.js";
 import { CardView, cardFor, cardScale, cardsOnStage, floorNeeded, floorReserved } from "./puppet-card.js";
@@ -1034,6 +1034,7 @@ export function stageSnapshot() {
     stageFilters: app?.stage?.filters?.length ?? 0,
     canvasZ: getStageLayer()?.style.zIndex || getComputedStyle(getStageLayer()).zIndex, pointerEvents: getStageLayer()?.style.pointerEvents ?? "",
     // Puppets playing their exit (not in `puppets`): where they are and their card's fade (CARD-59).
+    entrance: { pending: entrancePending ? { ...entrancePending } : null, played: entranceLog.map(e => ({ ...e })) },   // PAT-96
     leaving: [...leavingViews].filter(v => !v.destroyed).map(v => ({ id: v.id, visible: !!v.root.visible, alpha: num(v.root.alpha), cx: num(v.root.x), labelAlpha: num(v.label.alpha) })),
     puppets
   };
@@ -1196,7 +1197,10 @@ export function syncStage({ instant = false } = {}) {
     } else if ( !mode ) {
       backdrops.show(null, { kind, ms, delay: instant ? 0 : duration(transitionKind("stage|out")) });
     } else backdrops.show(bdImg, { kind, ms });
-  }
+    // PAT-96: the new backdrop's entrance plays once it has arrived (after its transition). A cut (a reload or late join,
+    // a peek, Sneak Peek switched off) shows the backdrop as it already is, so nothing plays then.
+    scheduleEntrance((mode && bdImg && !instant) ? { bd: s.activeBackdrop, img: bdImg, fx: entranceOf(s), sound: backdropEntranceSound(s, s.activeBackdrop) } : null);
+  } else if ( instant ) scheduleEntrance(null);
 
   // The spots in use now (positions are fixed, PAT-30b; a change still triggers a relayout).
   const nextLayout = [...new Set(want.values())].sort((a, b) => a - b);
@@ -1367,10 +1371,46 @@ export function triggerBackdropAction(key, degree = 2) {
   playBackdropAction(key, degree);
 }
 
+/** Play it on this screen; true if it played (false: no stage here, or this player switched backdrop effects off). */
 function playBackdropAction(key, degree) {
-  if ( !app || !mode || !game.settings.get(MOD, "backdropFx") ) return;   // only where the stage is showing (or the GM's Preview)
+  if ( !app || !mode || !game.settings.get(MOD, "backdropFx") ) return false;   // only where the stage is showing (or the GM's Preview)
   if ( key === "earthquake" ) quake(degree);
   else fx.play(key, degree);
+  return true;
+}
+
+/* -------------------------------------------- */
+/*  A backdrop's entrance (PAT-96)              */
+/* -------------------------------------------- */
+
+// Every screen plays it by itself, when its own backdrop transition has finished (told by the backdrop view, so a picture
+// that's slow to load doesn't make it early): nothing is sent, so two GMs don't double it, late joiners don't replay it,
+// and in Sneak Peek only the GM's screen (the one drawing it) plays it.
+let entrancePending = null;
+const entranceLog = [];                                 // for tests: what played, where and when
+
+/** The active backdrop's entrance, only the one-time effects this version knows, A to Z. */
+function entranceOf(s) {
+  const e = backdropEntrance(s, s.activeBackdrop);
+  return Object.fromEntries(Object.keys(e).filter(k => BACKDROP_ACTIONS.includes(k)).sort().map(k => [k, e[k]]));
+}
+
+/** Wait for `want`'s backdrop to finish arriving, then play it (null: cancel what's waiting). */
+function scheduleEntrance(want) {
+  entrancePending = (want && (Object.keys(want.fx).length || want.sound)) ? want : null;   // PAT-96a: a sound alone counts too
+}
+
+/** The backdrop view: `img` has finished its transition. Its entrance plays if it's the one waiting and still wanted. */
+function entranceArrived(img) {
+  const it = entrancePending;
+  if ( !it || (it.img !== img) ) return;
+  entrancePending = null;
+  if ( !mode || (backdrops?.target !== img) ) return;      // the stage hidden in the meantime
+  const played = Object.entries(it.fx).filter(([k, d]) => playBackdropAction(k, d)).map(([k]) => k);
+  // PAT-96a: its sound, once, through the ambience channel (Ambient volume, the player's Backdrop sound setting); the loop dips while it plays
+  if ( it.sound ) playOneShot({ src: it.sound.src, volume: it.sound.volume, duckMs: null });
+  entranceLog.push({ bd: it.bd, fx: it.fx, played, sound: it.sound?.src ?? null, heard: !!it.sound && !!game.settings.get(MOD, "backdropAmbience"), mode, shown: !!game.settings.get(MOD, "backdropFx"), at: Date.now(), alpha: Math.round((backdrops.current?.root.alpha ?? 0) * 100) / 100 });
+  if ( entranceLog.length > 10 ) entranceLog.shift();
 }
 
 let quaking = null;
@@ -1487,6 +1527,7 @@ export function initStageRenderer() {
   backdropLayer = new PIXI.Container();                 // the backdrop covers the map, under everything else
   sceneryLayer.addChild(backdropLayer);
   backdrops = new BackdropDirector(backdropLayer, { tween, untween, kick, renderer: app.renderer }, covering => updatePointer(covering));
+  backdrops.onArrived = entranceArrived;                // PAT-96: a backdrop's transition has finished
   backdrops.onBokehChange = () => { for ( const v of views.values() ) v.refreshBokeh(); fx?.sourceChanged(); kick(); };
   fxLayer = new PIXI.Container();
   sceneryLayer.addChild(fxLayer);

@@ -209,6 +209,7 @@ export class BackdropDirector {
       if ( to ) { to.root.alpha = 1; to.root.position.set(0, 0); }
       this.#bokehDirty();                                // the bokeh follows the new backdrop
       this.anim.kick();
+      if ( to ) this.onArrived?.(to.img);                // PAT-96: it's fully in now (its entrance plays)
     };
     if ( !ms || (kind === "cut") ) { finish(); return; }
     const step = (update, done, duration = ms) => this.anim.tween({

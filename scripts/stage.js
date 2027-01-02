@@ -570,6 +570,72 @@ export async function toggleBackdropFxSound(key, id = getState().activeBackdrop)
   });
 }
 
+/* ---------------- PAT-96: a backdrop's entrance (one-time effects played once when it appears) ---------------- */
+// `entrance: { lightning: 3, earthquake: 1 }` on the backdrop (the pinned default's at the top level, as `defaultBackdropEntrance`):
+// only written when it has some, so stages saved before entrances existed still compare unchanged.
+
+/** A backdrop's entrance: the one-time effects (PAT-67a) it plays once each time it appears, as { effect: degree }. */
+export function backdropEntrance(s = getState(), id = s.activeBackdrop) {
+  if ( !id ) return {};
+  const m = (id === DEFAULT_BACKDROP_ID) ? s.defaultBackdropEntrance : s.backdrops?.find(b => b.id === id)?.entrance;
+  if ( !m || (typeof m !== "object") || Array.isArray(m) ) return {};
+  const out = {};
+  for ( const [k, d] of Object.entries(m) ) if ( [1, 2, 3].includes(d) ) out[k] = d;
+  return out;
+}
+
+/** The clapperboard on a degree: that effect joins the backdrop's entrance at that degree (one degree each), or leaves it if it's already there. */
+export async function toggleBackdropEntrance(key, degree, id = getState().activeBackdrop) {
+  if ( !id || ![1, 2, 3].includes(degree) ) return;
+  await commit(s => {
+    const h = (id === DEFAULT_BACKDROP_ID) ? s : s.backdrops.find(x => x.id === id);
+    if ( !h ) return;
+    const f = (id === DEFAULT_BACKDROP_ID) ? "defaultBackdropEntrance" : "entrance";
+    const m = { ...backdropEntrance(s, id) };
+    if ( m[key] === degree ) delete m[key]; else m[key] = degree;
+    if ( Object.keys(m).length ) h[f] = m; else delete h[f];
+  });
+}
+
+// PAT-96a: and its entrance sound, played once with them: `entranceSound: { src, name, volume }` on the backdrop (the pinned
+// default's at the top level, as `defaultBackdropEntranceSound`), only written when set.
+
+/** A backdrop's entrance sound { src, name, volume } (null when it has none). */
+export function backdropEntranceSound(s = getState(), id = s.activeBackdrop) {
+  if ( !id ) return null;
+  const a = (id === DEFAULT_BACKDROP_ID) ? s.defaultBackdropEntranceSound : s.backdrops?.find(b => b.id === id)?.entranceSound;
+  if ( !a || (typeof a.src !== "string") || !a.src ) return null;
+  return { src: a.src, name: a.name || a.src.split("/").pop(), volume: Number.isFinite(a.volume) ? Math.clamp(a.volume, 0, 1) : 0.8 };
+}
+
+/** Edit a backdrop's entrance sound in a commit: fn(old) returns the new value (null: none). */
+async function editEntranceSound(id, fn) {
+  if ( !id ) return;
+  await commit(s => {
+    const h = (id === DEFAULT_BACKDROP_ID) ? s : s.backdrops.find(x => x.id === id);
+    if ( !h ) return;
+    const f = (id === DEFAULT_BACKDROP_ID) ? "defaultBackdropEntranceSound" : "entranceSound";
+    const v = fn(backdropEntranceSound(s, id));
+    if ( v?.src ) h[f] = { src: v.src, name: v.name || v.src.split("/").pop(), volume: Number.isFinite(v.volume) ? Math.clamp(v.volume, 0, 1) : 0.8 };
+    else delete h[f];
+  });
+}
+
+/** Set the active backdrop's entrance sound (null: none). Its volume is kept when the sound changes. */
+export async function setBackdropEntranceSound(value, id = getState().activeBackdrop) {
+  await editEntranceSound(id, old => (value?.src ? { ...value, volume: value.volume ?? old?.volume ?? 0.8 } : null));
+}
+
+/** The clapperboard beside a sound in the Ambience list: make it the entrance sound, or take it off if it already is. */
+export async function toggleBackdropEntranceSound(value, id = getState().activeBackdrop) {
+  await editEntranceSound(id, old => ((old?.src === value?.src) ? null : { ...value, volume: old?.volume ?? 0.8 }));
+}
+
+/** Change the active backdrop's entrance sound volume (0–1). */
+export async function setBackdropEntranceSoundVolume(volume, id = getState().activeBackdrop) {
+  await editEntranceSound(id, old => (old ? { ...old, volume: Math.clamp(Number(volume) || 0, 0, 1) } : null));
+}
+
 /** Whether a backdrop's effects are switched off with its sparkle (its chosen effects are kept). */
 export function backdropFxOff(s = getState(), id = s.activeBackdrop) {
   if ( !id ) return false;

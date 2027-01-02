@@ -175,7 +175,9 @@ const emptySnapshot = () => ({ v: 1, spots: Array.from({ length: SPOTS }, () => 
 /** PAT-90: the pinned default backdrop's ambience, only when it has some (so older stages compare unchanged). */
 const ambientOf = s => ({ ...(s.defaultBackdropAmbient ? { defaultBackdropAmbient: foundry.utils.deepClone(s.defaultBackdropAmbient) } : {}),
   ...(s.defaultBackdropAmbientOff ? { defaultBackdropAmbientOff: true } : {}),
-  ...(Object.keys(s.defaultBackdropFxSoundOff ?? {}).length ? { defaultBackdropFxSoundOff: { ...s.defaultBackdropFxSoundOff } } : {}) });   // PAT-93
+  ...(Object.keys(s.defaultBackdropFxSoundOff ?? {}).length ? { defaultBackdropFxSoundOff: { ...s.defaultBackdropFxSoundOff } } : {}),   // PAT-93
+  ...(Object.keys(s.defaultBackdropEntrance ?? {}).length ? { defaultBackdropEntrance: { ...s.defaultBackdropEntrance } } : {}),   // PAT-96
+  ...(s.defaultBackdropEntranceSound ? { defaultBackdropEntranceSound: foundry.utils.deepClone(s.defaultBackdropEntranceSound) } : {}) });   // PAT-96a
 
 /** What a stage holds: the scene, not the moment (no Stopped/Live/Frozen, Hide puppets, clocks, played flags, waiting 1×). */
 export function snapshotOf(s) {
@@ -255,7 +257,9 @@ const sceneOf = snap => ({
   backdrops: foundry.utils.deepClone(snap.backdrops ?? []), activeBackdrop: snap.activeBackdrop ?? null,
   defaultBackdropFx: (snap.defaultBackdropFx === null) ? null : foundry.utils.deepClone(snap.defaultBackdropFx ?? {}), defaultBackdropFxOff: !!snap.defaultBackdropFxOff,
   defaultBackdropAmbient: snap.defaultBackdropAmbient ? foundry.utils.deepClone(snap.defaultBackdropAmbient) : null, defaultBackdropAmbientOff: !!snap.defaultBackdropAmbientOff,
-  defaultBackdropFxSoundOff: { ...(snap.defaultBackdropFxSoundOff ?? {}) }
+  defaultBackdropFxSoundOff: { ...(snap.defaultBackdropFxSoundOff ?? {}) },
+  defaultBackdropEntrance: { ...(snap.defaultBackdropEntrance ?? {}) },   // PAT-96
+  defaultBackdropEntranceSound: snap.defaultBackdropEntranceSound ? foundry.utils.deepClone(snap.defaultBackdropEntranceSound) : null   // PAT-96a
 });
 
 /* -------------------------------------------- */

@@ -738,12 +738,20 @@
       "Actions": "One-time",
       "Group": {
         "OnNow": "On now",
+        "Entrance": "Entrance cue",
+        "EntranceTip": "Plays once by itself each time this backdrop appears, after its transition",
+        "PlayNow": "Play now",
         "Environment": "Environment",
         "Creatures": "Creatures",
         "Fx": "FX",
         "Color": "Color Adjustment"
       },
       "ActionTip": "Plays once for everyone, then fades (hover for how strong)",
+      "CueTip": "Add to this backdrop's entrance cue (plays when it appears)",
+      "CueOnTip": "In this backdrop's entrance cue (click to take it out)",
+      "CueMark": "Entrance cue: {list}",
+      "CueSound": "{name} (sound)",
+      "NeedLiveOrBackdrop": "Effects play on the live stage: go live first (or switch Sneak Peek on to try them yourself). To set a backdrop's entrance cue, show a backdrop.",
       "ClearAll": "Clear all",
       "SoundOn": "Sound on",
       "SoundOff": "Sound off",
@@ -804,7 +812,11 @@
       "OwnFile": "Your file",
       "NoPlaylists": "No playlist sounds yet: browse for an audio file, or add a playlist in Foundry's Playlists tab.",
       "SilenceTip": "Ambience: {name}. Click to silence it",
-      "PlayTip": "Ambience silenced ({name}): click to play it"
+      "PlayTip": "Ambience silenced ({name}): click to play it",
+      "Once": "Entrance cue sound",
+      "OnceTip": "Plays once each time this backdrop appears, with its entrance cue effects",
+      "OnceVolume": "Volume of the entrance cue sound (Foundry's Ambient volume sets each player's own level)",
+      "OnceEmpty": "None: click the clapperboard beside a sound below, or browse for a file"
     },
     "Cameo": {
       "Title": "Show emotion",
