@@ -146,7 +146,7 @@ test(["PAT-35d"], "the five clear buttons: what they clear, and which ones ask f
   t.check("Clear backdrops: row emptied, none active, the stage state untouched", !s.backdrops.length && s.activeBackdrop === null && s.stage === "showing");
   const row = await t.g(`return S.backdropRow().map(b => b.id)`);
   t.check("…the pinned default stays in the row", row.includes("default"), row.join(","));
-  await t.g(`${setup.replace(`await S.toggleEye(${JSON.stringify(ids[0])});`, "")}`.replace("return true", "return true"));
+  await t.g(`${setup.replace(`await S.toggleEye(${JSON.stringify(ids[0])});`, "")}`);
   await t.g(`await S.addPuppet({ img: "icons/svg/mystery-man.svg", label: "Z" }); return true`);
   await t.clearNotes(t.gm);
   await t.g(`await S.clearAll(); return true`);
