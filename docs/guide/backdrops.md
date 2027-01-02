@@ -23,19 +23,23 @@ A backdrop covers the map behind the puppets, like a curtain, and sets the scene
 
 ## The backdrop row
 
-The row along the top of Backstage holds up to **ten** backdrops.
+The row along the top of Backstage holds up to **twenty** backdrops. The default backdrop counts as one of them, so while it's set there's room for nineteen of your own. When they don't all fit, the row scrolls sideways.
 
 | Action | Result |
 |---|---|
 | **Click** a backdrop | It becomes the active backdrop. While live, it changes over with the backdrop transition; while stopped, it's the one shown on the next Go live. |
 | **Double-click** the active one | Hides it: no backdrop, the map shows. The row is kept. |
 | **Drag** | Reorders the row, so you can lay backdrops out in the order you'll use them. |
+| **Filters icon** <img src="assets/icons/bd-filters.png" alt="Filters icon" height="18"> (top left, on a backdrop with filters) | Switches that backdrop's filters off, and on again with a second click. They're kept, not removed; while off, the icon is grey. On the backdrop that's showing, they fade out or in for everyone. |
+| **Speaker** <img src="assets/icons/bd-ambient.png" alt="speaker icon" height="18"> (bottom left, on a backdrop with ambience) | Silences that backdrop's ambience, and plays it again with a second click. The sound is kept; while silenced, the speaker is crossed out <img src="assets/icons/bd-ambient-off.png" alt="crossed-out speaker icon" height="18">. |
 | **Red ⓧ** <img src="assets/icons/remove.png" alt="red ⓧ icon" height="18"> | Removes that backdrop (no question). Removing the active one shows the map again. |
 | **Remove › Backdrops** | Empties the row, except the default backdrop (it asks first). |
 
 **Hide all** hides the backdrop with the rest of the stage but keeps it active, so the next Go live brings it back. For puppets over the live map (a quick word in combat), hide the backdrop before going live.
 
 > **⚡ Shortcut:** **Double-click** the active backdrop to hide it and show the map; click any other to change to it.
+
+> **ℹ️ Note:** Clicking the Filters icon or the speaker only switches them: it doesn't select the backdrop, so you can prepare one that isn't showing (switch off its filters, or silence it) before you change to it.
 
 ### Adding a backdrop
 

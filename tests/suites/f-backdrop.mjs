@@ -9,26 +9,26 @@ const rect = (t, sel, i = 0) => t.g(`const e = [...document.querySelectorAll(${J
 const open = async t => { await t.g(`await api.openBackstage(); return true`); await t.waitFor(t.gm, `!!document.querySelector(".pat-backstage .pat-bd")`, 8000); await t.sleep(600); };
 const row = t => t.g(`return S.backdropRow().map(b => ({ id: b.id, img: b.img, pinned: !!b.pinned }))`);
 
-test(["PAT-71b", "PAT-71f", "PAT-71h", "PAT-71i"], "backdrop row: 80×45 thumbnails, the default pinned leftmost, 10 places in all, no duplicates", async t => {
+test(["PAT-71b", "PAT-71f", "PAT-71h", "PAT-71i"], "backdrop row: 80×45 thumbnails, the default pinned leftmost, 20 places in all, no duplicates", async t => {
   await open(t);
   const r0 = await row(t);
   t.check("the shipped neutral image is the default backdrop, pinned first", r0.length === 1 && r0[0].pinned && r0[0].img === "modules/puppet-art-theater/art/default-backdrop.svg", JSON.stringify(r0));
   const th = await rect(t, ".pat-bdthumb");
   t.check("thumbnails are 80×45", Math.abs(th.w - 80) < 1 && Math.abs(th.h - 45) < 1, `${th.w}×${th.h}`);
-  const names = ["skull", "d20", "sword", "shield", "lightning", "fire", "ice-aura", "explosion", "dice-target"], ids = [];
+  const names = ["skull", "d20", "sword", "shield", "lightning", "fire", "ice-aura", "explosion", "dice-target", "acid", "anchor", "angel", "aura", "barrel", "biohazard", "blind", "blood", "bones", "book"], ids = [];
   for ( const n of names ) ids.push(await t.g(`return await S.addBackdrop("${IMG(n)}")`));
-  t.check("the default plus 9 more fill the 10 places", ids.every(Boolean) && (await row(t)).length === 10, `${(await row(t)).length} in the row`);
+  t.check("the default plus 19 more fill the 20 places", ids.every(Boolean) && (await row(t)).length === 20, `${(await row(t)).length} in the row`);
   await t.clearNotes(t.gm);
   const ninth = await t.g(`return await S.addBackdrop("${IMG("light")}")`);
-  t.check("an 11th is refused with a warning", ninth === null && (await t.notes(t.gm)).some(n => /warn/i.test(n)), (await t.notes(t.gm)).join(" | "));
+  t.check("a 21st is refused with a warning", ninth === null && (await t.notes(t.gm)).some(n => /warn/i.test(n)), (await t.notes(t.gm)).join(" | "));
   await t.clearNotes(t.gm);
   const dup = await t.g(`return await S.addBackdrop("${IMG("skull")}")`);
-  t.check("adding an image already in the row adds no copy (a notice, same id back)", dup === ids[0] && (await row(t)).length === 10 && (await t.notes(t.gm)).length > 0);
+  t.check("adding an image already in the row adds no copy (a notice, same id back)", dup === ids[0] && (await row(t)).length === 20 && (await t.notes(t.gm)).length > 0);
   await t.sleep(400);
   const sc = await t.g(`const r = document.querySelector(".pat-bd-row"); r.scrollLeft = r.scrollWidth; await new Promise(res => setTimeout(res, 200));
     const last = [...r.querySelectorAll(".pat-bdthumb")].at(-1).getBoundingClientRect(), box = r.getBoundingClientRect();
     return { overflow: getComputedStyle(r).overflowX, lastInView: last.right <= box.right + 1 && last.left >= box.left - 1 }`);
-  t.check("PAT-71f: the row of 10 scrolls sideways when it doesn't fit; scrolled to the end, the last one is in view", sc.overflow === "auto" && sc.lastInView, JSON.stringify(sc));
+  t.check("PAT-71f: the row of 20 scrolls sideways when it doesn't fit; scrolled to the end, the last one is in view", sc.overflow === "auto" && sc.lastInView, JSON.stringify(sc));
   t.check("PAT-71h: the pinned default has no ⓧ; the others do", !(await rect(t, '.pat-bdthumb.pinned .pat-bd-remove')) && !!(await rect(t, '.pat-bdthumb:not(.pinned) .pat-bd-remove')));
   await t.g(`await S.removeBackdrop("default"); return true`);
   t.check("PAT-71h: the default can't be removed even by the API", (await row(t)).some(b => b.pinned));
@@ -37,7 +37,7 @@ test(["PAT-71b", "PAT-71f", "PAT-71h", "PAT-71i"], "backdrop row: 80×45 thumbna
 test(["PAT-71j", "PAT-71h"], "emptying the Default backdrop setting frees its place; Foundry's reset puts the shipped one back", async t => {
   await t.set("defaultBackdrop", "");
   await t.sleep(600);
-  t.check("with it emptied the pinned place disappears (all 10 places free)", (await row(t)).length === 0 && !(await row(t)).some(b => b.pinned));
+  t.check("with it emptied the pinned place disappears (all 20 places free)", (await row(t)).length === 0 && !(await row(t)).some(b => b.pinned));
   const ids = [];
   for ( const n of ["skull", "d20", "sword", "shield", "lightning", "fire", "ice-aura", "light", "explosion", "dice-target"] ) ids.push(await t.g(`return await S.addBackdrop("${IMG(n)}")`));
   t.check("…so 10 can be added", ids.every(Boolean), String(ids.filter(Boolean).length));
@@ -415,7 +415,7 @@ test(["PAT-67"], "(De)Saturate: one row, six choices Grey → Hyper, only one at
   t.check("six choices, drained to vivid", JSON.stringify(subs) === JSON.stringify(["Grey", "Muted", "Faded", "Rich", "Vivid", "Hyper"]), subs.join(" · "));
   const r = await fxRect(t, `${FILT} .pat-fx-row:not(.pat-fx-pinrow) > .pat-fx-item[data-fx="saturate"]`);
   await t.gm.move(r.cx, r.cy); await t.sleep(250); await t.gm.click(r.cx, r.cy); await t.sleep(900);
-  t.check("clicking the row: Muted (2)", (await t.g(`return S.backdropFx().saturate`)) === 2);
+  t.check("clicking the row: Muted (2)", (await t.g(`return S.backdropFx().saturate`)) === 2, String(await t.g(`return S.backdropFx().saturate ?? null`)));
   t.check("…and the row shows 'Muted'", /Muted/.test(await t.g(`return document.querySelector('${FILT} .pat-fx-row:not(.pat-fx-pinrow) > .pat-fx-item[data-fx="saturate"]').textContent`)));
   await t.g(`await S.toggleBackdropFx("saturate", 5); return true`); await t.sleep(400);
   t.check("picking Vivid replaces Muted (only one)", (await t.g(`return S.backdropFx().saturate`)) === 5);
@@ -491,10 +491,10 @@ test(["PAT-71l", "PAT-71b"], "Add backdrop tile: narrow, right after the pinned 
   t.check("the tile sits right after the pinned default", tile?.index === 1 && tile.afterPinned, JSON.stringify(tile));
   t.check("…narrow (well under a thumbnail's 80 px), the thumbnails' height", tile.w < 40 && Math.abs(tile.h - 45) <= 2, JSON.stringify(tile));
   t.check("…with a tooltip that says what it does", /Add backdrop/.test(tile.tip) && !tile.disabled, tile.tip);
-  for ( const n of ["skull", "d20", "sword", "shield", "lightning", "fire", "ice-aura", "explosion", "dice-target"] ) await t.g(`await S.addBackdrop("${IMG(n)}"); return true`);
+  for ( const n of ["skull", "d20", "sword", "shield", "lightning", "fire", "ice-aura", "explosion", "dice-target", "acid", "anchor", "angel", "aura", "barrel", "biohazard", "blind", "blood", "bones", "book"] ) await t.g(`await S.addBackdrop("${IMG(n)}"); return true`);
   await t.sleep(600);
   const full = await t.g(`const b = document.querySelector(".pat-bd-addtile"); return { disabled: b.disabled, tip: b.dataset.tooltip }`);
-  t.check("row full (10): the tile is greyed out and says to remove one first", full.disabled && /full/i.test(full.tip), JSON.stringify(full));
+  t.check("row full (20): the tile is greyed out and says to remove one first", full.disabled && /full/i.test(full.tip), JSON.stringify(full));
 });
 
 test(["PAT-71l", "PAT-71e"], "Add backdrop window: Browse Foundry Files and Upload, no web address box; the buttons wait for a file; a chosen file previews and Add to row adds it (not shown); Show now shows it", async t => {
@@ -581,6 +581,8 @@ test(["PAT-71l"], "Upload is greyed out, with a tooltip saying why, for someone 
 
 /* ---------- Blur (PAT-67c): one panel with Type · Option · Strength ---------- */
 
+/** PAT-67g: after a click on a row's name its panel stays closed while the mouse stays on the row: leave it (onto the Filters button) and come back. */
+const offAndBack = async (t, row) => { const f = await rect(t, `${FILT} .pat-fx-toggle`); await t.gm.move(f.cx, f.cy); await t.sleep(450); await t.gm.move(row.cx, row.cy); await t.sleep(400); };
 const blurPanel = t => t.g(`const row = document.querySelector('${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > .pat-fx-item[data-fx="blur"]').closest(".pat-fx-row"); const p = row.querySelector(".pat-panel");
   const groups = [...p.querySelectorAll(".pat-panel-group")].map(g => ({ cap: g.querySelector(".pat-panel-cap").textContent.trim(), btns: [...g.querySelectorAll(".pat-panel-opt")].map(b => b.textContent.trim()), on: [...g.querySelectorAll(".pat-panel-opt.on")].map(b => b.textContent.trim()) }));
   return { shown: getComputedStyle(p).display !== "none", groups, label: row.querySelector(".pat-fx-deg")?.textContent.trim() ?? null, value: S.backdropFx().blur ?? null }`);
@@ -598,6 +600,9 @@ test(["PAT-67c"], "Blur's panel: resting on the row opens Type · Strength (Opti
   await t.gm.click(row.cx, row.cy); await t.sleep(900);
   p = await blurPanel(t);
   t.check("clicking the row: on, Soft · Medium (the first time)", p.value === "soft..2" && p.label === "Soft · Medium", JSON.stringify(p));
+  t.check("…and its panel closes while the mouse stays on the row (PAT-67g)", !p.shown, JSON.stringify(p));
+  await offAndBack(t, row);
+  t.check("off the row and back: the panel opens again", (await blurPanel(t)).shown);
   await blurClick(t, "type", "zoom");
   p = await blurPanel(t);
   t.check("Zoom: applied at once (zoom, In first), an Option group appears (In · Out), the panel stays open", p.value === "zoom.in.2" && p.shown && p.groups.length === 3 && JSON.stringify(p.groups[1].btns) === JSON.stringify(["In", "Out"]), JSON.stringify(p));
@@ -612,6 +617,7 @@ test(["PAT-67c"], "Blur's panel: resting on the row opens Type · Strength (Opti
   await t.gm.click(r2.cx, r2.cy);
   const onAgain = await until(t, async () => (await blurPanel(t)).value, v => v === "zoom.out.3", 6000, 300);
   t.check("…and on again with the last settings used (Zoom · Out · High)", onAgain === "zoom.out.3", String(onAgain));
+  await offAndBack(t, r2);                                             // PAT-67g: the row's clicks closed the panel; off and back opens it
   await blurClick(t, "type", "motion");
   p = await blurPanel(t);
   t.check("Motion: four directions, Right first", p.value === "motion.right.3" && JSON.stringify(p.groups[1].btns) === JSON.stringify(["Right", "Left", "Up", "Down"]), JSON.stringify(p));
@@ -660,6 +666,7 @@ test(["PAT-67d", "PAT-67c"], "Birds, in Creatures: the panel reads Bird (Stubby 
   await t.gm.click(row.cx, row.cy); await t.sleep(900);
   p = await panel();
   t.check("the row: on with Stubby · Black · Some · Near", p.value === "stubby.black.2.2" && p.label === "Stubby · Black · Some · Near" && JSON.stringify(p.lit) === JSON.stringify(["Near"]), JSON.stringify(p));
+  await offAndBack(t, row);                                            // PAT-67g: the row's click closed the panel; back onto the row opens it
   const press = async (part, v) => { const b = await rect(t, `${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) .pat-panel-opt[data-fx="birds"][data-part="${part}"][data-value="${v}"]`); await t.gm.move(b.cx, b.cy); await t.sleep(120); await t.gm.click(b.cx, b.cy); await t.sleep(900); };
   const RNG = `${FILT} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) .pat-range[data-fx="birds"]`;
   const stopAt = k => rect(t, `${RNG} .pat-range-stop[data-k="${k}"]`);

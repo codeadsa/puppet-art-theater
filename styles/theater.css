@@ -172,6 +172,8 @@
 .pat-backstage .pat-fx-deg { margin-left: 6px; font-size: 11px; opacity: 0.75; }
 .pat-backstage .pat-fx-sub { display: none; position: fixed; padding-right: 4px; z-index: 31; flex-direction: column; gap: 2px; }
 .pat-backstage .pat-fx-row:hover .pat-fx-sub, .pat-backstage .pat-fx-row.pat-hold .pat-fx-sub { display: flex; }
+/* PAT-67g: the row's name was just clicked: its submenu stays closed until the mouse leaves the row */
+.pat-backstage .pat-fx-row.pat-sub-shut .pat-fx-sub { display: none !important; }
 .pat-backstage .pat-fx-sub::before { content: ""; position: absolute; inset: 0 4px 0 0; z-index: -1; border: 1px solid var(--color-border, #555); border-radius: 5px;
   background: var(--color-bg, #1e1e1e); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
 .pat-backstage .pat-fx-degree { width: auto; min-width: 110px; margin: 0 4px 0 4px; text-align: left; white-space: nowrap; padding: 2px 8px; }

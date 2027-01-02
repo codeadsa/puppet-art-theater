@@ -352,16 +352,19 @@ test(["PAT-71l", "PAT-71f", "PAT-71b"], "edges: a file already in the row adds n
   await upload(t, "pat-flow-cancel.png");
   await closeAdd(t); await t.sleep(400);
   t.check("upload, then close the window: nothing added to the row", same(await row(), r0), JSON.stringify(await row()));
-  for ( const n of ["skull", "sword", "shield", "lightning", "fire", "ice-aura", "explosion", "dice-target"] ) await t.g(`await S.addBackdrop("${IMG(n)}"); return true`);
+  for ( const n of ["skull", "sword", "shield", "lightning", "fire", "ice-aura", "explosion", "dice-target", "acid", "anchor", "angel", "aura", "barrel", "biohazard", "blind", "blood", "bones", "book", "bridge", "castle", "cave", "chest"] ) {
+    if ( (await row()).length >= 20 ) break;                          // fill the row to its 20 places
+    await t.g(`await S.addBackdrop("${IMG(n)}"); return true`);
+  }
   await t.sleep(600);
   const tileOff = () => t.g(`return document.querySelector(".pat-bd-addtile")?.disabled ?? null`);
-  t.check("(the row is full: 10, the tile greyed out)", (await row()).length === 10 && (await tileOff()) === true, JSON.stringify(await row()));
+  t.check("(the row is full: 20, the tile greyed out)", (await row()).length === 20 && (await tileOff()) === true, JSON.stringify(await row()));
   await t.g(`await S.removeBackdrop(S.backdropRow().find(b => b.img === "${IMG("skull")}").id); return true`); await t.sleep(600);
   t.check("one removed: the tile is back", (await tileOff()) === false);
   await openAddBackdrop(t);
   await typeAddress(t, IMG("mystery-man"));
   await addBtn(t, "row"); await t.sleep(400);
-  t.check("the next add fits; the row is full again and the tile greys out", (await row()).length === 10 && (await row()).includes(IMG("mystery-man")) && (await tileOff()) === true, JSON.stringify(await row()));
+  t.check("the next add fits; the row is full again and the tile greys out", (await row()).length === 20 && (await row()).includes(IMG("mystery-man")) && (await tileOff()) === true, JSON.stringify(await row()));
 });
 
 test(["PAT-71l", "STG-09", "STG-10"], "an added backdrop belongs to its stage: switching away and back keeps it (as the rehearsal); Revert to saved takes it away", async t => {

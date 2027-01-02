@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **Backdrop row:** now holds up to **20** backdrops (it was 10); the default backdrop still counts as one of them. The row scrolls sideways when they don't all fit.
+- **One drop-down at a time in Backstage:** opening any of them (Hide, Remove, Ambience, Filters, Effects, Emotion) closes whichever other one was open. A list with a search typed in stays open when the mouse passes over another button; a click still switches.
+- **Filters and Effects:** clicking a row's name (ticking Rain, switching Butterflies on, playing Lightning) closes that row's strengths or panel until the mouse leaves the row, so it no longer stays open under the mouse.
+
+### Fixed
+- Moving from one panel filter to another (Butterflies to Birds) no longer leaves the first one's panel open behind the second.
+
+### Guide
+- **The backdrop row** explains the Filters icon and the speaker on a thumbnail: click to switch a backdrop's filters off and on, or to silence and play its ambience, without selecting it. It also says the default backdrop counts toward the twenty.
+
 ## 1.3.0 (2027-01-01)
 
 ### New

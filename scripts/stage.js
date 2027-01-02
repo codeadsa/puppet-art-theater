@@ -381,7 +381,7 @@ export function registerSceneChangeHide() {
 
 export const DEFAULT_BACKDROP_ID = "default";
 export const BACKDROP_FLASH_HOOK = `${MOD}.flashBackdrop`;
-export const MAX_BACKDROPS = 10;
+export const MAX_BACKDROPS = 20;                        // PAT-71f: places in the backdrop row, the pinned default included
 
 /** PAT-71h–j: the default backdrop setting (empty = turned off, no pinned place). */
 export const defaultBackdropImg = () => String(game.settings.get(MOD, "defaultBackdrop") ?? "").trim();
@@ -402,7 +402,8 @@ export function activeBackdropImg(s = getState()) {
 
 /**
  * PAT-71e/f: add an image to the row; `show` also makes it the active backdrop.
- * A 9th is refused with a warning; an image already in the row adds no copy (notice + highlight).
+ * Past MAX_BACKDROPS (the pinned default counts as one) it's refused with a warning; an image already in the row adds
+ * no copy (notice + highlight).
  */
 export async function addBackdrop(img, { show = false } = {}) {
   if ( !img ) return null;

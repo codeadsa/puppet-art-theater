@@ -117,7 +117,7 @@ test(["PAT-67b", "PAT-67a"], "Effects list: its own search; 'storm' finds Lightn
   s = await shown(t.gm, FX);
   t.check("'quake' finds Earthquake", s.hits[0] === "earthquake", JSON.stringify(s));
   await t.gm.key("Enter"); await t.sleep(700);
-  t.check("Enter plays it", (await t.g(`return window.__patActs`)).includes("earthquake"), JSON.stringify(await t.g(`return window.__patActs`)));
+  t.check("Enter plays it", (await t.g(`return window.__patActs`)).some(a => String(a).split(":")[0] === "earthquake"), JSON.stringify(await t.g(`return window.__patActs`)));
   t.check("…and the list stays open, still searching", (await shown(t.gm, FX))?.value === "quake" && await t.g(`return document.querySelector('${FX}').classList.contains("open")`));
 });
 
@@ -272,4 +272,153 @@ test(["PAT-44d", "PAT-95", "PAT-95e"], "Show emotion (a cameo): search in its li
   if ( hit ) { await t.gm.click(hit.cx, hit.cy); await t.sleep(1500); }
   const cam = await t.g(`return R.stageSnapshot().puppets.filter(p => p.cameo).map(p => p.emotion)`);
   t.check("clicking it plays a Laugh cameo, and the list closes", cam.includes("laugh") && !(await t.g(`return !!document.querySelector("${C}")`)), JSON.stringify(cam));
+});
+
+/* ---------- PAT-98: one drop-down open at a time in Backstage ---------- */
+
+test(["PAT-98", "PAT-44a", "PAT-67", "PAT-35g"], "one drop-down at a time: opening Filters closes the Emotion list, Hide closes Filters, Emotion closes Hide; a list with a search typed in isn't closed by a hover elsewhere, only by a click", async t => {
+  await bs(t);
+  await t.g(`await S.addBackdrop("icons/svg/skull.svg", { show: true }); await S.showStage(); return true`); await t.sleep(1200);   // the Hide menu shows while the stage is showing
+  const FIL = '.pat-backstage .pat-fx-menu[data-fx-kind="filters"]', EFF = '.pat-backstage .pat-fx-menu[data-fx-kind="effects"]', HIDE = '.pat-backstage .pat-menu[data-menu="hide"]';
+  const openNow = () => t.g(`return { emo: !!document.querySelector("${EMO}.open"), filters: !!document.querySelector('${FIL}.open'), effects: !!document.querySelector('${EFF}.open'), hide: !!document.querySelector('${HIDE}.open') }`);
+  const rest = async sel => { const b = await prect(t.gm, sel); await t.gm.move(b.cx, b.cy); await t.sleep(500); };
+  t.check("(the Emotion list opened by a click)", await openEmo(t));
+  await rest(`${FIL} .pat-fx-toggle`);
+  let o = await openNow();
+  t.check("resting on Filters opens it, and the Emotion list closes", o.filters && !o.emo, JSON.stringify(o));
+  await rest(`${HIDE} .pat-menu-toggle`);
+  o = await openNow();
+  t.check("resting on Hide opens it, and Filters closes", o.hide && !o.filters, JSON.stringify(o));
+  const e = await prect(t.gm, `${EMO} .pat-emo-toggle`);
+  await t.gm.click(e.cx, e.cy); await t.sleep(500);
+  o = await openNow();
+  t.check("clicking Emotion opens it, and the Hide menu closes", o.emo && !o.hide, JSON.stringify(o));
+  // a search typed into Filters keeps it: a hover elsewhere doesn't open anything, a click does
+  const f = await prect(t.gm, `${FIL} .pat-fx-toggle`);
+  await t.gm.click(f.cx, f.cy); await t.sleep(500);
+  await typeIn(t, t.gm, "rain");
+  o = await openNow();
+  t.check("(Filters open with 'rain' typed; the Emotion list closed)", o.filters && !o.emo, JSON.stringify(o));
+  await rest(`${EFF} .pat-fx-toggle`);
+  o = await openNow();
+  t.check("with a search typed, resting on Effects doesn't open it: Filters stays, still searching", o.filters && !o.effects && (await shown(t.gm, FIL))?.value === "rain", JSON.stringify(o));
+  await rest(`${HIDE} .pat-menu-toggle`);
+  o = await openNow();
+  t.check("…nor does resting on Hide", o.filters && !o.hide, JSON.stringify(o));
+  const ef = await prect(t.gm, `${EFF} .pat-fx-toggle`);
+  await t.gm.click(ef.cx, ef.cy); await t.sleep(500);
+  o = await openNow();
+  t.check("a click on Effects opens it, and Filters closes", o.effects && !o.filters, JSON.stringify(o));
+  await t.gm.key("Escape"); await t.sleep(300);
+});
+
+/* ---------- PAT-67g: a click on a row's name closes its submenu until the mouse leaves the row ---------- */
+
+/** A row in an open list (its group copy, not the On now one): scrolled into view, with its centre. */
+const rowAt = async (t, scope, itemSel) => t.g(`const it = document.querySelector(${JSON.stringify(`${scope} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > ${itemSel}`)});
+  if ( !it ) return null; it.scrollIntoView({ block: "center" }); const b = it.getBoundingClientRect(); return { cx: b.x + b.width / 2, cy: b.y + b.height / 2, left: b.x + 6 }`);
+/** Whether that row's submenu (degrees or panel) is showing. */
+const subShown = (t, scope, itemSel) => t.g(`const it = document.querySelector(${JSON.stringify(`${scope} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > ${itemSel}`)});
+  const sub = it?.closest(".pat-fx-row")?.querySelector(":scope > .pat-fx-sub"); return !!sub && getComputedStyle(sub).display !== "none"`);
+
+test(["PAT-67g", "PAT-67c", "PAT-67"], "Filters: clicking Butterflies' name switches it on and closes its panel while the mouse stays; off the row and back, it opens again; a click inside the panel keeps it; Rain's degrees likewise", async t => {
+  await bs(t);
+  await t.g(`await S.addBackdrop("icons/svg/skull.svg", { show: true }); return true`); await t.sleep(900);
+  const FIL = '.pat-backstage .pat-fx-menu[data-fx-kind="filters"]';
+  const BF = '.pat-fx-item[data-fx="butterflies"]', RAIN = '.pat-fx-item[data-fx="rain"]', FOG = '.pat-fx-item[data-fx="fog"]';
+  const listOpen = () => t.g(`return !!document.querySelector('${FIL}.open')`);
+  const f = await prect(t.gm, `${FIL} .pat-fx-toggle`);
+  await t.gm.click(f.cx, f.cy); await t.sleep(500);
+  let r = await rowAt(t, FIL, BF);
+  await t.gm.move(r.cx, r.cy); await t.sleep(400);
+  t.check("(resting on Butterflies opens its panel)", await subShown(t, FIL, BF));
+  await t.gm.click(r.cx, r.cy); await t.sleep(1200);
+  t.check("clicking its name switches Butterflies on", !!(await t.g(`return S.backdropFx()["butterflies"]`)));
+  t.check("…its panel closes", !(await subShown(t, FIL, BF)));
+  t.check("…and the Filters list stays open", await listOpen());
+  await t.gm.move(r.cx + 3, r.cy); await t.sleep(500);
+  t.check("the mouse still on the row: the panel stays closed", !(await subShown(t, FIL, BF)));
+  const fog = await rowAt(t, FIL, FOG);
+  await t.gm.move(fog.cx, fog.cy); await t.sleep(600);                 // off the row (onto Fog), past the grace
+  r = await rowAt(t, FIL, BF);
+  await t.gm.move(r.cx, r.cy); await t.sleep(400);
+  t.check("off the row and back: the panel opens again", await subShown(t, FIL, BF));
+  // a click inside the panel keeps it open (as before)
+  const opt = await t.g(`const row = document.querySelector('${FIL} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > ${BF}').closest(".pat-fx-row");
+    const o = [...row.querySelectorAll(".pat-panel-opt")].find(b => !b.classList.contains("on") && b.offsetParent !== null) ?? null; if ( !o ) return null;
+    const b = o.getBoundingClientRect(); return { cx: b.x + b.width / 2, cy: b.y + b.height / 2 }`);
+  if ( opt ) {
+    await t.gm.move(r.left, r.cy); await t.sleep(100);
+    await t.gm.move(opt.cx, opt.cy); await t.sleep(200);
+    await t.gm.click(opt.cx, opt.cy); await t.sleep(1200);
+    t.check("a click inside the panel applies and the panel stays open", await subShown(t, FIL, BF));
+  } else t.unsure("no other panel button to click");
+  // Rain: a plain filter's degrees
+  const rain = await rowAt(t, FIL, RAIN);
+  await t.gm.move(rain.cx, rain.cy); await t.sleep(400);
+  t.check("(resting on Rain opens its degrees)", await subShown(t, FIL, RAIN));
+  await t.gm.click(rain.cx, rain.cy); await t.sleep(1200);
+  t.check("clicking Rain's name ticks it and closes its degrees; the list stays open", !!(await t.g(`return S.backdropFx()["rain"]`)) && !(await subShown(t, FIL, RAIN)) && await listOpen());
+  const fog2 = await rowAt(t, FIL, FOG);
+  await t.gm.move(fog2.cx, fog2.cy); await t.sleep(600);
+  const rain2 = await rowAt(t, FIL, RAIN);
+  await t.gm.move(rain2.cx, rain2.cy); await t.sleep(400);
+  t.check("off Rain's row and back: its degrees open again", await subShown(t, FIL, RAIN));
+  await t.gm.key("Escape"); await t.sleep(300);
+});
+
+test(["PAT-67g", "PAT-67a"], "Effects: clicking Lightning's name plays it and closes its degrees; the list stays open; off the row and back, they open again", async t => {
+  await bs(t);
+  await t.g(`await S.showStage(); if ( !window.__patActs ) { window.__patActs = []; const emit = game.socket.emit.bind(game.socket); game.socket.emit = (ch, msg, ...r) => { if ( msg?.type === "bdAction" ) window.__patActs.push(msg.key); return emit(ch, msg, ...r); }; } window.__patActs.length = 0; return true`); await t.sleep(900);
+  const EFF = '.pat-backstage .pat-fx-menu[data-fx-kind="effects"]';
+  const LI = '.pat-fx-action[data-action-fx="lightning"]', FL = '.pat-fx-action[data-action-fx="flash"]';
+  const e = await prect(t.gm, `${EFF} .pat-fx-toggle`);
+  await t.gm.click(e.cx, e.cy); await t.sleep(500);
+  let r = await rowAt(t, EFF, LI);
+  await t.gm.move(r.cx, r.cy); await t.sleep(400);
+  t.check("(resting on Lightning opens its degrees)", await subShown(t, EFF, LI));
+  await t.gm.click(r.cx, r.cy); await t.sleep(900);
+  t.check("clicking its name plays Lightning", (await t.g(`return window.__patActs`)).some(a => String(a).split(":")[0] === "lightning"), JSON.stringify(await t.g(`return window.__patActs`)));
+  t.check("…its degrees close, and the Effects list stays open", !(await subShown(t, EFF, LI)) && await t.g(`return !!document.querySelector('${EFF}.open')`));
+  const fl = await rowAt(t, EFF, FL);
+  await t.gm.move(fl.cx, fl.cy); await t.sleep(600);
+  r = await rowAt(t, EFF, LI);
+  await t.gm.move(r.cx, r.cy); await t.sleep(400);
+  t.check("off the row and back: its degrees open again", await subShown(t, EFF, LI));
+  await t.gm.key("Escape"); await t.sleep(300);
+});
+
+test(["PAT-67g", "PAT-67c", "PAT-67d"], "only the hovered row's submenu shows: from Butterflies to Birds, Butterflies' panel closes (also after a click inside it held it open); back to Butterflies, Birds' closes", async t => {
+  await bs(t);
+  await t.g(`await S.addBackdrop("icons/svg/skull.svg", { show: true }); return true`); await t.sleep(900);
+  const FIL = '.pat-backstage .pat-fx-menu[data-fx-kind="filters"]';
+  const BF = '.pat-fx-item[data-fx="butterflies"]', BI = '.pat-fx-item[data-fx="birds"]';
+  const both = async () => ({ butterflies: await subShown(t, FIL, BF), birds: await subShown(t, FIL, BI) });
+  const f = await prect(t.gm, `${FIL} .pat-fx-toggle`);
+  await t.gm.click(f.cx, f.cy); await t.sleep(500);
+  let bf = await rowAt(t, FIL, BF);
+  await t.gm.move(bf.cx, bf.cy); await t.sleep(400);
+  t.check("(resting on Butterflies: its panel only)", JSON.stringify(await both()) === JSON.stringify({ butterflies: true, birds: false }), JSON.stringify(await both()));
+  let bi = await rowAt(t, FIL, BI);
+  await t.gm.move(bi.cx, bi.cy); await t.sleep(500);
+  t.check("onto Birds: Birds' panel, and Butterflies' has closed", JSON.stringify(await both()) === JSON.stringify({ butterflies: false, birds: true }), JSON.stringify(await both()));
+  // a click inside Butterflies' panel holds it open through the redraw; leaving for Birds must still close it
+  bf = await rowAt(t, FIL, BF);
+  await t.gm.move(bf.cx, bf.cy); await t.sleep(400);
+  const opt = await t.g(`const row = document.querySelector('${FIL} .pat-fx-list > .pat-fx-row:not(.pat-fx-pinrow) > ${BF}').closest(".pat-fx-row");
+    const o = [...row.querySelectorAll('.pat-panel-opt[data-part="colour"], .pat-panel-opt')].find(b => !b.classList.contains("on") && b.offsetParent !== null) ?? null; if ( !o ) return null;
+    const b = o.getBoundingClientRect(); return { cx: b.x + b.width / 2, cy: b.y + b.height / 2 }`);
+  if ( opt ) {
+    await t.gm.move(bf.left, bf.cy); await t.sleep(100);
+    await t.gm.move(opt.cx, opt.cy); await t.sleep(200);
+    await t.gm.click(opt.cx, opt.cy); await t.sleep(1200);
+    t.check("(a click in Butterflies' panel: applied, the panel stays open)", await subShown(t, FIL, BF));
+    bi = await rowAt(t, FIL, BI);
+    await t.gm.move(bi.cx, bi.cy); await t.sleep(500);
+    t.check("then onto Birds: only Birds' panel shows (no Butterflies panel left behind)", JSON.stringify(await both()) === JSON.stringify({ butterflies: false, birds: true }), JSON.stringify(await both()));
+  } else t.unsure("no Butterflies panel button to click");
+  bf = await rowAt(t, FIL, BF);
+  await t.gm.move(bf.cx, bf.cy); await t.sleep(500);
+  t.check("back onto Butterflies: its panel, and Birds' has closed", JSON.stringify(await both()) === JSON.stringify({ butterflies: true, birds: false }), JSON.stringify(await both()));
+  await t.gm.key("Escape"); await t.sleep(300);
 });

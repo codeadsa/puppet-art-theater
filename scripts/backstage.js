@@ -549,6 +549,12 @@ export class Backstage extends ApplicationV2 {
    * can't land on "everything" by accident.
    */
   #wireMenus(content) {
+    // PAT-98: one drop-down open at a time in all of Backstage. Each family (Hide and Remove; Ambience, Filters and
+    // Effects; Emotion) tells the others when it opens, and they close. A list with text typed in its search isn't closed
+    // by a hover elsewhere: while it holds text, resting on another button doesn't open that one (a click still does).
+    // (Text, not focus: every list puts the focus in its search box when it opens.)
+    this._menuOpened = family => content.dispatchEvent(new CustomEvent("pat-menu-opened", { detail: family }));
+    this._typingInMenu = () => [...content.querySelectorAll(".pat-fx-menu.open .pat-menu-search, .pat-emo-menu.open .pat-menu-search")].some(i => !!i.value);
     const OPEN_MS = 100;
     const CLOSE_MS = 250;                                 // grace to move the mouse from the button into the menu
     const timers = {};
@@ -557,6 +563,7 @@ export class Backstage extends ApplicationV2 {
     const setOpen = (name, on) => {
       const t = T(name);
       clearTimeout(t.open); clearTimeout(t.close);
+      if ( on ) this._menuOpened("menus");                 // PAT-98: the other drop-downs close
       for ( const m of content.querySelectorAll(".pat-menu") ) {
         const open = on && (m.dataset.menu === name);      // only one menu open at a time
         if ( (m.dataset.menu !== name) && !m.classList.contains("open") ) continue;
@@ -565,6 +572,7 @@ export class Backstage extends ApplicationV2 {
       }
     };
     const closeAll = () => { for ( const m of content.querySelectorAll(".pat-menu.open") ) setOpen(m.dataset.menu, false); };
+    content.addEventListener("pat-menu-opened", event => { if ( event.detail !== "menus" ) closeAll(); });
     content.addEventListener("pointerover", event => {
       const m = event.target.closest?.(".pat-menu");
       if ( !m ) return;
@@ -574,6 +582,7 @@ export class Backstage extends ApplicationV2 {
       // reopening under a mouse that never left, e.g. on Remove all, which sits over the button).
       if ( event.relatedTarget && !m.contains(event.relatedTarget) ) cooling.delete(m.dataset.menu);
       if ( cooling.has(m.dataset.menu) ) return;
+      if ( this._typingInMenu() ) return;                 // PAT-98: a list is being searched: leave it
       if ( !m.classList.contains("open") ) { clearTimeout(t.open); t.open = setTimeout(() => setOpen(m.dataset.menu, true), OPEN_MS); }
     });
     content.addEventListener("pointerout", event => {
@@ -653,6 +662,7 @@ export class Backstage extends ApplicationV2 {
     this._placeEmo = placeEmo;                                 // a redraw while it's open places it again
     const setEmoOpen = open => {
       this._emoOpen = open;
+      if ( open ) this._menuOpened("emo");                       // PAT-98: the other drop-downs close
       const m = content.querySelector(".pat-emo-menu");
       m?.classList.toggle("open", open);
       m?.querySelector(".pat-emo-toggle")?.setAttribute("aria-expanded", String(open));
@@ -660,6 +670,7 @@ export class Backstage extends ApplicationV2 {
       else { closeSearch(m); emoHoverBlocked = !!m?.matches(":hover"); }   // closed under the mouse (a choice, Enter): no reopening by hover until it leaves
     };
     let emoHoverBlocked = false;
+    content.addEventListener("pat-menu-opened", event => { if ( (event.detail !== "emo") && this._emoOpen ) setEmoOpen(false); });
     content.addEventListener("pat-search", event => { if ( this._emoOpen && event.target.closest?.(".pat-emo-menu") ) placeEmo(); });   // fewer or more rows: place it again
     let emoHoverAt = -1e9;                                      // when it last opened by resting the mouse on it
     (this._escClosers ??= {}).emo = () => { if ( !this._emoOpen ) return false; setEmoOpen(false); return true; };
@@ -696,6 +707,7 @@ export class Backstage extends ApplicationV2 {
       if ( !event.target.closest?.(".pat-emo-menu") ) return;
       clearTimeout(emoCloseTimer);
       if ( emoHoverBlocked ) return;
+      if ( !this._emoOpen && this._typingInMenu() ) return;     // PAT-98: another list is being searched: leave it
       if ( !this._emoOpen ) { clearTimeout(emoOpenTimer); emoOpenTimer = setTimeout(() => { setEmoOpen(true); emoHoverAt = performance.now(); }, 100); }
     });
     content.addEventListener("pointerout", event => {
@@ -712,6 +724,7 @@ export class Backstage extends ApplicationV2 {
     const setFxOpen = kind => {
       const was = this._fxOpen;
       this._fxOpen = kind || null;
+      if ( this._fxOpen ) this._menuOpened("fx");                // PAT-98: the other drop-downs close
       // PAT-67: "On now" at the top of Filters stays as it was when the list opened (nothing jumps under the mouse);
       // closing it brings it up to date for next time.
       if ( (this._fxOpen === "effects") && (was !== "effects") ) this._cuePinned = cueNow(getState());   // PAT-96: the entrance at the top, likewise
@@ -734,6 +747,7 @@ export class Backstage extends ApplicationV2 {
       }
     };
     let fxHoverAt = -1e9;                                       // when it last opened by resting the mouse on it
+    content.addEventListener("pat-menu-opened", event => { if ( (event.detail !== "fx") && this._fxOpen ) setFxOpen(null); });
     (this._escClosers ??= {}).fx = () => { if ( !this._fxOpen ) return false; setFxOpen(null); return true; };
     content.addEventListener("click", event => {
       const tog = event.target.closest(".pat-fx-toggle");
@@ -767,6 +781,7 @@ export class Backstage extends ApplicationV2 {
       if ( cue ) { toggleBackdropEntrance(cue.dataset.actionFx, Number(cue.dataset.degree)); return; }
       const act = event.target.closest(".pat-fx-action-degree, .pat-fx-action");
       if ( act?.classList.contains("pat-off") ) { ui.notifications.info(loc("Fx.NeedLive")); return; }   // the list is open to set an entrance: nothing plays until the stage shows
+      if ( act?.classList.contains("pat-fx-action") ) this.#shutSub(act.closest(".pat-fx-row"));   // PAT-67g: a click on the row's name closes its degrees until the mouse leaves the row
       if ( act ) { triggerBackdropAction(act.dataset.actionFx, Number(act.dataset.degree) || 2); return; }   // PAT-67a: the list stays open, to play another
       const stop = event.target.closest(".pat-range-stop");           // Distance: a click on a stop moves the nearer handle there
       if ( stop ) {
@@ -801,6 +816,7 @@ export class Backstage extends ApplicationV2 {
       const deg = event.target.closest(".pat-fx-degree");
       if ( deg ) { toggleBackdropFx(deg.dataset.fx, Number(deg.dataset.degree)); return; }
       const item = event.target.closest(".pat-fx-item");
+      if ( item ) this.#shutSub(item.closest(".pat-fx-row"));       // PAT-67g: toggling from the row's name closes its degrees or panel until the mouse leaves the row
       if ( item && isPanelFx(item.dataset.fx) ) { if ( !item.disabled ) { const k = item.dataset.fx; setBackdropFx(k, backdropFx(getState())[k] ? null : lastChoice(k)); } return; }   // on with the last settings, or off
       if ( item ) { if ( !item.disabled ) toggleBackdropFx(item.dataset.fx); return; }
       if ( this._fxOpen && !event.target.closest(".pat-fx-menu.open") ) setFxOpen(null);
@@ -877,9 +893,27 @@ export class Backstage extends ApplicationV2 {
     content.addEventListener("pointermove", event => { this._mouseAt = { x: event.clientX, y: event.clientY }; }, { passive: true });
     content.addEventListener("pointerover", event => {
       const row = event.target.closest?.(".pat-fx-row");
+      // PAT-67g: once the mouse is outside the row whose name was clicked, it has left, so that row's submenu opens on hover
+      // again. By position, not by events: after a click the list redraws under the mouse, and the browser's reports of
+      // entering and leaving the new row don't match where the mouse really is.
+      if ( this._subShut ) {
+        const { key, pin } = this._subShut;
+        const it = content.querySelector(`.pat-fx-menu.open .pat-fx-list > .pat-fx-row${pin ? ".pat-fx-pinrow" : ":not(.pat-fx-pinrow)"} > :is(.pat-fx-item[data-fx="${key}"], .pat-fx-action[data-action-fx="${key}"])`);
+        const b = it?.getBoundingClientRect();
+        const inside = !!b && (b.width > 0) && (event.clientX >= b.left) && (event.clientX <= b.right) && (event.clientY >= b.top) && (event.clientY <= b.bottom);
+        if ( !inside ) { this._subShut = null; for ( const el of content.querySelectorAll(".pat-fx-row.pat-sub-shut") ) el.classList.remove("pat-sub-shut"); }
+      }
       placeSub(row);
       const pk = row?.querySelector(":scope > .pat-fx-item")?.dataset.fx;
-      if ( pk && isPanelFx(pk) ) { clearTimeout(this._holdOff); this._panelHold = pk; this._panelHoldPin = row.classList.contains("pat-fx-pinrow"); }   // PAT-67c/d: its panel survives the redraw a click causes (the On now copy or the one in its group)
+      // Only the row under the mouse shows its submenu: entering a row releases any other row's held panel at once
+      // (each row has its own release timer, so entering another row doesn't cancel this one's).
+      if ( row ) {
+        const id = rowId(row);
+        clearTimeout((this._holdOffs ??= new Map()).get(id)); this._holdOffs.delete(id);
+        for ( const other of row.closest(".pat-fx-list")?.querySelectorAll(":scope > .pat-fx-row.pat-hold") ?? [] ) if ( other !== row ) other.classList.remove("pat-hold");
+        if ( this._panelHold && (this._panelHold !== pk) ) this._panelHold = null;
+      }
+      if ( pk && isPanelFx(pk) ) { this._panelHold = pk; this._panelHoldPin = row.classList.contains("pat-fx-pinrow"); }   // PAT-67c/d: its panel survives the redraw a click causes (the On now copy or the one in its group)
     });
     content.addEventListener("pointerout", event => {
       const row = event.target.closest?.(".pat-fx-row");
@@ -888,8 +922,10 @@ export class Backstage extends ApplicationV2 {
       // Left the row: its panel lets go after a short grace, and only if the mouse isn't over the row by then. A redraw
       // (a click in the panel changing the stage) replaces the row under the mouse, which the browser reports as leaving
       // the old one: the new one is still under the mouse, so the panel stays.
-      clearTimeout(this._holdOff);
-      this._holdOff = setTimeout(() => {
+      const timers = (this._holdOffs ??= new Map());
+      clearTimeout(timers.get(id));
+      timers.set(id, setTimeout(() => {
+        timers.delete(id);
         const now = [...(this.element?.querySelectorAll(".pat-fx-menu.open .pat-fx-row") ?? [])].find(r => rowId(r) === id);
         // Where the mouse last was, against the row and its panel as they are now (the browser's own hover state isn't
         // brought up to date after a redraw until the mouse moves again).
@@ -897,8 +933,9 @@ export class Backstage extends ApplicationV2 {
         if ( now && (inside(now.querySelector(":scope > .pat-fx-item")) || inside(now.querySelector(":scope > .pat-fx-sub"))) ) return;
         if ( pk && isPanelFx(pk) && (this._panelHold === pk) ) this._panelHold = null;
         now?.classList.remove("pat-hold"); row.classList.remove("pat-hold");
+        if ( this._subShut && (`${this._subShut.key}|${this._subShut.pin}` === id) ) { this._subShut = null; now?.classList.remove("pat-sub-shut"); row.classList.remove("pat-sub-shut"); }   // PAT-67g: it left: hovering the row opens it again
         if ( this._placed?.id === id ) this._placed = null;             // next time it's placed afresh
-      }, 300);
+      }, 300));
     });
     content.addEventListener("scroll", event => {
       if ( event.target.classList?.contains("pat-fx-list") ) placeSub(event.target.querySelector(".pat-fx-row:hover"), { fresh: true });
@@ -914,7 +951,7 @@ export class Backstage extends ApplicationV2 {
       const kind = m.dataset.fxKind;
       if ( this._fxOpen === kind ) { clearTimeout(fxCloseTimer); return; }
       if ( m.querySelector(".pat-fx-toggle")?.disabled ) return;
-      if ( this._fxOpen && searchInUse(content.querySelector(".pat-fx-menu.open")) ) return;   // the other list is being searched: leave it
+      if ( this._typingInMenu() ) return;                       // another list (Filters, Effects, Ambience or Emotion) is being searched: leave it (PAT-98)
       clearTimeout(fxOpenTimer);
       fxOpenTimer = setTimeout(() => { clearTimeout(fxCloseTimer); setFxOpen(kind); fxHoverAt = performance.now(); }, 100);
     });
@@ -970,6 +1007,17 @@ export class Backstage extends ApplicationV2 {
   }
 
   /** The area floating menus must stay inside: the Backstage window (it clips them), within the screen. */
+  /** PAT-67g: a click on a Filters or Effects row's name closes that row's submenu (degrees or panel) while the mouse stays on the row. */
+  #shutSub(row) {
+    const it = row?.querySelector(":scope > .pat-fx-item, :scope > .pat-fx-action");
+    if ( !it ) return;
+    const key = it.dataset.fx ?? it.dataset.actionFx, pin = row.classList.contains("pat-fx-pinrow");
+    this._subShut = { key, pin };
+    if ( this._panelHold === key ) this._panelHold = null;       // a panel filter's panel isn't held open through the redraw
+    row.classList.remove("pat-hold");
+    row.classList.add("pat-sub-shut");
+  }
+
   #bounds(el) {
     const win = el?.closest?.(".application, .app, .window-app") ?? this.element;
     const r = win?.getBoundingClientRect?.() ?? { top: 0, bottom: window.innerHeight };
@@ -1388,6 +1436,11 @@ export class Backstage extends ApplicationV2 {
     if ( this._fxOpen && this._panelHold ) {                  // PAT-67c/d: a panel stays open and in place after a click redraws the list
       const row = this.element.querySelector(`.pat-fx-menu.open .pat-fx-list > .pat-fx-row${this._panelHoldPin ? ".pat-fx-pinrow" : ":not(.pat-fx-pinrow)"} > .pat-fx-item[data-fx="${this._panelHold}"]`)?.closest(".pat-fx-row");
       if ( row ) { row.classList.add("pat-hold"); this._placeSub?.(row); }
+    }
+    if ( this._fxOpen && this._subShut ) {                    // PAT-67g: a row whose name was clicked keeps its submenu closed through the redraw
+      const { key, pin } = this._subShut;
+      const it = this.element.querySelector(`.pat-fx-menu.open .pat-fx-list > .pat-fx-row${pin ? ".pat-fx-pinrow" : ":not(.pat-fx-pinrow)"} > :is(.pat-fx-item[data-fx="${key}"], .pat-fx-action[data-action-fx="${key}"])`);
+      it?.closest(".pat-fx-row")?.classList.add("pat-sub-shut");
     }
     // Stage status next to the "Backstage" title (Stopped / Showing).
     const title = this.window?.title;

@@ -40,7 +40,7 @@ The name and icons never start a window drag, so a slightly shaky click still co
 
 ## 2. The backdrop row
 
-Up to **ten** backdrops, each a small 16:9 thumbnail.
+Up to **twenty** backdrops (the default backdrop counts as one), each a small 16:9 thumbnail.
 
 - **Click** a backdrop to make it the active one; **double-click** the active one to hide it (the map shows again).
 - **Drag** to reorder the sequence of backdrops as you see fit.

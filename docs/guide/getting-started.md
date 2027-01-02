@@ -64,7 +64,7 @@ Click a backdrop's thumbnail to make it the active one. While the stage is live,
 | **Eye** | The toggle on each puppet that picks who's shown in its spot. In the interface it's also called *enabling* or *disabling* the puppet. |
 | **Stopped · Live · Frozen** | The stage's states: hidden from players, showing, or showing while you prepare the next change behind the curtain. |
 | **Sneak Peek** | A look at the stage on the GM's screen only, before players see it. |
-| **Backdrop row** | The backdrops waiting along the top of Backstage (up to ten). |
+| **Backdrop row** | The backdrops waiting along the top of Backstage (up to twenty). |
 | **Actor Lineup** | The row of token pictures at the top of the screen while a backdrop covers the map. |
 | **Saved stage** | A whole scene (puppets, backdrops, filters, sound) saved under a name, to play again with one click. |
 | **Stage link** | `@Stage[name]{label}` in a journal page: a button (for the GM only) that goes live with that saved stage. |
