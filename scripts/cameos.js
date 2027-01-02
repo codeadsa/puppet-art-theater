@@ -19,7 +19,7 @@ import { showCard, userMuted, MUTE_MS, playerMutedUntil, noteMuted, requestState
 import { playCameo } from "./stage-renderer.js";
 import { sourceFromActor, sourceFromToken } from "./entry-points.js";
 import { requestFaces } from "./face-data.js";
-import { addToStage } from "./actions.js";
+import { addFromTokenHud, hudAddTip } from "./add-tokens.js";
 import { onEscape } from "./escape-first.js";
 import { closeSearch, openSearch } from "./menu-search.js";
 
@@ -355,7 +355,7 @@ function registerHuds() {
     if ( !src ) return;
     const root = element instanceof HTMLElement ? element : (element?.[0] ?? app.element);
     const actions = hudActions(doc);
-    if ( game.user.isGM ) actions.push({ cls: "pat-add-to-stage", icon: "fa-solid fa-user-plus", tip: loc("Action.AddToStage"), run: () => addToStage(src) });
+    if ( game.user.isGM ) actions.push({ cls: "pat-add-to-stage", icon: "pat-icon-add", tip: hudAddTip(), run: (el, event) => addFromTokenHud(doc, event) });   // PAT-18a–d
     for ( const row of new Set([...(root?.querySelectorAll("a[data-sidebar]") ?? [])].map(a => a.parentElement)) ) {
       if ( row.querySelector(".pat-hud-icon") ) continue;
       for ( const a of actions ) {
@@ -363,7 +363,7 @@ function registerHuds() {
         el.className = `pat-hud-icon ${a.cls} ${a.disabled ? "disabled" : ""}`;
         el.dataset.tooltip = a.tip;
         el.innerHTML = `<i class="${a.icon}" inert></i>`;
-        el.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); if ( !a.disabled ) a.run(el); });
+        el.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); if ( !a.disabled ) a.run(el, event); });
         row.append(el);
       }
     }

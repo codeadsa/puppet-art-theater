@@ -90,7 +90,7 @@ function tokenHTML(t, { gmOther = false } = {}) {
       ${pips ? `<div class="pat-al-pips">${pips}</div>` : ""}
       ${gmOther ? `<button type="button" class="pat-al-eye ${shared ? "on" : ""}" data-tooltip="${esc(loc(shared ? "Lineup.SharedTip" : "Lineup.ShareTip"))}">
         <i class="fa-solid ${shared ? "fa-eye" : "fa-eye-slash"}" inert></i></button>` : ""}
-      ${game.user.isGM ? `<button type="button" class="pat-al-add" data-tooltip="${esc(loc("Action.AddToStage"))}"><i class="fa-solid fa-user-plus" inert></i></button>` : requestButtonHTML(doc)}
+      ${game.user.isGM ? `<button type="button" class="pat-al-add" data-tooltip="${esc(loc("Action.AddToStage"))}"><i class="pat-icon-add" inert></i></button>` : requestButtonHTML(doc)}
       ${cameoButtonHTML(doc)}
     </div>`;
 }

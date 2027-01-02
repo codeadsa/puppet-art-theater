@@ -44,9 +44,9 @@ test(["PAT-71", "PAT-35g", "PAT-35d"], "bottom panel: items and their order, on 
   const names = items.map(i => i.text);
   t.info("bottom panel while Stopped, left to right: " + names.join(" · "));
   const has = n => names.some(x => x.startsWith(n));
-  t.check("PAT-35h Stopped: Go live is there; Hide and Freeze are not", has("Go live") && !has("Hide") && !has("Freeze"), names.join(" · "));
+  t.check("PAT-35h Stopped: Go live and the Hide menu are there; Freeze is not", has("Go live") && has("Hide") && !has("Freeze"), names.join(" · "));
   t.check("PAT-71: the stage status pill reads 'Stopped'", await t.g(`return document.querySelector(".pat-backstage .pat-pill").textContent.trim()`) === "Stopped");
-  const order0 = ["Go live", "Sneak Peek", "Remove", "Mute players", "Puppet transition", "Speed", "Cut-out edge"];
+  const order0 = ["Go live", "Sneak Peek", "Hide", "Remove", "Mute players", "Puppet transition", "Speed", "Cut-out edge"];
   const idx0 = order0.map(o => names.findIndex(n => n.startsWith(o)));
   t.check("Stopped: every control is there, in the spec's order", idx0.every(i => i >= 0) && idx0.every((v, i) => i === 0 || v > idx0[i - 1]), idx0.join(","));
   // PAT-35h Showing: Show stage goes, Pause and Hide appear
@@ -76,7 +76,7 @@ test(["PAT-71", "PAT-35g", "PAT-35d"], "bottom panel: items and their order, on 
 
 test(["PAT-35d", "PAT-35g"], "menus: rest 100 ms or click to open upward; close on leave, choice, Esc or a click elsewhere; the last item sits over the button", async t => {
   await fixture(t, 1);
-  await t.g(`await S.showStage(); return true`);                         // the Hide menu is only there while Showing (PAT-35h)
+  await t.g(`await S.showStage(); return true`);                         // Hide all is only in the Hide menu while Showing (PAT-35h)
   await t.sleep(900);
   const state = name => t.g(`const m = document.querySelector('.pat-backstage .pat-menu[data-menu="${name}"]'); const it = m.querySelector(".pat-menu-items"); const b = it.getBoundingClientRect(); return { open: m.classList.contains("open"), visible: b.width > 0 && getComputedStyle(it).display !== "none", itemsBottom: b.bottom, itemsTop: b.top }`);
   const btn = await rect(t, '.pat-menu[data-menu="clear"] .pat-menu-toggle');
@@ -107,7 +107,7 @@ test(["PAT-35d", "PAT-35g"], "menus: rest 100 ms or click to open upward; close 
   await t.gm.click(900, 300);
   await t.sleep(300);
   t.check("a click elsewhere closes it", !(await state("clear")).open);
-  // Hide menu: Hide puppets, as a real click on the item (the Hide menu is only there while Showing, PAT-35h)
+  // Hide menu: Hide puppets, as a real click on the item (done while Showing)
   await t.g(`await S.showStage(); await api.openBackstage(); return true`);
   await t.waitFor(t.gm, `!!document.querySelector('.pat-menu[data-menu="hide"] .pat-menu-toggle')`, 6000);
   const hb = await rect(t, '.pat-menu[data-menu="hide"] .pat-menu-toggle');

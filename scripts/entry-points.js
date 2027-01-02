@@ -2,6 +2,7 @@
 // Every puppet made from an actor or token uses the actor's portrait (PAT-15c); its label is
 // the token name, or from a sheet/sidebar the prototype token's name (PAT-21a).
 import { addToStage } from "./actions.js";
+import { addFromTokenHud, hudAddTip } from "./add-tokens.js";
 import { commit, getState } from "./state.js";
 
 const tip = () => game.i18n.localize("PAT.Action.AddToStage");
@@ -37,7 +38,7 @@ function registerSheetButton() {
   Hooks.on("getActorSheetHeaderButtons", (app, buttons) => {
     if ( !game.user.isGM || !app.document ) return;
     buttons.unshift({
-      label: "", class: "pat-add-to-stage", icon: "fa-solid fa-user-plus",
+      label: "", class: "pat-add-to-stage", icon: "pat-icon-add",
       onclick: () => addActor(app.document)
     });
   });
@@ -56,7 +57,7 @@ function registerSheetButton() {
     if ( !header || !menu || header.querySelector(".pat-add-to-stage") ) return;
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "header-control icon fa-solid fa-user-plus pat-add-to-stage";
+    btn.className = "header-control icon pat-icon-add pat-add-to-stage";
     btn.dataset.tooltip = tip();
     btn.setAttribute("aria-label", tip());
     btn.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); addActor(app.document); });
@@ -72,7 +73,7 @@ function registerSidebarEntry() {
   Hooks.on("getActorContextOptions", (app, options) => {
     options.push({
       label: "PAT.Action.AddToStage",
-      icon: "fa-solid fa-user-plus",
+      icon: "pat-icon-add",
       visible: () => game.user.isGM,
       onClick: (event, li) => addActor(game.actors.get(li.closest("[data-entry-id]")?.dataset.entryId))
     });
@@ -92,14 +93,13 @@ function registerTokenHud() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "control-icon pat-add-to-stage";
-    btn.dataset.tooltip = tip();
-    btn.setAttribute("aria-label", tip());
-    btn.innerHTML = `<i class="fa-solid fa-user-plus" inert></i>`;
-    btn.addEventListener("click", event => {
+    btn.dataset.tooltip = hudAddTip();                     // PAT-18c: names the Shift+click shortcut
+    btn.setAttribute("aria-label", hudAddTip());
+    btn.innerHTML = `<i class="pat-icon-add" inert></i>`;
+    btn.addEventListener("click", event => {               // PAT-18a–d: every selected token, the prompt, Shift+click
       event.preventDefault();
       event.stopPropagation();
-      const src = sourceFromToken(hud.document ?? hud.object);
-      if ( src?.img ) addToStage(src);
+      addFromTokenHud(hud.document ?? hud.object?.document, event);
     });
     col.append(btn);
   });
@@ -119,13 +119,13 @@ function registerAxeomHud() {
     const target = root.querySelector('.ax-th-menu-item[data-action="target"]');
     const row = document.createElement("div");
     row.className = "ax-th-menu-item pat-add-to-stage";
-    row.innerHTML = `<i class="fa-solid fa-user-plus ax-th-menu-icon" inert></i><span class="ax-th-menu-label"></span>`;
+    row.innerHTML = `<i class="pat-icon-add ax-th-menu-icon" inert></i><span class="ax-th-menu-label"></span>`;
     row.querySelector(".ax-th-menu-label").textContent = tip();
-    row.addEventListener("click", event => {
+    row.dataset.tooltip = hudAddTip();
+    row.addEventListener("click", event => {               // PAT-18a–d, as on Foundry's token HUD
       event.preventDefault();
       event.stopPropagation();
-      const src = sourceFromToken(hud.document ?? hud.object);
-      if ( src?.img ) addToStage(src);
+      addFromTokenHud(hud.document ?? hud.object?.document ?? hud.object, event);
     });
     if ( target ) target.insertAdjacentElement("afterend", row);
     else root.querySelector(".ax-th-menu-item:last-of-type")?.insertAdjacentElement("afterend", row);

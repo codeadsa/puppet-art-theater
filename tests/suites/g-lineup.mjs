@@ -114,7 +114,7 @@ test(["PAT-65g", "PAT-65h", "PAT-17", "PAT-12"], "GM: Add to stage from the line
   const tok = await prect(t.gm, tokenSel("NPC C"));
   await t.gm.move(tok.cx, tok.cy); await t.sleep(500);
   const icon = await prect(t.gm, `${tokenSel("NPC C")} .pat-al-add`);
-  t.check("hovering a lineup token shows the Add to stage icon (a person with a plus)", !!icon && icon.w > 0 && await t.g(`return !!document.querySelector('${tokenSel("NPC C")} .pat-al-add .fa-user-plus')`), JSON.stringify(icon));
+  t.check("hovering a lineup token shows the Add to stage icon (a masked person with a plus)", !!icon && icon.w > 0 && await t.g(`return !!document.querySelector('${tokenSel("NPC C")} .pat-al-add .pat-icon-add')`), JSON.stringify(icon));
   await t.gm.click(icon.cx, icon.cy); await t.sleep(900);
   let s = await t.state();
   const c = Object.values(s.puppets).find(p => p.autoLabel === "NPC C");

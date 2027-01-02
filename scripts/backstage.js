@@ -167,13 +167,13 @@ export class Backstage extends ApplicationV2 {
         ${(showing && !state.paused) ? `<button type="button" data-action="pauseStage" data-tooltip="${esc(loc("Backstage.PauseTip"))}"><i class="fa-solid fa-snowflake" inert></i> ${loc("Backstage.Pause")}</button>` : ""}
         ${state.paused ? `<button type="button" data-action="discardChanges" data-tooltip="${esc(loc("Backstage.DiscardTip"))}"><span class="pat-btn-label"><i class="fa-solid fa-rotate-left" inert></i> ${loc("Backstage.Discard")}</span>${this.#stageName(liveStage(), false)}</button>` : ""}
         ${this.#backButton(state)}${this.#nextButton(state)}
-        ${showing ? `<div class="pat-menu" data-menu="hide">
+        <div class="pat-menu" data-menu="hide">${/* PAT-35h: in every state, so hidden puppets can be shown (or hidden) while Stopped; Hide all only when there's something live */ ""}
           <button type="button" class="pat-menu-toggle" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-eye-slash" inert></i> ${loc("Backstage.Hide")} <i class="fa-solid fa-caret-up" inert></i></button>
           <div class="pat-menu-items" role="menu">
             ${hideItems(hiddenScope(state))}
-            <button type="button" role="menuitem" data-action="hideStage"><i class="fa-solid fa-eye-slash" inert></i> ${loc("Backstage.HideAll")}</button>
+            ${showing ? `<button type="button" role="menuitem" data-action="hideStage"><i class="fa-solid fa-eye-slash" inert></i> ${loc("Backstage.HideAll")}</button>` : ""}
           </div>
-        </div>` : ""}
+        </div>
         <span class="pat-sep"></span>
         <div class="pat-menu" data-menu="clear">
           <button type="button" class="pat-menu-toggle" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-eraser" inert></i> ${loc("Backstage.Clear")} <i class="fa-solid fa-caret-up" inert></i></button>

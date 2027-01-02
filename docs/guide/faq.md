@@ -13,7 +13,7 @@ nav_order: 14
 The stage is probably **Stopped**. Opening an eye never puts the stage live; click **Go live ▶** in Backstage's bottom panel. Also check that puppets aren't hidden: the Hide menu then offers **Show puppets**, and Backstage writes *Puppets hidden* across the spots.
 
 ### A puppet appeared for players the moment I added it
-That's the setting **Activate stage when first puppet is added** (on by default): the first puppet on an empty stage goes live at once. Switch it off to prepare in silence.
+That's the setting **Show newly added puppets when nobody is showing** (on by default): when no puppet on the stage is visible (an empty stage, or one whose puppets are all switched off), the puppets you add show and the stage goes live at once. To prepare in silence, **pause** the show while you work (players keep what they see), or switch the setting off.
 
 ### "Already on stage" when adding a second goblin
 A puppet is identified by its actor plus its label. Give the second token a different name (Goblin 2), or type a different label for one of them in Backstage's right panel.

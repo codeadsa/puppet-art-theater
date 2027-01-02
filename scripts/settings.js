@@ -28,7 +28,9 @@ export function registerSettings() {
   world("puppetEdge", { type: String, default: "rim", onChange: refresh, config: false, choices: {   // PAT-24a: chosen in Backstage's bottom panel
     none: "PAT.Settings.puppetEdge.Choices.none", glow: "PAT.Settings.puppetEdge.Choices.glow", rim: "PAT.Settings.puppetEdge.Choices.rim",
     bokeh: "PAT.Settings.puppetEdge.Choices.bokeh" } });
-  world("activateOnFirst", { type: Boolean, default: true });
+  world("activateOnFirst", { type: Boolean, default: true });   // PAT-32c: shown as "Show newly added puppets when nobody is showing" (key kept for old worlds)
+  world("fillOrder", { type: String, default: "edges", choices: {   // PAT-32g
+    edges: "PAT.Settings.fillOrder.Choices.edges", ltr: "PAT.Settings.fillOrder.Choices.ltr" } });
   world("hideOnSceneChange", { type: Boolean, default: false });
   // STG-20: when a loaded stage has no emotion for an NPC already on stage.
   world("npcEmotionCarry", { type: String, default: "off", choices: {

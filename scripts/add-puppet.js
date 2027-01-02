@@ -103,10 +103,10 @@ export async function openAddPuppet(spot) {
       || (u.find.value.trim() ? `<p class="pat-addpup-none">${loc("AddPuppet.NoActor")}</p>` : "");
   };
   const choice = await foundry.applications.api.DialogV2.wait({
-    window: { title: loc("AddPuppet.Title", { n: spot + 1 }), icon: "fa-solid fa-user-plus" },
+    window: { title: loc("AddPuppet.Title", { n: spot + 1 }), icon: "pat-icon-add" },
     classes: ["pat-addbd-window", "pat-addpup-window"],
     content,
-    buttons: [{ action: "add", label: loc("AddPuppet.AddToSpot", { n: spot + 1 }), icon: "fa-solid fa-user-plus", default: true }],
+    buttons: [{ action: "add", label: loc("AddPuppet.AddToSpot", { n: spot + 1 }), icon: "pat-icon-add", default: true }],
     render: (event, dialog) => {
       const root = dialog.element ?? event?.target?.element;
       if ( !root ) return;

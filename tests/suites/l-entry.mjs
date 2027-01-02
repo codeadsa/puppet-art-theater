@@ -23,7 +23,7 @@ test(["PAT-10", "PAT-11", "PAT-12", "PAT-13", "PAT-14", "PAT-15"], "hover toolba
     const bar = await t.gm.ev(`const b = document.querySelector(".pat-img-overlay.show"); if ( !b ) return null; const r = b.getBoundingClientRect(); return { n: b.querySelectorAll("button").length, ids: [...b.querySelectorAll("button")].map(x => x.dataset.patImgButton), icons: [...b.querySelectorAll("button i")].map(i => i.className), x: r.x + r.width / 2, y: r.y }`);
     t.check("the toolbar appears", !!bar);
     t.check("order: Add to backdrop · Copy art path · Add to stage", JSON.stringify(bar?.ids) === JSON.stringify(["add-to-backdrop", "copy-path", "add-to-stage"]), JSON.stringify(bar?.ids));
-    t.check("icons: panorama, link, and a person with a plus", /panorama/.test(bar.icons[0]) && /link/.test(bar.icons[1]) && /user-plus/.test(bar.icons[2]), bar.icons.join(" | "));
+    t.check("icons: panorama, link, and a masked person with a plus", /panorama/.test(bar.icons[0]) && /link/.test(bar.icons[1]) && /pat-icon-add/.test(bar.icons[2]), bar.icons.join(" | "));
     t.check("it sits at the image's top centre", Math.abs(bar.x - img.cx) < 10 && bar.y < img.y + 40, `${bar.x} vs ${img.cx}`);
     const tip = await t.gm.ev(`return [...document.querySelectorAll(".pat-img-overlay button")].map(b => b.dataset.tooltip)`);
     t.check("each has a tooltip naming it", tip.length === 3 && tip.every(Boolean), tip.join(" | "));
@@ -108,7 +108,7 @@ test(["PAT-15b", "PAT-15", "PAT-19", "PAT-21a", "PAT-15c"], "actor sheets: only 
         const others = [...h.querySelectorAll("a.header-button, button.header-control")].filter(b => !b.classList.contains("pat-add-to-stage")).map(b => b.getBoundingClientRect().x);
         const ax = a[0]?.getBoundingClientRect().x;
         return { all: [...h.children].map(c => c.className.split(" ").slice(0, 3).join(".") + "@" + Math.round(c.getBoundingClientRect().x)), n: a.length, leftOfMenu: a[0] && menu ? ax < menu.getBoundingClientRect().x : null, leftmost: ax !== undefined && others.every(x => ax <= x), extra: h.querySelectorAll(".pat-popout-action").length, icon: a[0]?.querySelector("i")?.className ?? a[0]?.className ?? "", iconOnly: (a[0]?.textContent ?? "").trim() === "", v2: !!menu }`);
-      t.check(`${ty} sheet: exactly one Add to stage icon (a person with a plus), icon only, and no backdrop/copy icons`, r.n === 1 && r.extra === 0 && /user-plus/.test(r.icon) && r.iconOnly, JSON.stringify(r));
+      t.check(`${ty} sheet: exactly one Add to stage icon (a masked person with a plus), icon only, and no backdrop/copy icons`, r.n === 1 && r.extra === 0 && /pat-icon-add/.test(r.icon) && r.iconOnly, JSON.stringify(r));
       if ( r.v2 ) t.check(`${ty} sheet: it's left of the ⋮ menu`, r.leftOfMenu === true, JSON.stringify(r));
       else t.info(`${ty} sheet is an older-style window (no ⋮ menu); the icon is ${r.leftmost ? "the leftmost" : "NOT the leftmost"} header button: ${r.all.join(" ")}`);
       await t.g(`await game.actors.get(${JSON.stringify(id)}).sheet.close(); return true`);
@@ -135,7 +135,7 @@ test(["PAT-15b", "PAT-15", "PAT-19", "PAT-21a", "PAT-15c"], "actor sheets: only 
 test(["PAT-15", "PAT-18", "PAT-21a"], "Actors sidebar right-click menu has Add to stage (GM only)", async t => {
   await t.set("activateOnFirst", false);
   const opts = await t.g(`const options = []; Hooks.callAll("getActorContextOptions", ui.actors, options); const o = options.find(o => /AddToStage/.test(o.label)); return o ? { label: game.i18n.localize(o.label), icon: o.icon, visible: !!o.visible?.() } : null`);
-  t.check("the menu entry exists, a person with a plus, visible to the GM", !!opts && /user-plus/.test(opts.icon) && opts.visible, JSON.stringify(opts));
+  t.check("the menu entry exists, a masked person with a plus, visible to the GM", !!opts && /pat-icon-add/.test(opts.icon) && opts.visible, JSON.stringify(opts));
   const pvis = await t.p(`const options = []; Hooks.callAll("getActorContextOptions", ui.actors, options); const o = options.find(o => /AddToStage/.test(o.label)); return o ? !!o.visible?.() : null`);
   t.check("PAT-17: it isn't visible to players", pvis !== true, String(pvis));
   const added = await t.g(`const options = []; Hooks.callAll("getActorContextOptions", ui.actors, options); const o = options.find(o => /AddToStage/.test(o.label)); const li = document.createElement("li"); li.dataset.entryId = game.actors.getName("Hero One").id; const wrap = document.createElement("div"); wrap.append(li); await o.onClick(new Event("click"), li); await new Promise(r => setTimeout(r, 800)); return Object.values(St.getState().puppets).map(p => p.autoLabel)`);

@@ -27,9 +27,9 @@ Then open your world, go to **Game Settings → Manage Modules**, and enable **P
 
 1. **Open Backstage.** Press **B**, or click the **theatre-masks** <img src="assets/icons/masks.png" alt="theatre-masks button" height="18"> button in the token controls (the left toolbar). Backstage is the GM's window; players never see it.
 2. **Add a puppet.** Any of these works:
-   - right-click a token on the map and click **Add to stage** (the person-with-a-plus icon) <img src="assets/icons/add-to-stage.png" alt="Add to stage icon" height="18"> in its HUD;
+   - right-click a token on the map and click **Add to stage** (the masked-person-with-a-plus icon) <img src="assets/icons/add-to-stage.png" alt="Add to stage icon" height="18"> in its HUD;
    - right-click an actor in the Actors sidebar and choose **Add to stage**;
-   - click the person-with-a-plus icon in an actor sheet's title bar;
+   - click the masked-person-with-a-plus icon in an actor sheet's title bar;
    - in Backstage, rest the mouse on a spot and click the **+** tile at the top of it.
 3. **Show it.** Click the puppet's **eye** (top left of its thumbnail) <img src="assets/icons/eye.png" alt="eye icon" height="18"> so it's open. An open eye means "this is the one shown in its spot".
 4. **Go live.** Click **Go live ▶** <img src="assets/icons/golive.png" alt="Go live button" height="22"> in Backstage's bottom panel. Your players see the puppet step onto the stage.
@@ -39,7 +39,9 @@ Then open your world, go to **Game Settings → Manage Modules**, and enable **P
 
 > **⚡ Shortcut:** **Double-click** a puppet's thumbnail in Backstage to make it visible, instead of aiming at its small eye. Double-click again to hide it.
 
-> **💡 Tip:** On an empty stage, the very first puppet you add goes live by itself, eye open, so a quick "this NPC says…" takes one click. If you'd rather prepare in silence, switch off **Activate stage when first puppet is added** in the [settings](settings.md).
+> **💡 Tip:** When nobody is showing on the stage, the puppet you add goes live by itself, eye open, so a quick "this NPC says…" takes one click. If you'd rather prepare in silence, pause the show while you work, or switch off **Show newly added puppets when nobody is showing** in the [settings](settings.md).
+
+> **⚡ Shortcut:** To bring a whole group on at once, select their tokens on the map, right-click one of them and click **Add to stage**. See [Several tokens at once](puppets.md#several-tokens-at-once).
 
 ## Adding a backdrop
 

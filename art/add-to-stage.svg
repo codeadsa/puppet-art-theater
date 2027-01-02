@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512">
+  <!-- Add to stage (PAT-12): a person whose head is a smiling theatre mask, with a plus. Made for this module.
+       The mask overlaps the shoulders; a gap cut around its outline draws the chin line. Shown through a CSS mask in the text colour. -->
+  <defs>
+    <mask id="pat-add-chin" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="512">
+      <rect width="640" height="512" fill="#fff"/>
+      <path transform="translate(0 52) translate(224 156) scale(1.1) translate(-224 -156)" d="M96 56 Q224 4 352 56 Q364 196 296 254 Q224 310 152 254 Q84 196 96 56Z" fill="#000" stroke="#000" stroke-width="68" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <path fill="#000" mask="url(#pat-add-chin)" d="M40 470 C40 378 118 318 224 318 C330 318 408 378 408 470 Q408 512 370 512 H78 Q40 512 40 470Z"/>
+  <path transform="translate(0 52) translate(224 156) scale(1.1) translate(-224 -156)" fill-rule="evenodd" fill="#000" d="M96 56 Q224 4 352 56 Q364 196 296 254 Q224 310 152 254 Q84 196 96 56Z M140 150 A32 58 0 0 1 204 150Z M244 150 A32 58 0 0 1 308 150Z M156 186 Q224 290 292 186 Q224 214 156 186Z"/>
+  <path stroke="#000" stroke-width="56" stroke-linecap="round" fill="none" d="M452 216H612M532 136V296"/>
+</svg>

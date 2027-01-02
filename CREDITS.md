@@ -12,7 +12,7 @@ Face and pose tracking uses Google's [MediaPipe](https://github.com/google-ai-ed
 
 ## The module's own art
 
-All other art was made for this module and is covered by its licence: the emotions (`art/emotions/`: badges, effects and held poses), the puppet card icons (`art/card-icons/`), the default curtain backdrop (`art/default-backdrop.svg`), the Show emotion icon (`art/show-emotion.svg`) and the clapperboard icon. The backdrop Filters and Effects (weather, tints, particles, lightning and the rest) and the faces drawn on puppets are drawn by the module's own code.
+All other art was made for this module and is covered by its licence: the emotions (`art/emotions/`: badges, effects and held poses), the puppet card icons (`art/card-icons/`), the default curtain backdrop (`art/default-backdrop.svg`), the Show emotion icon (`art/show-emotion.svg`), the Add to stage icon (`art/add-to-stage.svg`) and the clapperboard icon. The backdrop Filters and Effects (weather, tints, particles, lightning and the rest) and the faces drawn on puppets are drawn by the module's own code.
 
 ## Creature sprite sheets
 

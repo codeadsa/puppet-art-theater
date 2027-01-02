@@ -99,7 +99,7 @@ While a backdrop covers the map, players can't see their tokens. The **Actor Lin
 **For the GM**, the lineup shows **every** token on the scene.
 
 - The **eye** on each token <img src="assets/icons/lineup-eye.png" alt="share eye icon" height="18"> the players don't own shares it into the players' lineups (an open eye) or not. **Share all** opens every eye (for example at the start of combat); then it reads **Hide all**. Tokens hidden in Foundry are never shown to players.
-- **Add to stage:** the person-with-a-plus on a token <img src="assets/icons/add-to-stage.png" alt="Add to stage icon" height="18"> adds it as a puppet. Or drag a token onto a spot in Backstage to choose exactly where it goes.
+- **Add to stage:** the masked-person-with-a-plus on a token <img src="assets/icons/add-to-stage.png" alt="Add to stage icon" height="18"> adds it as a puppet. Or drag a token onto a spot in Backstage to choose exactly where it goes.
 
 Lineup tokens show targets like the map: your own target with Foundry's orange corner arrows, other users' targets as coloured pips.
 

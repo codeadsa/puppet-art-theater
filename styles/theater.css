@@ -377,6 +377,17 @@
 .pat-backstage .pat-primary { background: rgba(76, 175, 80, 0.35); }
 .pat-backstage .pat-danger { background: rgba(192, 57, 43, 0.3); }
 
+/* Add to stage's icon everywhere (PAT-12): a masked person with a plus (art/add-to-stage.svg), drawn in the text colour.
+   Sized like a Font Awesome icon, so it sits the same on an <i> and on a title-bar button that carries the class itself. */
+.pat-icon-add { display: inline-block; font-style: normal; line-height: 1; }
+.pat-icon-add::before { content: ""; display: inline-block; width: 1.25em; height: 1em; vertical-align: -0.125em; background: currentColor;
+  -webkit-mask: url("../art/add-to-stage.svg") center / contain no-repeat; mask: url("../art/add-to-stage.svg") center / contain no-repeat; }
+
+/* PAT-18b: the prompt for several tokens: the two buttons side by side. */
+.pat-multi-window .form-footer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+.pat-multi-window .form-footer > button { height: auto; min-height: 40px; padding: 6px 10px; white-space: normal; line-height: 1.25; justify-content: center; text-align: center; }
+
+
 /* Add to stage on older actor sheets: icon only (PAT-15b). */
 .window-app .window-header .header-button.pat-add-to-stage { padding: 0 4px; }
 

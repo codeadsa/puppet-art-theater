@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0 (unreleased)
+
+### New
+- **Several tokens at once:** select tokens on the map, right-click one of them and click **Add to stage**. A small window asks: **Add to existing \<name\> stage** (they go in by the fill order, switched off, and the stage stays as it is, ready for you to arrange; one message for all of them) or **Show all in a new stage**. With one token, a click still adds it straight away.
+- **Show all in a new stage:** a new, automatically named stage with everyone visible (one per spot; past six, the rest wait behind), no backdrop, live straight away. **Shift+click** Add to stage goes straight there, no question. The stage you were on keeps its changes.
+- **Fill order setting:** **Both edges first, then the middle fills in** (1, 6, 2, 3, 4, 5, as before) or **Left to right** (1 to 6).
+
+### Changed
+- **Show newly added puppets when nobody is showing** (was "Activate stage when first puppet is added"): it now also works on a stage whose puppets are all switched off, not only an empty one. The puppets you add show (one per spot) and the stage goes live; while paused, only the queued stage changes. Adding several tokens with Add to existing never switches them on.
+- **Add to stage has a new icon:** a person whose head is a smiling theatre mask, with a plus, in place of the plain person with a plus. It ties the button to the theatre while staying clearly different from Show emotion's two masks beside it. It is the same everywhere Add to stage appears: token HUD, actor sheet title bar, Actor Lineup, image toolbar and pop-outs, the Actors sidebar menu and the Add puppet window.
+
+### Fixed
+- **Hidden puppets while Stopped:** the Hide menu is now in Backstage's bottom panel in every state. Puppets (or NPCs) hidden with Hide puppets stay hidden through Hide all and are saved with the stage, but while Stopped there was no way to show them again. Stopped, the menu has just Hide puppets / Show puppets.
+- The "stage is full" message said 30 places; it's 24.
+
 ## 1.3.1 (2027-01-02)
 
 ### Changed

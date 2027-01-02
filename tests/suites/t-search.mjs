@@ -278,7 +278,7 @@ test(["PAT-44d", "PAT-95", "PAT-95e"], "Show emotion (a cameo): search in its li
 
 test(["PAT-98", "PAT-44a", "PAT-67", "PAT-35g"], "one drop-down at a time: opening Filters closes the Emotion list, Hide closes Filters, Emotion closes Hide; a list with a search typed in isn't closed by a hover elsewhere, only by a click", async t => {
   await bs(t);
-  await t.g(`await S.addBackdrop("icons/svg/skull.svg", { show: true }); await S.showStage(); return true`); await t.sleep(1200);   // the Hide menu shows while the stage is showing
+  await t.g(`await S.addBackdrop("icons/svg/skull.svg", { show: true }); await S.showStage(); return true`); await t.sleep(1200);   // a live stage: the Hide menu with Hide all, and the Effects list on
   const FIL = '.pat-backstage .pat-fx-menu[data-fx-kind="filters"]', EFF = '.pat-backstage .pat-fx-menu[data-fx-kind="effects"]', HIDE = '.pat-backstage .pat-menu[data-menu="hide"]';
   const openNow = () => t.g(`return { emo: !!document.querySelector("${EMO}.open"), filters: !!document.querySelector('${FIL}.open'), effects: !!document.querySelector('${EFF}.open'), hide: !!document.querySelector('${HIDE}.open') }`);
   const rest = async sel => { const b = await prect(t.gm, sel); await t.gm.move(b.cx, b.cy); await t.sleep(500); };

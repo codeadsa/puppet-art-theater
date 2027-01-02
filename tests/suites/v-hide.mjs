@@ -145,6 +145,22 @@ test(["PAT-35k", "PAT-35g", "PAT-35"], "NPCs hidden · Hide all → Go live: the
   t.check("Go live: Hero One only; still NPCs hidden", same(await seen(t.pl), [hero]) && (await hidden(t)) === "npc", JSON.stringify(await seen(t.pl)));
 });
 
+test(["PAT-35h", "PAT-35k", "PAT-35g"], "Stopped with the NPCs hidden: the Hide menu is there (Show puppets, Hide puppets ▸ All, no Hide all); Show puppets brings them back, and the NPCs can be hidden again before going live", async t => {
+  const { hero, npc, skull } = await three(t);
+  await t.g(`await S.setPuppetsHidden("npc"); await S.hideStage(); return true`); await t.sleep(2500);
+  await openBs(t);
+  t.check("Stopped: the Hide menu is in the bottom panel", await t.g(`return !!document.querySelector('${HIDE} .pat-menu-toggle')`));
+  const it = await items(t);
+  t.check("…offering Show puppets and Hide puppets, but not Hide all (nothing is live)", it.some(x => x.startsWith("Show puppets")) && it.some(x => x.startsWith("Hide puppets")) && !it.some(x => x.startsWith("Hide all")), it.join(" | "));
+  t.check("(Backstage marks the image Skull as a hidden NPC)", await t.g(`return document.querySelector('.pat-thumb[data-id="${skull}"]')?.classList.contains("npc-hidden")`));
+  await hideVia(t, "", "plain");
+  t.check("Show puppets while Stopped: nothing is hidden any more, the stage stays Stopped", (await hidden(t)) === false && (await t.state()).stage === "stopped");
+  await hideVia(t, "all", "npc");
+  t.check("…and Hide puppets ▸ NPCs works while Stopped too", (await hidden(t)) === "npc");
+  await t.g(`await S.setPuppetsHidden(false); await S.showStage(); return true`); await t.sleep(2500);
+  t.check("shown again, Go live brings all three", same(await seen(t.pl), [hero, npc, skull]), JSON.stringify(await seen(t.pl)));
+});
+
 test(["PAT-35k", "PAT-35f"], "while Frozen: Hide puppets ▸ NPCs acts on the live stage at once (players see only Hero One); it stays after Go live", async t => {
   const { hero } = await three(t);
   await t.g(`await S.pauseStage(); return true`); await t.sleep(800);

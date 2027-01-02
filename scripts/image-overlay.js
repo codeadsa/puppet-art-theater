@@ -67,7 +67,7 @@ export function registerDefaultButtons() {
     onClick: (src, media, event, btn) => copyArtPath(src, btn)
   });
   registerButton({
-    id: "add-to-stage", order: 150, icon: "fa-solid fa-user-plus",
+    id: "add-to-stage", order: 150, icon: "pat-icon-add",
     tooltip: game.i18n.localize("PAT.Action.AddToStage"),
     onClick: src => addToStage({ img: src })
   });

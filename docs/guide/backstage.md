@@ -118,7 +118,7 @@ From left to right. Only the buttons that make sense in the current state are sh
 |---|---|
 | **Go live ▶** <img src="assets/icons/golive.png" alt="Go live button" height="22"> | Puts the stage in front of players (while Stopped or Frozen). Its second line names the stage that will go live. |
 | **Sneak Peek** <img src="assets/icons/sneakpeek.png" alt="Sneak Peek button" height="22"> | Shows the stage on your screen only, faded, while Stopped or Frozen. |
-| **Hide** menu <img src="assets/icons/btn-hide.png" alt="Hide button" height="22"> | **Hide puppets** (puppets go, the backdrop stays) or **Hide all** (the whole stage goes; nothing is lost). |
+| **Hide** menu <img src="assets/icons/btn-hide.png" alt="Hide button" height="22"> | **Hide puppets** (puppets go, the backdrop stays) or **Hide all** (the whole stage goes; nothing is lost). It's there in every state: while Stopped it has just **Hide puppets / Show puppets**, so you can bring hidden puppets back, or hide the NPCs before going live. |
 | **Freeze** <img src="assets/icons/freeze.png" alt="Freeze button" height="22"> | While Live: players keep what they see while you change things behind the curtain. |
 | **Return to frozen** | While Frozen: goes back to the stage players see and ends the freeze. Any unsaved changes to the frozen stage are thrown away; another stage you loaded keeps its changes as a rehearsal (\*) *unsaved changes*. |
 | **Back · Next** | The previous or next saved stage in your running order. The running order is the **#** order of the stages in the Stage Manager list (drag rows there to change it). |

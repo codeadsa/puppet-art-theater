@@ -21,6 +21,10 @@
       "status": "partial",
       "note": "Foundry's own token HUD tested. The Axeom HUD row isn't testable here (module not installed in the test world)."
     },
+    "PAT-18a": {
+      "status": "partial",
+      "note": "Foundry's own token HUD tested with several selected tokens. The Axeom HUD row and pf2e-hud's icon call the same code, but those modules aren't installed in the test world."
+    },
     "PAT-95d": {
       "status": "partial",
       "note": "Foundry's own token HUD, the lineup, the macro and the API tested. Axeom HUD and pf2e-hud buttons are untested (not installed in the test world)."

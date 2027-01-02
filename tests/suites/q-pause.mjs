@@ -23,7 +23,7 @@ async function live(t, { n = 3, eyes = [0] } = {}) {
 }
 const pause = async t => { t.check("(Pause pressed)", await click(t, '.pat-bottom [data-action="pauseStage"]')); await t.sleep(1200); };
 
-test(["PAT-35h", "PAT-35e", "PAT-35a"], "buttons by state: Stopped, Showing, Paused (Resume replaces Show stage), and Hide all from a pause leaves only Show stage", async t => {
+test(["PAT-35h", "PAT-35e", "PAT-35a"], "buttons by state: Stopped, Showing, Paused (Resume replaces Show stage), and Hide all from a pause leaves Go live and the Hide menu (no Hide all)", async t => {
   const ids = await live(t);
   let b = await bottom(t);
   t.check("Showing: Pause and Hide are there; Show stage is not", b.some(x => x.startsWith("Freeze")) && b.some(x => x.startsWith("Hide")) && !b.some(x => /^Go live/.test(x)), b.join(" · "));
@@ -41,7 +41,8 @@ test(["PAT-35h", "PAT-35e", "PAT-35a"], "buttons by state: Stopped, Showing, Pau
   b = await bottom(t);
   const s2 = await t.state();
   t.check("Hide all from a pause: Stopped, no longer paused, no frozen copy", s2.stage === "stopped" && s2.paused === false && s2.live === null, JSON.stringify([s2.stage, s2.paused, s2.live]));
-  t.check("…and only Show stage is offered (no Hide, no Pause, no Return to frozen, no Resume)", b.some(x => x.startsWith("Go live")) && !b.some(x => /^(Hide|Freeze|Return to frozen)/.test(x)), b.join(" · "));
+  t.check("…and Go live is offered with the Hide menu (no Pause, no Return to frozen, no Resume)", b.some(x => x.startsWith("Go live")) && b.some(x => x.startsWith("Hide")) && !b.some(x => /^(Freeze|Return to frozen)/.test(x)), b.join(" · "));
+  t.check("…the Hide menu has no Hide all while Stopped", !(await t.g(`return !!document.querySelector('.pat-menu[data-menu="hide"] [data-action="hideStage"]')`)));
   t.check("the pill reads 'Stopped'", (await pill(t)) === "Stopped");
 });
 

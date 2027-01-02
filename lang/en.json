@@ -43,7 +43,7 @@
       "TheatreActive": "Theatre Inserts is active. Puppet Art Theater replaces it; consider turning it off.",
       "Copied": "Copied: {path}",
       "AlreadyOnStage": "\"{name}\" is already on stage: rename the token or use the Label box.",
-      "StageFull": "All 30 places on the stage are full.",
+      "StageFull": "All {n} places on the stage are full.",
       "GMOnly": "Only the GM can open Backstage.",
       "SpotFull": "Spot {n} is full (5): drop refused.",
       "TalkNeedsEnabled": "Enable the puppet first: only enabled puppets can play the talk animation.",
@@ -62,7 +62,18 @@
       "AddToBackdrop": "Add to backdrop",
       "AddToBackdropSoon": "Add to backdrop (coming in a later update)",
       "CopyArtPath": "Copy art path",
-      "AddToStage": "Add to stage"
+      "AddToStage": "Add to stage",
+      "AddToStageHud": "Add to stage (Shift+click: show in a new stage)"
+    },
+    "AddTokens": {
+      "Title": "Add {n} tokens to the stage",
+      "Existing": "Add to existing {name} stage",
+      "New": "Show all in a new stage",
+      "Added": "{name}: {n} added",
+      "NewLive": "{name} is live: {n} added",
+      "Showing": "{n} showing",
+      "Already": "{n} already on stage ({names})",
+      "Full": "{n} didn't fit, the stage is full ({names})"
     },
     "Backstage": {
       "Title": "Backstage",
@@ -251,8 +262,16 @@
         }
       },
       "activateOnFirst": {
-        "Name": "Activate stage when first puppet is added",
-        "Hint": "Adding a puppet to an empty stage enables the puppet and goes live straight away, without a backdrop. Default: on."
+        "Name": "Show newly added puppets when nobody is showing",
+        "Hint": "When no puppet on the stage is enabled, the puppets you add are enabled (one per spot) and the stage goes live straight away; from a stopped stage it starts without a backdrop. While paused, only the queued stage changes. Adding several tokens with \"Add to existing\" never enables them. Default: on."
+      },
+      "fillOrder": {
+        "Name": "Fill order",
+        "Hint": "Which empty spot each added puppet takes. Both edges first: spots 1 and 6, then the middle fills in (2 to 5). Left to right: spots 1 to 6. When every spot has someone, the queues fill left to right either way.",
+        "Choices": {
+          "edges": "Both edges first, then the middle fills in",
+          "ltr": "Left to right"
+        }
       },
       "hideOnSceneChange": {
         "Name": "Hide stage when the scene changes",

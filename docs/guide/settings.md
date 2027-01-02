@@ -17,7 +17,8 @@ Settings marked **(you)** are client settings: each player and the GM sets their
 |---|---|---|
 | **Puppet max height (% of screen height)** | 40 | The tallest a puppet is drawn, keeping its shape. A very wide image is drawn smaller to fit its spot. |
 | **Raise the stage on this screen (px)** (you) | 50 | Moves the floor bar and puppets up or down on your screen only: higher to clear a toolbar along the bottom, lower (down to 0) if there is none. |
-| **Activate stage when first puppet is added** | On | Adding a puppet to an empty stage shows it and goes live at once, without a backdrop. |
+| **Show newly added puppets when nobody is showing** | On | When no puppet on the stage is visible, the puppets you add show (one per spot) and the stage goes live at once; from a Stopped stage, without a backdrop. |
+| **Fill order** | Both edges first | Which empty spot a new puppet takes: **Both edges first, then the middle fills in** (1, 6, 2, 3, 4, 5) or **Left to right** (1 to 6). See [Where a new puppet goes](puppets.md#where-a-new-puppet-goes). |
 | **Hide stage when the scene changes** | Off | Hides the stage when the GM activates a different scene (just viewing one doesn't count). |
 | **NPC emotion when a loaded stage has none** | Switch emotion off | When a stage goes live with no emotion for an NPC already on stage: switch it off (kept) or keep showing it. See [Saved stages](stages.md#what-happens-to-characters-in-both-stages). |
 

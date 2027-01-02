@@ -12,7 +12,8 @@ export const SPOTLIGHT_SHRINK_PX = 5;
 export const SPOTS = 6;
 /** How many puppets one spot's queue holds (PAT-32). */
 export const SPOT_QUEUE = 4;
-/** PAT-32a: the order empty spots are filled in: both corners first (1, 6), then left to right (2–5). */
-export const FILL_ORDER = [0, 5, 1, 2, 3, 4];
+/** PAT-32a, PAT-32g: the orders empty spots can be filled in (the world setting "Fill order" picks one):
+ *  edges: both edges first (1, 6), then the middle fills in left to right (2–5); ltr: left to right (1–6). */
+export const FILL_ORDERS = { edges: [0, 5, 1, 2, 3, 4], ltr: [0, 1, 2, 3, 4, 5] };
 
 export const DEFAULT_BACKDROP = `modules/${MOD}/art/default-backdrop.svg`;

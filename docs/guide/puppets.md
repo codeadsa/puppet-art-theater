@@ -18,12 +18,12 @@ All of these are for the GM only.
 
 | From | How |
 |---|---|
-| **A token on the map** | Right-click it; click **Add to stage** (person-with-a-plus <img src="assets/icons/add-to-stage.png" alt="Add to stage icon" height="18">) in its HUD. With **Axeom HUD PF2e**, it's a row right after Target. |
-| **An actor sheet** | The person-with-a-plus icon in the sheet's title bar. |
+| **A token on the map** | Right-click it; click **Add to stage** (masked-person-with-a-plus <img src="assets/icons/add-to-stage.png" alt="Add to stage icon" height="18">) in its HUD. With **Axeom HUD PF2e**, it's a row right after Target. Several tokens at once: see below. |
+| **An actor sheet** | The masked-person-with-a-plus icon in the sheet's title bar. |
 | **The Actors sidebar** | Right-click the actor; **Add to stage**. |
 | **An image in a journal** | Rest the mouse on the image (view mode); the toolbar at its top has **Add to backdrop · Copy art path · Add to stage**. |
 | **An image window** | Foundry's image popout (for example after clicking a sheet portrait) has the same three icons in its title bar. |
-| **The Actor Lineup** | Rest the mouse on a token and click its person-with-a-plus, or drag it onto a spot in Backstage. |
+| **The Actor Lineup** | Rest the mouse on a token and click its masked-person-with-a-plus, or drag it onto a spot in Backstage. |
 | **Backstage itself** | Rest the mouse on a spot and click the **+** tile at the top of its queue. |
 
 The **+** tile opens **Add puppet** for that spot, with three ways in:
@@ -64,14 +64,35 @@ The stage has **six spots** along the bottom of the screen, each in a fixed plac
 
 > **⚡ Shortcut:** **Double-click** a thumbnail to make that puppet visible; whoever was showing in its spot steps out. Double-click it again to hide it.
 
+### Several tokens at once
+
+Bring a whole group on in one go from the map:
+
+1. Select the tokens: drag a box around them, or Shift+click each one.
+2. Right-click **one of the selected tokens** (right-clicking a token that isn't selected picks just that one).
+3. Click **Add to stage** in its HUD.
+
+With several tokens selected, a small window asks what to do:
+
+- **Add to existing \<name\> stage** (for example "Add to existing Tavern stage") puts them on the stage you're on, in the fill order, **switched off**, and leaves the stage as it is: a Stopped stage stays Stopped, a Live one stays Live. Arrange them, open the eyes you want, then go live. Tokens already on stage are skipped. One message says how it went, for example "Tavern: 4 added, 1 already on stage (Goblin)".
+- **Show all in a new stage** makes a new stage with an automatic name (rename it by clicking Backstage's title), puts everyone on it **visible**, and goes live straight away, with no backdrop, so they stand in front of the map. The stage you were on keeps its changes. A stage shows one puppet per spot, so with more than six, the first six show and the rest wait behind them, switched off.
+
+**Shift+click** Add to stage skips the question and goes straight to **Show all in a new stage**, for one token or several. The tooltip reminds you. With a single token, a plain click adds it straight away, as always.
+
+The tokens are taken left to right by their place on the map, and each goes where the fill order puts it. This works the same from the Axeom HUD row and pf2e-hud's icon.
+
 ### Where a new puppet goes
 
 New puppets place themselves:
 
-1. While any spot is empty, the first empty one in the order **1, 6, 2, 3, 4, 5** is used. The first two puppets take the corners, with a gap between them, and the rest fill in from the left.
+1. While any spot is empty, the first empty one in the **fill order** is used. The setting **Fill order** offers two:
+   - **Both edges first, then the middle fills in** (the default): 1, 6, 2, 3, 4, 5. The first two puppets take the edges, with a gap between them, and the middle fills in from the left.
+   - **Left to right:** 1, 2, 3, 4, 5, 6.
 2. Once every spot has a puppet, new ones queue **left to right**, carrying on from where the last one went.
 3. Each spot's queue **builds upward**: the first puppet sits at the bottom of the column.
-4. A new puppet's eye starts **closed**, so nothing appears until you open it. The exception: the first puppet on an empty stage goes live at once while **Activate stage when first puppet is added** is on (the default).
+4. A new puppet's eye starts **closed**, so nothing appears until you open it. The exception: when **nobody is showing** (no puppet on the stage has its eye open), the puppets you add open their eyes, one per spot, and the stage goes live, while **Show newly added puppets when nobody is showing** is on (the default). From a Stopped stage they come up in front of the map, not an old backdrop; on a Live stage, the backdrop on screen stays.
+
+> **💡 Tip:** Setting up behind a live backdrop? **Pause** the show first. Players keep seeing the stage as it was, and nothing you add reaches them until you resume.
 
 ### Arranging
 
@@ -124,7 +145,7 @@ Puppets **enter, move and leave** with the **Puppet transition** chosen in the b
 
 ## Hiding and removing
 
-- **Hide › Hide puppets:** <img src="assets/icons/btn-hide.png" alt="Hide button" height="22"> no puppet is drawn, but every spot and eye is kept; the menu item then reads **Show puppets**. Rest on it for **NPCs · All**: hide only the NPCs (puppets whose actor has no player owner; plain pictures count as NPCs) or everyone. While puppets are hidden, Backstage writes *Puppets hidden* across the spots.
+- **Hide › Hide puppets:** <img src="assets/icons/btn-hide.png" alt="Hide button" height="22"> no puppet is drawn, but every spot and eye is kept; the menu item then reads **Show puppets**. Rest on it for **NPCs · All**: hide only the NPCs (puppets whose actor has no player owner; plain pictures count as NPCs) or everyone. While puppets are hidden, Backstage writes *Puppets hidden* across the spots. The choice is kept through Hide all and saved with the stage, and the Hide menu is there while Stopped too, so you can always show them again before going live.
 - **Hide › Hide all:** the whole stage goes for everyone. Nothing else changes, so the next Go live brings it all back.
 - **The red ⓧ** <img src="assets/icons/remove.png" alt="red ⓧ icon" height="18"> removes one puppet, without asking. If it was on screen, it leaves with its transition.
 - **Remove › Puppets** removes every puppet (it asks first). Rest on it for **NPCs · All**: NPCs only keeps the players' characters in their spots.

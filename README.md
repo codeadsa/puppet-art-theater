@@ -33,7 +33,7 @@ A Foundry VTT (v14) module that turns character art into a live stage over your 
 
 1. Enable **Puppet Art Theater** in your world.
 2. Press **B** (or the theatre-masks button in the token controls) to open **Backstage**.
-3. Add a puppet: the **person-with-a-plus** icon on an actor sheet's title bar, **Add to stage** on an actor (right-click in the Actors sidebar) or a token (its HUD), or rest the mouse on a spot in Backstage and click its **+**.
+3. Add a puppet: the **masked-person-with-a-plus** icon on an actor sheet's title bar, <img src="docs/guide/assets/icons/add-to-stage.png" alt="Add to stage icon" height="18"> **Add to stage** on an actor (right-click in the Actors sidebar) or a token (its HUD), or rest the mouse on a spot in Backstage and click its **+**.
 4. Click the puppet's **eye** to show it, then **Go live**: your players see it step onto the stage.
 5. Click its **talk** icon to give it the talk animation, or its **emotion** badge to pick an emotion.
 

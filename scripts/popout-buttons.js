@@ -9,7 +9,7 @@ const ACTIONS = [
   { id: "add-to-backdrop", icon: "fa-solid fa-panorama", tip: "PAT.Action.AddToBackdrop",
     enabled: backdropReady, disabledTip: "PAT.Action.AddToBackdropSoon" },
   { id: "copy-path", icon: "fa-solid fa-link", tip: "PAT.Action.CopyArtPath" },
-  { id: "add-to-stage", icon: "fa-solid fa-user-plus", tip: "PAT.Action.AddToStage" }
+  { id: "add-to-stage", icon: "pat-icon-add", tip: "PAT.Action.AddToStage" }
 ];
 
 /** The path Foundry uses for an image src (the same rule as the hover toolbar). */

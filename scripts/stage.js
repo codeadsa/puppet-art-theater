@@ -1,17 +1,20 @@
 // Stage actions (PAT-25, 31, 32a–f, 34a, 34d, 35, 35d). All GM only; each one saves the stage.
-import { MOD, SPOTS, SPOT_QUEUE, FILL_ORDER, DEFAULT_BACKDROP } from "./constants.js";
+import { MOD, SPOTS, SPOT_QUEUE, FILL_ORDERS, DEFAULT_BACKDROP } from "./constants.js";
 import { holdSpeaker } from "./speaking.js";
 import { STAGE_HOOK, commit, displayName, getState, hiddenScope, identityOf, isPlayerPuppet, rosterCount, spotOf } from "./state.js";
 export { isPlayerPuppet } from "./state.js";
 
 const loc = (key, data) => data ? game.i18n.format(`PAT.${key}`, data) : game.i18n.localize(`PAT.${key}`);
 
+/** PAT-32g: the fill order the world setting picks (both edges first, or left to right). */
+export const fillOrder = () => FILL_ORDERS[game.settings.get(MOD, "fillOrder")] ?? FILL_ORDERS.edges;
+
 /**
- * Where a new puppet goes (PAT-32a/d): the first empty spot in FILL_ORDER (both corners, then left to right);
- * when every spot has someone, the queues fill left to right.
+ * Where a new puppet goes (PAT-32a/d/g): the first empty spot in the fill order; when every spot has someone, the
+ * queues fill left to right.
  */
 function placeSpot(s) {
-  const gap = FILL_ORDER.find(i => s.spots[i]?.length === 0);
+  const gap = fillOrder().find(i => s.spots[i]?.length === 0);
   if ( gap !== undefined ) return gap;                        // filling a gap doesn't move the pointer
   for ( let k = 1; k <= SPOTS; k++ ) {
     const i = ((s.pointer ?? -1) + k) % SPOTS;
@@ -20,11 +23,6 @@ function placeSpot(s) {
   return -1;
 }
 
-/**
- * Add something to the stage (PAT-12, 19, 25, 32a–f).
- * @param {object} source  { img, actorUuid?, tokenUuid?, label? }
- * @returns {Promise<string|null>} the puppet's id (new or already there), or null
- */
 /** The portrait a source's actor shows: a token's own copy of its actor for a token, else the actor's (PAT-21e). */
 function portraitOf(source) {
   const tok = source.tokenUuid ? fromUuidSync(source.tokenUuid, { strict: false }) : null;
@@ -32,48 +30,88 @@ function portraitOf(source) {
   return actor?.img ?? null;
 }
 
+/** PAT-32c/f: nobody is showing when no puppet on the stage has its eye open (Hide puppets doesn't count). */
+export const nobodyShowing = (s = getState()) => !Object.values(s.puppets).some(p => p.eye);
+
+/**
+ * Add something to the stage (PAT-12, 19, 25, 32a–g).
+ * @param {object} source  { img, actorUuid?, tokenUuid?, label? }
+ * @returns {Promise<string|null>} the puppet's id (new or already there), or null
+ */
 export async function addPuppet(source) {
   if ( !game.user.isGM || !source?.img ) return null;
-  const label = source.label ?? "";
-  const ident = `${source.actorUuid || source.img}|${label}`;
+  const r = await addPuppets([source]);
+  return r.ids[0] ?? r.already[0]?.id ?? null;
+}
+
+/**
+ * Add several things to the stage at once, in the fill order (PAT-12, 25, 32a–g, 18a). One save for all of them.
+ * • Already on stage (PAT-25), or twice in the list: skipped (one alone gets today's notice and flash).
+ * • Stage full (every queue): the rest are skipped.
+ * • PAT-32c: when nobody is showing (and the setting is on, and `autoShow` isn't false), or with `show`, each new
+ *   puppet whose spot has no one enabled opens its eye (so at most one per spot), and the stage goes live unless
+ *   `goLive` is false; while paused it stays paused (only the queued stage changes). From a stopped stage the
+ *   backdrop is hidden first.
+ * • PAT-18b: `autoShow: false` (the prompt's Add to existing) never opens an eye or changes the stage.
+ * @param {object[]} sources
+ * @param {object} [opts]  { show = false, autoShow = true, goLive = true }
+ * @returns {Promise<{ids: string[], already: {id: string, name: string}[], full: string[], showing: number}>}
+ */
+export async function addPuppets(sources, { show = false, autoShow = true, goLive = true } = {}) {
+  const out = { ids: [], already: [], full: [], showing: 0 };
+  if ( !game.user.isGM ) return out;
   const s = getState();
-
-  const dup = Object.values(s.puppets).find(p => identityOf(p) === ident);
-  if ( dup ) {
-    ui.notifications.info(loc("Notice.AlreadyOnStage", { name: label || source.img }));
-    Hooks.callAll(`${MOD}.flashPuppet`, dup.id);
-    return dup.id;
+  const nameOf = src => src.label || src.img;
+  const seen = new Map(Object.values(s.puppets).map(p => [identityOf(p), p.id]));
+  const plan = [];
+  let room = SPOTS * SPOT_QUEUE - rosterCount(s);
+  for ( const source of sources ) {
+    if ( !source?.img ) continue;
+    const label = source.label ?? "";
+    const ident = `${source.actorUuid || source.img}|${label}`;
+    if ( seen.has(ident) ) { out.already.push({ id: seen.get(ident), name: nameOf(source) }); continue; }
+    if ( room <= 0 ) { out.full.push(nameOf(source)); continue; }
+    const id = foundry.utils.randomID();
+    seen.set(ident, id); room--;
+    // PAT-21e: a puppet from an actor given another picture than its portrait keeps it; the rest follow a new portrait.
+    const portrait = source.actorUuid ? portraitOf(source) : null;
+    plan.push({ id, source, label, ownPicture: !!portrait && (portrait !== source.img) });
   }
-  if ( rosterCount(s) >= SPOTS * SPOT_QUEUE ) {           // every spot's queue is full
-    ui.notifications.warn(loc("Notice.StageFull"));
-    return null;
+  if ( sources.length === 1 ) {                           // one at a time: today's notices
+    if ( out.already.length ) {
+      ui.notifications.info(loc("Notice.AlreadyOnStage", { name: out.already[0].name }));
+      Hooks.callAll(`${MOD}.flashPuppet`, out.already[0].id);
+    }
+    if ( out.full.length ) ui.notifications.warn(loc("Notice.StageFull", { n: SPOTS * SPOT_QUEUE }));
   }
+  if ( !plan.length ) return out;
 
-  const id = foundry.utils.randomID();
-  // PAT-21e: a puppet from an actor given another picture than its portrait keeps it; the rest follow a new portrait.
-  const portrait = source.actorUuid ? portraitOf(source) : null;
-  const ownPicture = !!portrait && (portrait !== source.img);
   await commit(next => {
-    const wasEmpty = rosterCount(next) === 0;
-    const spot = placeSpot(next);
-    next.puppets[id] = {
-      id, img: source.img,
-      actorUuid: source.actorUuid ?? null, tokenUuid: source.tokenUuid ?? null,
-      autoLabel: label, label: null, hideLabel: false, mirror: false,
-      eye: false, emotion: "", played: false, spotlight: false, halfBody: true, faceFeatures: true,
-      ...(ownPicture ? { ownPicture: true } : {})
-    };
-    next.spots[spot].push(id);
-    // PAT-32c: first puppet on an empty stage goes live straight away. From a stopped stage it starts without a
-    // backdrop (an old one never comes back over a fight); while the stage is showing, the backdrop on screen stays.
-    if ( wasEmpty && game.settings.get(MOD, "activateOnFirst") ) {
-      next.puppets[id].eye = true;
-      if ( next.stage !== "showing" ) next.activeBackdrop = null;
+    const auto = show || (autoShow && game.settings.get(MOD, "activateOnFirst") && nobodyShowing(next));
+    for ( const { id, source, label, ownPicture } of plan ) {
+      const spot = placeSpot(next);
+      next.puppets[id] = {
+        id, img: source.img,
+        actorUuid: source.actorUuid ?? null, tokenUuid: source.tokenUuid ?? null,
+        autoLabel: label, label: null, hideLabel: false, mirror: false,
+        eye: false, emotion: "", played: false, spotlight: false, halfBody: true, faceFeatures: true,
+        ...(ownPicture ? { ownPicture: true } : {})
+      };
+      // PAT-32c: one enabled puppet per spot, so a spot someone already shows in keeps them.
+      if ( auto && !next.spots[spot].some(x => next.puppets[x]?.eye) ) next.puppets[id].eye = true;
+      next.spots[spot].push(id);
+      out.ids.push(id);
+    }
+    out.showing = plan.filter(x => next.puppets[x.id].eye).length;
+    // PAT-32c: goes live straight away. From a stopped stage it starts without a backdrop (an old one never comes
+    // back over a fight); while showing, the backdrop on screen stays.
+    if ( out.showing && goLive && (next.stage !== "showing") ) {
+      next.activeBackdrop = null;
       next.stage = "showing";
     }
   });
-  Hooks.callAll(`${MOD}.flashPuppet`, id);
-  return id;
+  for ( const id of out.ids ) Hooks.callAll(`${MOD}.flashPuppet`, id);
+  return out;
 }
 
 /** PAT-34a: enable a puppet (disabling the others in its spot), or disable it. */

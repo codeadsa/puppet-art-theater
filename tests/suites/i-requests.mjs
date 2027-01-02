@@ -88,7 +88,7 @@ test(["PAT-95d", "PAT-18", "PAT-17", "PAT-65j"], "token HUD: GM gets Add to stag
   const hud = (page, name) => page.ev(`const t = canvas.tokens.placeables.find(t => t.actor?.name === "${name}"); canvas.hud.token.bind(t); await new Promise(r => setTimeout(r, 700)); const h = document.getElementById("token-hud");
     const ic = s => h.querySelector(s + " i")?.className ?? null; const order = [...h.querySelectorAll(".col.right > *")].map(e => e.className.replace("control-icon", "").trim()).filter(c => /pat-/.test(c)); const out = { add: ic(".pat-add-to-stage"), cameo: ic(".pat-cameo"), request: ic(".pat-request-spot"), order }; canvas.hud.token.close(); return out`);
   const g = await hud(t.gm, "NPC A"), p = await hud(t.pl, "Hero One");
-  t.check("GM: Add to stage is a person with a plus", /fa-user-plus/.test(g.add), g.add);
+  t.check("GM: Add to stage is a masked person with a plus", /pat-icon-add/.test(g.add), g.add);
   t.check("GM: Show emotion is the theatre masks, after Add to stage", /fa-masks-theater/.test(g.cameo) && g.order.join() === "pat-add-to-stage,pat-cameo", g.order.join());
   t.check("GM: no Request spotlight", !g.request);
   t.check("Player: Request spotlight is a lightbulb, then Show emotion (masks)", /fa-lightbulb/.test(p.request) && /fa-masks-theater/.test(p.cameo) && p.order.join() === "pat-request-spot,pat-cameo", p.order.join());
