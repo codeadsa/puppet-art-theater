@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.1 (2027-01-02)
 
 ### Changed
 - **Backdrop row:** now holds up to **20** backdrops (it was 10); the default backdrop still counts as one of them. The row scrolls sideways when they don't all fit.
