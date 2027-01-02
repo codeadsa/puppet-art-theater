@@ -18,6 +18,9 @@
 - **Hidden puppets while Stopped:** the Hide menu is now in Backstage's bottom panel in every state. Puppets (or NPCs) hidden with Hide puppets stay hidden through Hide all and are saved with the stage, but while Stopped there was no way to show them again. Stopped, the menu has just Hide puppets / Show puppets.
 - The "stage is full" message said 30 places; it's 24.
 
+### Guide
+- **Backdrops** now mentions entrance cues: the clapperboard on a thumbnail, that a backdrop's entrance cue goes with it, and that it plays once its transition finishes, with links to the Effects and Sound pages.
+
 ## 1.3.1 (2027-01-02)
 
 ### Changed

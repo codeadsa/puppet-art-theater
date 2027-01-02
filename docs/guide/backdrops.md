@@ -32,6 +32,7 @@ The row along the top of Backstage holds up to **twenty** backdrops. The default
 | **Drag** | Reorders the row, so you can lay backdrops out in the order you'll use them. |
 | **Filters icon** <img src="assets/icons/bd-filters.png" alt="Filters icon" height="18"> (top left, on a backdrop with filters) | Switches that backdrop's filters off, and on again with a second click. They're kept, not removed; while off, the icon is grey. On the backdrop that's showing, they fade out or in for everyone. |
 | **Speaker** <img src="assets/icons/bd-ambient.png" alt="speaker icon" height="18"> (bottom left, on a backdrop with ambience) | Silences that backdrop's ambience, and plays it again with a second click. The sound is kept; while silenced, the speaker is crossed out <img src="assets/icons/bd-ambient-off.png" alt="crossed-out speaker icon" height="18">. |
+| **Clapperboard** <img src="assets/icons/clapper.svg" alt="clapperboard" height="18"> (beside the Filters icon, on a backdrop with an entrance cue) | Shows that this backdrop has an [entrance cue](filters-effects.md#entrance-cues): something that plays once, by itself, as it appears. Rest the mouse on it to see what plays; clicking it does nothing. |
 | **Red ⓧ** <img src="assets/icons/remove.png" alt="red ⓧ icon" height="18"> | Removes that backdrop (no question). Removing the active one shows the map again. |
 | **Remove › Backdrops** | Empties the row, except the default backdrop (it asks first). |
 
@@ -60,9 +61,11 @@ The leftmost place in the row can hold a **default backdrop**, marked with a pin
 
 In a new world the curtain starts with the **Dust motes** Filter, so it has a little life from the start. Change its Filters however you like and your choice is kept; a default picture of your own starts with none.
 
-### Filters and sound go with the backdrop
+### Filters, sound and entrance cues go with the backdrop
 
 Each backdrop keeps its own **filters** (rain, birds, a warm tint…) and its own **ambience** (a looping sound). They show and play only while that backdrop is on screen, and change with it. See [Filters and Effects](filters-effects.md) and [Sound](sound.md).
+
+A backdrop can also have an **entrance cue**: effects, and a sound, that play **once, by themselves, every time it appears**, like a thunderclap as the storm scene comes in or a roar as the cave appears. Set it with the **clapperboards** <img src="assets/icons/clapper.svg" alt="clapperboard" height="18"> in the **Effects** list ([Entrance cues](filters-effects.md#entrance-cues)) and the **Ambience** list ([Entrance cue sound](sound.md#entrance-cue-sound)). It's saved with the backdrop and in your stages, like its filters.
 
 ## Backdrop transitions
 
@@ -80,6 +83,8 @@ The two dropdowns at the right of the backdrop row set how backdrops change, sep
 **Speed:** Very slow, Slow, Normal or Fast. Each backdrop transition's length is a module setting.
 
 On **Go live**, the backdrop comes in first and the puppets start entering once it's mostly in. On **Hide all** it's the reverse: the puppets leave, then the backdrop.
+
+A backdrop's [entrance cue](filters-effects.md#entrance-cues) plays once its transition finishes, on each screen as its own transition ends.
 
 ## The Actor Lineup
 
