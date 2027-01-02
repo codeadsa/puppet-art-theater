@@ -139,7 +139,7 @@ Or download `module.zip` from the latest release and unzip it into your Foundry 
 ## Known limits and plans
 - English only for now.
 - Keyboard navigation inside Backstage is set aside for now.
-- The full, in-depth guide is in **[docs/guide](docs/guide/index.md)** (to be published as a website).
+- The full, in-depth guide: **[Puppet Art Theater guide](https://codeadsa.github.io/puppet-art-theater/)**.
 
 ## Credits
 See **[CREDITS.md](CREDITS.md)** for the full list with the changes made to each work.
